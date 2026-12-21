@@ -89,8 +89,11 @@ says; its clips are filmed with `tools/landing/` (NOTES.md, 2026-10-23). `docs/i
 recipe, with the capture harness, is `docs/plans/2026-09-24-landing.md`; `tools/landing_clips.py`
 turns the captured frames into the WebP clips and posters.
 
-**Deploy.** `cd web && npm run build && cd .. && npx wrangler deploy --assets web/dist`, then push.
-If the GLB or any texture changed, bump `CACHE` in `web/public/sw.js` first.
+**Deploy.** The exhibit and the landing page go out together to Cloudflare Pages: `cd web && npm run build && cd ..
+&& node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`,
+then push. If the GLB or any texture changed, bump `CACHE` in `web/public/sw.js` first. Do not run
+`wrangler deploy --assets web/dist`, the command this guide used to give: since 2026-10-30 the Worker only forwards
+the old workers.dev address, and that would put a second copy of the exhibit in place of the redirect.
 
 **Change the Sky stage.** `web/src/ui/cosmos.ts` draws it from the gear graph: `BODIES` holds each
 body's deferent radius, trail span and colours, `advance` samples the machine between frames, and the
@@ -152,8 +155,9 @@ the sources or something deliberately out of scope:
   left in the front-close view, probably the museum mount or segmentation debris. It is part of the scan
   mesh itself (nothing else is visible with the fragment alone), and after decimation the mesh is about
   15,000 disconnected slivers, so the pieces cannot simply be dropped by size. The fix is a spatial cut in
-  Blender on the source scene (`build/fragment/scene.gltf`, gitignored), then `blender/fragment.py`, the
-  gltf-transform steps, and refilming the fragment clips.
+  Blender on the source scene, then `blender/fragment.py`, the gltf-transform steps, and refilming the fragment
+  clips. The source is `assets/raw/antikythera_mechanism_main_fragment_ct.zip` (gitignored, 43 MB: keep it out of
+  any disk cleanup); `fragment.py` unpacks it into `build/fragment/`, which is safe to delete.
 - If a slow GPU ever matters more, the two-round quality guard could be given a third round. (The
   other half of this line was stale: the service worker has precached the model on install since
   version 1.0.)
