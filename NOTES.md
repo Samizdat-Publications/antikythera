@@ -858,6 +858,11 @@ Freeth's second set of corrections, all in; the ledger is `docs/ACCURACY-2026-12
   Playwright browser (about ten frames a second together), and `tools/landing/encode.py` now writes straight into
   `site/media`. It also cures the share image, which had black bars at both sides since October: the crop was wider than
   the frame. The crown-wheel shot has a new angle, since the crank hid the wheel from the old one.
+* **Returning visitors got the old machine once more.** The first visit after a deployment is answered by the service worker
+  of the previous one, which handed the new page the old model from its shelf; the second visit was right. The model's
+  address now carries the start of its SHA-1 (`models/antikythera.glb?v=...`), which the old worker cannot have, and
+  `tools/build-pages.mjs` stops the build if the address is out of date. Rehearsed with October's site and worker on a
+  local server, then the new one in its place: right on the first visit, and still opens with the server stopped.
 * **Case boards** have their origins at their own centres now, and `box_bm(grain=...)` lays the wood once along each board.
 * `tools/gen_dial_textures.py` draws its six faces two at a time (106 s one after another; six at once ran out of memory).
 * The word "handle" on the landing page became "small crank"; the narration was not re-recorded, since nothing it says is

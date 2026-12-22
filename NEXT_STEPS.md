@@ -70,7 +70,7 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
   voice picked for Seked); the landing page's year plays by itself with a crank slider instead of taking
   over the scroll.
 
-- 2026-12-21: version 1.4, Tony Freeth's second set of corrections and real pins and slots
+- 2026-12-21: version 1.4 (live the same day), Tony Freeth's second set of corrections and real pins and slots
   (`docs/ACCURACY-2026-12-21.md`; NOTES.md, 2026-12-21). The landing page's clips, the README's
   pictures, the Blender renders, the no-WebGL still and both share images were made again the same day. **Still showing
   October's machine:** `docs/screens/` (linked from nowhere), the clips in `docs/landing/` that the README does not use, the

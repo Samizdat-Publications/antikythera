@@ -9,14 +9,16 @@
 // The worker assumes the site is served from the root of its origin: the `/assets/` test and the
 // shelved prefixes below are absolute paths, and a deployment under a sub-path would miss them.
 
-const CACHE = "antikythera-v8";
+const CACHE = "antikythera-v9";
 
 // the heavy parts of the exhibit: the machine, the room it stands in, the sky it is checked against
 const SHELVED = ["/textures/", "/data/", "/icons/", "/still/"];
 
 // the two heaviest, which change only with a deployment that bumps CACHE: answered from the shelf
 // and never fetched again behind the visitor, which cost a returning visitor the ten-megabyte
-// model on every visit
+// model on every visit. The machine's address carries its fingerprint, because the worker that
+// answers the first visit after a deployment is still the previous one, with the previous machine
+// on its shelf: under one unchanging address a returning visitor got the new page and the old model
 const FIXED = ["/models/", "/hdri/"];
 
 // everything the exhibit needs to open with nothing to ask: the page, the machine and the fragment,
@@ -24,7 +26,7 @@ const FIXED = ["/models/", "/hdri/"];
 // and the marks the launcher and a shared link use
 const PRECACHE = [
   "./",
-  "./models/antikythera.glb",
+  "./models/antikythera.glb?v=7ca59aa3",       // the address src/main.ts asks for; tools/build-pages.mjs checks both
   "./models/fragment_a.glb",
   "./data/gears.json",
   "./data/eclipses_solar.json",
@@ -41,8 +43,8 @@ const PRECACHE = [
 ];
 
 // the key a thing is shelved under: its address with the query dropped. The exhibit writes its
-// whole state into the query, so the page has to be filed under its bare address, and the filling
-// on install and the answering on fetch have to agree about that or neither ever finds the other.
+// whole state into the query, so the page has to be filed under its bare address. Everything else
+// is filed under the address it is asked for by, query and all.
 const keyFor = (href) => { const u = new URL(href, location.href); return new Request(u.origin + u.pathname); };
 
 // only a whole, first-hand 200 is worth keeping; an opaque or partial answer cannot be replayed
@@ -59,7 +61,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(PRECACHE.map((path) => cache.add(keyFor(path)).catch(() => { /* one absence is not a failure */ })));
+    await Promise.all(PRECACHE.map((path) => cache.add(path).catch(() => { /* one absence is not a failure */ })));
   })());
 });
 

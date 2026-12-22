@@ -47,8 +47,9 @@ Hero renders: `python tools/bl.py blender/hero_render.py 1800` -> docs/renders/*
 
 Deploy (exhibit and landing together, Cloudflare Pages project `antikythera`):
 `cd web && npm run build && cd .. && node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`
-Before deploying a changed GLB or texture, bump `CACHE` in `web/public/sw.js` (the service worker keeps
-the model stale-while-revalidate; the bump clears the old copy on every visitor's next visit).
+Before deploying a changed GLB, put the start of its SHA-1 in the model's address in `web/src/main.ts` and
+`web/public/sw.js` (`tools/build-pages.mjs` refuses to run until both match, and prints the address) and bump `CACHE` in
+`sw.js`. The new address is what gets a returning visitor the new machine on their first visit; the bump clears the old copy.
 URL switches: `?theme=manuscript`, `?view=&years=&epoch=&inside=1&apart=1&sky=1&expose=1&lib=1` (Share writes them),
 `?fps=1`, `?quality=low|medium|high`, `?trails=0`, `?hdri=0`, `?webgl=0` (the no-WebGL still).
 → https://antikytheraexhibit.com (since 2026-10-30): the exhibit at `/`, the landing page at `/landing`, both from
