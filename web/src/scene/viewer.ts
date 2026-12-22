@@ -484,6 +484,8 @@ export class Viewer {
   private buildApart(): NonNullable<typeof this.apartItems> {
     const K = 2.8, world = new THREE.Vector3();
     const isNode = new Set<THREE.Object3D>([...this.graph!.nodes.values()].map((n) => n.object));
+    const cap = this.root!.getObjectByName("ptr_moon");             // the Moon's cap and pointer ride on b3's arbor, but stand
+    if (cap) isNode.add(cap);                                       // at the front: they go out with the ball they hold, not with b3
     const want = new Map<THREE.Object3D, number>();
     const items: NonNullable<typeof this.apartItems> = [];
     this.root!.traverse((o) => {                                    // preorder: a wheel's carrier is placed before it

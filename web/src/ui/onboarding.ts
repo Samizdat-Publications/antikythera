@@ -65,7 +65,7 @@ export const STEPS: Step[] = [
   },
   {
     id: "moon", title: "The Moon and its phase", clip: "moon",
-    body: "The moon pointer is driven through three pairs of gears, 64 on 38, 48 on 24 and 127 on 32, whose counts multiply out to exactly 254/19: in nineteen years the Moon circles the zodiac 254 times, the Metonic relation. The little ball, half pale and half dark, turns once a lunar month, driven by a differential between the mean Sun, taken off the main wheel, and the Moon, showing the phase. Watch it now at a month per second. The Moon in the column is lit the way the ball is; its face is the near side as NASA's LROC cameras mapped it.",
+    body: "The moon pointer is driven through three pairs of gears, 64 on 38, 48 on 24 and 127 on 32, whose counts multiply out to exactly 254/19: in nineteen years the Moon circles the zodiac 254 times, the Metonic relation. The little ball in the window of the round cap, half pale and half dark, turns once a lunar month, driven by a differential between the mean Sun, taken off the main wheel, and the Moon, showing the phase. Watch it now at a month per second. The Moon in the column is lit the way the ball is; its face is the near side as NASA's LROC cameras mapped it.",
     run: (h) => { h.isolate([]); h.xray(false); h.view("front-close"); h.play(true, 0.0821918); h.focus("#moon"); },
   },
   {
@@ -75,7 +75,7 @@ export const STEPS: Step[] = [
   },
   {
     id: "backdials", title: "The calendars on the back", clip: "backdials",
-    body: "The upper spiral is the Metonic calendar: 235 months in five turns, nineteen years. Its month names belong to a Corinthian family of calendars, most likely that of Epirus in north-west Greece. Inside it a small dial counts the four-year cycle of the games: the Isthmia, Olympia, Nemea and Pythia, and two lesser games, the Naa at Dodona and the Halieia of Rhodes. A second, conjectural dial opposite it, of which no trace survives, is given to the 76-year Callippic period. Each spiral pointer is a bar that slides through a guide on its arbor: a follower under its tip runs in the groove, so the tip always points to the current month.",
+    body: "The upper spiral is the Metonic calendar: 235 months in five turns, nineteen years. Its month names belong to a Corinthian family of calendars, most likely that of Epirus in north-west Greece. Inside it a small dial counts the four-year cycle of the games: the Isthmia, Olympia, Nemea and Pythia, and two lesser games, the Naa at Dodona and the Halieia of Rhodes. A second, conjectural dial opposite it, of which no trace survives, is given to the 76-year Callippic period. Each spiral pointer is a bar that slides through a guide on its arbor: a pin at its tip runs in the groove, and the current month is the cell just outside the pin. This scale starts at the bottom of its dial; the one below starts at the top.",
     run: (h) => { h.mood("room"); h.isolate([]); h.xray(false); h.view("back-upper"); h.play(true, 0.0821918); h.focus("#back-dl"); },
   },
   {

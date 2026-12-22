@@ -10,7 +10,7 @@
 import * as Astronomy from "astronomy-engine";
 import { timeFromJd, moonApogeeLon, moonNodeLon } from "./truth";
 import { julianToJdn } from "./jd";
-import { RATE, metonicCellInfo } from "../mech/mechanism";
+import { RATE, SPIRAL_START_DEG, metonicCellInfo } from "../mech/mechanism";
 import { TROPICAL_YEAR } from "./jd";
 import { EYU_PER_MONTH, FULL_MOON_OFFSET, NEW_MOON_OFFSET } from "./eym";
 
@@ -100,11 +100,11 @@ export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): Calibratio
       date: sun, true_sun: sun, moon, nodes: node, calendar_day0: egyptianDay0,
       ...planets,
       // Back dials (tools/gen_dial_textures.py, drawn seen from the back): a pointer set to `deg` faces the
-      // front-view angle -deg, and a back-view angle a is the front-view angle 180 - a. Both spirals open
-      // at the top and run clockwise seen from the back. The Exeligmos dial's blank sector opens at 60
+      // front-view angle -deg, and a back-view angle a is the front-view angle 180 - a. The Metonic
+      // opens at the bottom, the Saros at the top, and both run clockwise seen from the back. The Exeligmos dial's blank sector opens at 60
       // degrees (back view) and its sectors run clockwise. The Games dial's year 1 opens at -82 degrees
       // and its years run anticlockwise; the Callippic dial, its mirror, opens at 262 and runs clockwise.
-      metonic: -(90 + (metonicIdx / 47) * 360), saros: -(90 + (sarosIdx / 55.75) * 360),
+      metonic: SPIRAL_START_DEG.metonic - (metonicIdx / 47) * 360, saros: SPIRAL_START_DEG.saros - (sarosIdx / 55.75) * 360,
       exeligmos: -(120 + mod(sarosPos / 223, 3) * 120),
       games: 90 * gamesU - 270,
       callippic: 82 - callippicF * 90,

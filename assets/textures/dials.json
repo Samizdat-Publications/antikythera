@@ -42,23 +42,25 @@
   },
   {
    "name": "parapegma_upper",
-   "span_mm": 150.0,
-   "px": 2048,
+   "span_mm": 176.0,
+   "px": 4096,
    "centre_mm": [
     0.0,
     0.0
    ],
-   "back_view": false
+   "back_view": false,
+   "letter_mm": 3.47
   },
   {
    "name": "parapegma_lower",
-   "span_mm": 150.0,
-   "px": 2048,
+   "span_mm": 176.0,
+   "px": 4096,
    "centre_mm": [
     0.0,
     0.0
    ],
-   "back_view": false
+   "back_view": false,
+   "letter_mm": 3.43
   }
  ],
  "front_rings": {
@@ -99,18 +101,33 @@
   74.1,
   80.0
  ],
+ "dial_plate_half": 81.5,
+ "parapegma_plates": {
+  "parapegma_upper": {
+   "y0": 81.8,
+   "y1": 152.0,
+   "cy": 116.4
+  },
+  "parapegma_lower": {
+   "y0": -172.0,
+   "y1": -81.8,
+   "cy": -126.4
+  }
+ },
  "spirals": {
   "metonic": {
    "r0": 39.0,
-   "pitch": 5.0,
+   "pitch": 5.55,
    "turns": 5,
-   "cells": 235
+   "cells": 235,
+   "start_deg": -90.0
   },
   "saros": {
    "r0": 36.0,
-   "pitch": 6.6,
+   "pitch": 7.25,
    "turns": 4,
-   "cells": 223
+   "cells": 223,
+   "start_deg": 90.0
   }
  }
 }

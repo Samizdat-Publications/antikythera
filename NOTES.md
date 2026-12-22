@@ -827,3 +827,38 @@ See README "Attributions" for licences.
   bottom boards reach the frame edge for a moment as they part and return (the exhibit's own 110 mm), left as is.
   The turntable cut can still be encoded with `python tools/landing/encode_showcase.py showcase_shot` while its
   frames are in `.playwright-mcp/film/showcase/`. The model (`showcase/model.glb`) is unchanged.
+
+## 2026-12-21: a second set of corrections, and pins and slots you can see
+
+Freeth's second set of corrections, all in; the ledger is `docs/ACCURACY-2026-12-21.md`. What to know when touching these parts:
+
+* **Back dials.** The spirals' start angles, radii and pitches live in `tools/gen_dial_textures.py` (`METONIC_*`,
+  `SAROS_*`) and travel in `dials.json`; the web's copy of the starts is `SPIRAL_START_DEG` in `mechanism.ts`, used by
+  both `calibration.ts` (pointer settings) and `gearGraph.ts` (follower pins). The two dials interlock with about half
+  a millimetre between them: `python/tests/test_back_dials.py` fails if a pitch is changed so they touch. Each dial's
+  mesh is cut to its spiral's own outer edge (`spiral_dial_bm`), not to a circle.
+* **The back plate shows 146 mm wide** between new wooden rails (`case_rail_*`), because the distance between arbors n
+  and g caps the dials at about 72 mm radius. Widen the plate and the dials stop short of its edges again.
+* **The front is three plates**: `front_plate` is only the square round the dials; `parapegma_upper` and `_lower` are
+  whole plates now (role `dial`, as before), from `PARAPEGMA_PLATES`. `parapegma()` sets the lettering as large as the
+  longest line and the number of lines allow.
+* **The Moon phase cap** (`moon_cap`) is a child of `ptr_moon`, so the pointer's setting carries the window round with the
+  ball. q1, b0 and `phase_axle` are still there, inside it; the face plate has a 10 mm hole under the Earth's dome because
+  q1 stands taller than the cap.
+* **Pins and slots.** `gear_gen.gear_bmesh(slot=...)` cuts the slot (through a solid web, or through a widened spoke on the
+  two spoked wheels, sa86a and ma80a); `build_all.py` stands a `slotpin_*` on each pin gear. Both lie on local +x, which is
+  what the `pin_slot` coupling's atan2 assumes.
+* **Baked shading.** The occlusion lives at the vertices, so a plate with eight of them, all under the frame, baked black
+  (parapegma 0.01 of 1). `gridded()` cuts the flat parts into cells of 5 to 9 mm, the back dials are laid in rings, and
+  `surface.py` now bakes the dials with every moving part hidden: a pointer's shadow used to stay where it stood at the
+  epoch. `AM_BAKE=new` bakes only parts that have none yet.
+* **Taken apart**, the Moon's cap and pointer now travel out with the ball they hold; they ride on b3's arbor and used to
+  stay behind among the wheels (`viewer.ts`, `ptr_moon`).
+* **Filming again** takes about six minutes: the shots in `tools/landing/shots.json` run three pages at a time in one
+  Playwright browser (about ten frames a second together), and `tools/landing/encode.py` now writes straight into
+  `site/media`. It also cures the share image, which had black bars at both sides since October: the crop was wider than
+  the frame. The crown-wheel shot has a new angle, since the crank hid the wheel from the old one.
+* **Case boards** have their origins at their own centres now, and `box_bm(grain=...)` lays the wood once along each board.
+* `tools/gen_dial_textures.py` draws its six faces two at a time (106 s one after another; six at once ran out of memory).
+* The word "handle" on the landing page became "small crank"; the narration was not re-recorded, since nothing it says is
+  wrong for the new parts.

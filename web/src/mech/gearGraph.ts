@@ -21,6 +21,7 @@
  * Pointers additionally carry an assembly offset (calibration, degrees clockwise) set at runtime.
  */
 import type { Object3D } from "three";
+import { SPIRAL_START_DEG } from "./mechanism";
 
 const TAU = Math.PI * 2;
 /** Where 0 degrees of Aries stands on the Zodiac dial: at the top, 90 degrees anticlockwise from +X seen from the front
@@ -123,10 +124,10 @@ export class GearGraph {
     if (desiredDeg.calendar_day0 !== undefined && desiredDeg.date !== undefined && this.nodes.has("calendar_ring")) {
       this.calendar0 = (((desiredDeg.calendar_day0 - 0.5) * 360) / 365 - desiredDeg.date) * Math.PI / 180;
     }
-    // A spiral pointer set to read cell k (deg = -(90 + 360 k / cells-per-turn), calibration.ts) has made
+    // A spiral pointer set to read cell k (deg = its start - 360 k / cells-per-turn, calibration.ts) has made
     // k / cells-per-turn turns since cell 1, and its follower pin rides in that turn of the groove.
-    for (const id of ["metonic", "saros"]) {
-      if (desiredDeg[id] !== undefined && this.nodes.has("pin_" + id)) this.spiralPhase.set("pin_" + id, (-desiredDeg[id] - 90) / 360);
+    for (const id of ["metonic", "saros"] as const) {
+      if (desiredDeg[id] !== undefined && this.nodes.has("pin_" + id)) this.spiralPhase.set("pin_" + id, (SPIRAL_START_DEG[id] - desiredDeg[id]) / 360);
     }
     this.applyOffsets();
     this.setYears(saved);

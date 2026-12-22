@@ -21,6 +21,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import mathutils
 
@@ -36,6 +37,7 @@ for _m in (gp, ratios, layout, gear_gen):
     importlib.reload(_m)
 
 TAU = 2 * math.pi
+PIN_R = 0.8                          # radius of the pins of the four pin-and-slot pairs, mm
 PROFILE = globals().get("PROFILE", "triangular")
 SAVE = globals().get("SAVE", True)
 OUT_DIR = globals().get("OUT_DIR", os.path.join(REPO, "build"))
@@ -229,8 +231,9 @@ def build():
         if gid == "b1":
             tip_r, root_r = 65.0, 63.8                       # Table S8
         ob = gear_gen.make_gear(gid, g["teeth"], module, g["thick"], PROFILE, P[gid], bore, spokes,
-                                tip_r=tip_r, root_r=root_r, kind=kind, collection=c_gears,
-                                material=bronze, axis=axis)
+                                tip_r=tip_r, root_r=root_r, kind=kind, collection=c_gears, material=bronze, axis=axis,
+                                **({"slot": gear_gen.pin_travel(pin_slots[gid]["pin_r_mm"], pin_slots[gid]["offset_mm"], PIN_R)}
+                                   if gid in pin_slots else {}))
         car = carrier_of(gid)
         a = arbor_of(gid)
         if car:
@@ -257,6 +260,24 @@ def build():
         ob["am_status"] = g.get("status", "")
         ob["am_phase"] = P[gid]
         objs[gid] = ob
+
+    # --- the pins of the four pin-and-slot pairs -------------------------------------
+    # Each stands on its gear at local +x, pin_r from the axis, and reaches just through the slot of the gear
+    # beside it, which turns on an axis `offset` away: that offset is what makes the output run fast and slow.
+    for gid, c in pin_slots.items():
+        a, b = gears[c["a"]], gears[gid]
+        dz = b["z"] - a["z"]
+        reach = abs(dz) + b["thick"] / 2 + 0.25
+        me_pin = bpy.data.meshes.new("slotpin_" + c["a"])
+        bm = bmesh.new()
+        gear_gen._annulus(bm, 0.25, PIN_R, 24, reach, 0.0 if dz > 0 else -reach)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me_pin); bm.free()
+        pin_ob = bpy.data.objects.new("slotpin_" + c["a"], me_pin)
+        c_gears.objects.link(pin_ob)
+        pin_ob.parent = objs[c["a"]]
+        pin_ob.location = (c["pin_r_mm"], 0.0, 0.0)
+        me_pin.materials.append(bronze)
 
     # --- drivers --------------------------------------------------------------------
     for order, (x, how, y) in enumerate(CHAIN):
@@ -352,7 +373,6 @@ def build():
         box("ptr_" + fid.replace("_ptr", ""), 0.0, x1, 0.9, 0.4, parent=fol_objs[fid], coll=c_ptr,
             z=FRONT_Z + 0.5 - follower_z[fid], material=bronze)
     # moon-phase ball on q1's axle (turns with q1 about the radial axis)
-    import bmesh
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=3.0)
     ball_me = bpy.data.meshes.new("moon_ball")

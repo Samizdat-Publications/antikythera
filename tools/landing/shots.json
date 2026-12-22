@@ -46,7 +46,7 @@
   "q": "?view=iso&quality=high",
   "setup": "const x=document.querySelector('#apart'); x.checked=true; x.dispatchEvent(new Event('change'));",
   "after": 6000,
-  "dolly": 0.55,
+  "dolly": 0.66,
   "orbit": 35,
   "y0": 0,
   "dy": 0.004,
@@ -65,7 +65,8 @@
   "after": 5000,
   "y0": 0,
   "dy": 0.003,
-  "n": 150
+  "n": 150,
+  "dolly": 0.6
  },
  "sky": {
   "q": "?sky=1&expose=1&quality=high",
@@ -130,18 +131,18 @@
   "n": 240
  },
  "crank": {
-  "q": "?view=crank-input&quality=high",
-  "setup": "const g=window.__viewer.graph; for (const r of g.roles.keys()) g.setVisible(r, false); window.__viewer.setMood('spot');",
+  "q": "?view=crank-input&quality=high&trails=0",
+  "setup": "const g=window.__viewer.graph; for (const r of g.roles.keys()) g.setVisible(r, false); window.__viewer.setMood('room');",
   "after": 4000,
   "cam": [
    [
-    12,
-    -72,
-    62
+    140,
+    -46,
+    104
    ],
    [
-    62,
-    0,
+    64,
+    -4,
     8
    ]
   ],
@@ -154,13 +155,13 @@
   "q": "?view=back&quality=high",
   "cam": [
    [
-    -22,
-    58,
-    -158
+    -14,
+    50,
+    -182
    ],
    [
-    -22,
-    58,
+    -14,
+    50,
     -40
    ]
   ],
@@ -172,13 +173,13 @@
   "q": "?view=back&quality=high",
   "cam": [
    [
-    -14,
-    -80,
-    -150
+    -8,
+    -74,
+    -172
    ],
    [
-    -14,
-    -80,
+    -8,
+    -74,
     -40
    ]
   ],

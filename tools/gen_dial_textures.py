@@ -17,6 +17,7 @@ import json
 import math
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -67,7 +68,25 @@ GAMES = [("ΙΣΘΜΙΑ", "ΟΛΥΜΠΙΑ"), ("ΝΕΜΕΑ", "ΝΑΑ"), ("ΙΣΘ�
 # cells 31 and 32. The first cell of each year carries the L-shaped etos sign and the year's numeral.
 # Keep in exact step with METONIC_* in web/src/mech/mechanism.ts.
 METONIC_LONG_YEARS = (1, 3, 6, 9, 11, 14, 17)
-METONIC_R0, METONIC_PITCH = 39.0, 5.0          # inner turn as in the 2008 SI Fig. 15, scaled to the model's dial
+# The two back dials fill the back plate from edge to edge and interlock where they meet (Freeth 2014, Fig. 4;
+# Freeth et al. 2021, Fig. 1a; correction received on 28 November 2026). The inner turns are the 2008 SI's
+# (Figs 15 and 25); the pitches are as wide as the gearing allows: the arbors n and g stand 139.55 mm apart, the
+# Metonic ends at its bottom coming from the right and the Saros at its top coming from the left, so each dial's
+# widest place sits beside the other's narrowest. python/tests/test_back_dials.py keeps them from touching.
+METONIC_R0, METONIC_PITCH, METONIC_TURNS = 39.0, 5.55, 5
+SAROS_R0, SAROS_PITCH, SAROS_TURNS = 36.0, 7.25, 4
+# Where each scale begins, in degrees anticlockwise from 3 o'clock seen from the back: the Metonic at the bottom,
+# as in the 2008 SI Fig. 15, the Saros at the top, as in its Fig. 25 (both confirmed on 28 November 2026).
+# Keep in step with SPIRAL_START_DEG in web/src/mech/mechanism.ts.
+METONIC_START, SAROS_START = -90.0, 90.0
+# The front is three plates (Freeth et al. 2021, Fig. 1a; correction received on 28 November 2026): a square one
+# for the dials and, filling the rest of the front above and below it, the two parapegma plates. In mm on the
+# machine, y up from the dial's centre: the square's half side, and for each parapegma plate its edges and the
+# middle of the part the case leaves showing. dials.py cuts the plates from this table (written into dials.json).
+DIAL_PLATE_HALF = 81.5
+PARAPEGMA_PLATES = {"parapegma_upper": {"y0": 81.8, "y1": 152.0, "cy": 116.4},
+                    "parapegma_lower": {"y0": -172.0, "y1": -81.8, "cy": -126.4}}
+PLATE_SHOWN_W = 162.0                           # the width of plate that shows between the case's side boards
 # Each month name split over two or three lines as the 2008 reconstruction (SI Fig. 15) writes them.
 METONIC_LINES = {"ΦΟΙΝΙΚΑΙΟΣ": ["ΦΟΙΝΙ", "ΚΑΙΟΣ"], "ΚΡΑΝΕΙΟΣ": ["ΚΡΑ", "ΝΕΙ", "ΟΣ"],
                  "ΛΑΝΟΤΡΟΠΙΟΣ": ["ΛΑΝΟ", "ΤΡΟ", "ΠΙΟΣ"], "ΜΑΧΑΝΕΥΣ": ["ΜΑΧΑ", "ΝΕΥΣ"],
@@ -458,11 +477,16 @@ def front_rings():
 
 
 # ------------------------------------------------------------------ spirals
-def spiral_dial(D, r0, pitch, turns, cells, label_fn=None, mm=1.15, glyph_fn=None, labels_outward=False):
+def spiral_edge(r0, pitch, turns, start, back_deg):
+    """Outer edge of a spiral dial (the rule that closes its last turn of cells) at a back-view angle, in mm."""
+    return r0 + pitch * (turns + ((start - back_deg) % 360.0) / 360.0)
+
+
+def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph_fn=None, labels_outward=False):
     """Archimedean spiral r = r0 + pitch * t/(2pi), CLOCKWISE in back-view coordinates
-    (angle decreasing), cells numbered from 1 at the inner start, which is at the top: both
-    scales begin there, following the correction received on 29 October 2026. The 2008 SI agrees for the Saros
-    (its Fig. 25) but began the Metonic at the inside bottom (its Fig. 15)."""
+    (angle decreasing), cells numbered from 1 at the inner start, which stands at `start` degrees:
+    the Metonic's at the bottom, the Saros's at the top."""
+    a0 = math.radians(start)
     # The spiral is a slot the pointer's follower pin rides in, so it is cut as one: a dark groove
     # 0.8 mm wide, deep in the bump, that reads as a spiral from across the room. A hairline
     # vanished once the texture was brought down to 2048 px. One turn more, drawn as a plain rule,
@@ -472,7 +496,7 @@ def spiral_dial(D, r0, pitch, turns, cells, label_fn=None, mm=1.15, glyph_fn=Non
     for i in range(steps + 1):
         t = 2 * math.pi * (turns + 1) * i / steps
         r = r0 + pitch * t / (2 * math.pi)
-        a = math.pi / 2 - t                                    # clockwise from the top
+        a = a0 - t                                             # clockwise from the start
         pts.append((t, r * math.cos(a), r * math.sin(a)))
     for (t, x0, y0), (_, x1, y1) in zip(pts, pts[1:]):
         if t < 2 * math.pi * turns:
@@ -483,12 +507,12 @@ def spiral_dial(D, r0, pitch, turns, cells, label_fn=None, mm=1.15, glyph_fn=Non
     for k in range(cells + 1):
         t = 2 * math.pi * k / cells_per_turn
         r_in = r0 + pitch * t / (2 * math.pi)
-        a = math.pi / 2 - t
+        a = a0 - t
         D.line(r_in * math.cos(a), r_in * math.sin(a), (r_in + pitch) * math.cos(a), (r_in + pitch) * math.sin(a), 0.24)
         if k < cells:
             tm = 2 * math.pi * (k + 0.5) / cells_per_turn
             rm = r0 + pitch * tm / (2 * math.pi) + pitch / 2
-            am = math.pi / 2 - tm
+            am = a0 - tm
             x, y = rm * math.cos(am), rm * math.sin(am)
             width = 0.9 * rm * 2 * math.pi / cells_per_turn
             for fn, size, bold, outward in ((label_fn, mm, False, labels_outward), (glyph_fn, mm * 1.05, True, False)):
@@ -562,11 +586,11 @@ def back_upper(n_xy, o_xy, cal_xy):
         return ["L " + GREEK_NUMERALS[y]] + lines if first else lines
 
     # the month names are cut with the tops of the letters outward, as in the 2008 reconstruction
-    spiral_dial(D, R0, PITCH, 5, 235, label_fn=label, mm=0.95, labels_outward=True)
+    spiral_dial(D, R0, PITCH, METONIC_TURNS, 235, METONIC_START, label_fn=label, mm=1.05, labels_outward=True)
     for cell, (numeral, probable) in METONIC_EXCLUDED.items():   # inside the innermost turn
         tm = 2 * math.pi * (cell - 0.5) / 47
         rr = R0 + PITCH * tm / (2 * math.pi) - 1.4
-        am = math.pi / 2 - tm
+        am = math.radians(METONIC_START) - tm
         D.text(rr * math.cos(am), rr * math.sin(am), numeral, 1.15, angle=math.degrees(am) + 90, faint=probable)
     # Games dial (o) and Callippic (cal), positions relative to n, mirrored for back view
     ox, oy = -(o_xy[0] - nx), o_xy[1] - ny
@@ -593,7 +617,7 @@ def back_upper(n_xy, o_xy, cal_xy):
 def back_lower(g_xy, i_xy):
     gx, gy = g_xy
     D = Dial("back_lower", 150.0, cx=gx, cy=gy, back=True)
-    R0, PITCH = 36.0, 6.6
+    R0, PITCH = SAROS_R0, SAROS_PITCH
     glyphs = {g.month: g for g in glyph_table()}
 
     order = {m: i for i, m in enumerate(sorted(glyphs))}
@@ -626,7 +650,7 @@ def back_lower(g_xy, i_xy):
             lines.append((GREEK_LETTERS[i % 24], i >= 24))
         return lines
 
-    spiral_dial(D, R0, PITCH, 4, 223, glyph_fn=glyph, mm=1.2)
+    spiral_dial(D, R0, PITCH, SAROS_TURNS, 223, SAROS_START, glyph_fn=glyph, mm=1.3)
     # the quarter turns of the Saros dial, each a Full Moon Cycle, marked inside the first turn at 3, 6 and 9
     # o'clock (2008 SI 4.7 and Fig. 25; the start is at 12)
     for a in (0.0, -90.0, 180.0):
@@ -659,11 +683,23 @@ def segments(s):
     return parts
 
 
-def parapegma(name, left, right, w=150.0, h=44.0):
-    """One plate: its two columns side by side, each line letter, text, day/degree numeral."""
-    D = Dial(name, max(w, h), px=2048)
-    margin, gap, mm, step = 5.0, 5.0, 2.1, 2.9
-    col_w = (w - 2 * margin - gap) / 2                         # about 70 mm to a column
+def parapegma(name, left, right):
+    """One plate: its two columns side by side, each line letter, text, day/degree numeral. The lettering
+    fills the plate: it is set as large as the longest line and the number of lines allow."""
+    pl = PARAPEGMA_PLATES[name]
+    w = PLATE_SHOWN_W
+    h = 2 * (min(pl["y1"], 151.0) - pl["cy"])                  # the part of the plate the case leaves showing
+    D = Dial(name, 176.0, px=4096)
+    margin, gap = 7.0, 7.0
+    col_w = (w - 2 * margin - gap) / 2
+    step = min((h - 2 * margin) / (max(len(left), len(right)) - 1), 6.4)
+    probe = D.font(10.0)
+
+    def width(txt, numeral):                                   # of a line, in units of the lettering's size
+        body = sum(probe.getlength(s) for s, _ in segments(txt)) / D.scale / 10.0 if txt else 6.0
+        return 2.0 + body + (1.0 + probe.getlength(numeral.strip("[]")) / D.scale / 10.0 if numeral else 0.0)
+
+    mm = min(col_w / max(width(t, n) for col in (left, right) for _, t, n in col), step / 1.45)
 
     def put(x, y, s, size, bold=False, faint=False):
         """A string set from x, since the Dial's own text is centred on its point."""
@@ -675,32 +711,41 @@ def parapegma(name, left, right, w=150.0, h=44.0):
         y = (len(lines) - 1) * step / 2                        # the column sits centred on the plate
         for letter, txt, numeral in lines:
             if letter:
-                put(x0, y, letter.strip("[]"), 2.2, bold=True, faint=letter.startswith("["))
+                put(x0, y, letter.strip("[]"), mm, bold=True, faint=letter.startswith("["))
+            x1 = x0 + 2.0 * mm
             if txt:
                 parts = segments(txt)
                 run = sum(D.font(mm).getlength(s) for s, _ in parts) / D.scale
-                D.text_run(x0 + 4.5 + run / 2, y, parts, mm)
+                D.text_run(x1 + run / 2, y, parts, mm)
             else:
-                run = 14.0
-                D.line(x0 + 4.5, y, x0 + 4.5 + run, y, 0.12, ink=INK_FAINT)   # the line is lost
+                run = 6.0 * mm
+                D.line(x1, y, x1 + run, y, 0.18, ink=INK_FAINT)               # the line is lost
             if numeral:                                        # the day or degree, after its line
-                put(x0 + 7.0 + run, y, numeral.strip("[]"), mm, faint=numeral.startswith("["))
+                put(x1 + run + 1.0 * mm, y, numeral.strip("[]"), mm, faint=numeral.startswith("["))
             y -= step
-    return D.finish(patina=True)
+    meta = D.finish(patina=True)
+    meta["letter_mm"] = round(mm, 2)
+    return meta
 
 
 def main():
     spec = load()
     L = solve_layout(spec)
-    meta = [front_dial(), front_rings(),
-            back_upper((L["n"].x, L["n"].y), (L["o"].x, L["o"].y), (L["cal"].x, L["cal"].y)),
-            back_lower((L["g"].x, L["g"].y), (L["i"].x, L["i"].y)),
-            parapegma("parapegma_upper", PP1_COL_I, PP1_COL_II),
-            parapegma("parapegma_lower", PP2_COL_III, PP2_COL_IV)]
+    # six independent faces: drawn side by side, since each takes the better part of a minute on its own
+    jobs = [(front_dial, ()), (front_rings, ()),
+            (back_upper, ((L["n"].x, L["n"].y), (L["o"].x, L["o"].y), (L["cal"].x, L["cal"].y))),
+            (back_lower, ((L["g"].x, L["g"].y), (L["i"].x, L["i"].y))),
+            (parapegma, ("parapegma_upper", PP1_COL_I, PP1_COL_II)),
+            (parapegma, ("parapegma_lower", PP2_COL_III, PP2_COL_IV))]
+    with ProcessPoolExecutor(max_workers=2) as pool:            # each face takes a few GB at its peak: six at once ran out
+        meta = [f.result() for f in [pool.submit(fn, *args) for fn, args in jobs]]
     with open(os.path.join(OUT, "dials.json"), "w", encoding="utf-8") as fh:
         json.dump({"dials": meta, "front_rings": FRONT_RINGS, "zodiac_r": ZODIAC_R, "calendar_r": CALENDAR_R,
-                   "spirals": {"metonic": {"r0": METONIC_R0, "pitch": METONIC_PITCH, "turns": 5, "cells": 235},
-                                                "saros": {"r0": 36.0, "pitch": 6.6, "turns": 4, "cells": 223}}}, fh, indent=1)
+                   "dial_plate_half": DIAL_PLATE_HALF, "parapegma_plates": PARAPEGMA_PLATES,
+                   "spirals": {"metonic": {"r0": METONIC_R0, "pitch": METONIC_PITCH, "turns": METONIC_TURNS, "cells": 235,
+                                           "start_deg": METONIC_START},
+                               "saros": {"r0": SAROS_R0, "pitch": SAROS_PITCH, "turns": SAROS_TURNS, "cells": 223,
+                                         "start_deg": SAROS_START}}}, fh, indent=1)
     for m in meta:
         print(m)
 

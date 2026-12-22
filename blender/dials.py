@@ -48,7 +48,8 @@ FRONT_PLATE_Z = 30.5          # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = -38.5
 CP_Z = 24.7                   # circular plate (front assembly)
 STRAP_Z = 15.0
-PLATE_W, PLATE_H = 174.0, 320.0
+PLATE_W, PLATE_H = 174.0, 324.0    # let into the case walls, which leave 162 x 322 showing
+BACK_SHOWN_W = 146.0          # the back plate between the rails at its sides, just wider than the two back dials
 PLATE_CY = -10.0
 CASE_W, CASE_H, CASE_D = 180.0, 340.0, 90.0
 
@@ -161,7 +162,9 @@ def annulus_bm(r_in, r_out, n=256, thick=0.8, z0=0.0, uv_span=None, uv_centre=(0
     return bm
 
 
-def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None):
+def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None, grain=None, uv_shift=0.0):
+    """grain: "x" or "y", the way the wood runs on a board (the grain runs up the v of wood_case.png). The
+    picture is laid once along the board, so the grain is long and no seam shows, and uv_span across it."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(w, h, d), verts=bm.verts)
@@ -176,6 +179,11 @@ def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None):
             n = f.normal
             for lp in f.loops:
                 x, y, z = lp.vert.co
+                if grain:                                  # v along the board on every face, u across it
+                    along, across = (y, x) if grain == "y" else (x, y)
+                    u = z if abs(n.z) < 0.5 else across
+                    lp[uv].uv = (u / uv_span + 0.5 + uv_shift, along / 345.0 + 0.5)
+                    continue
                 if abs(n.z) >= 0.5:
                     u, v = x, y
                 elif abs(n.x) >= abs(n.y):
@@ -186,7 +194,91 @@ def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None):
     return bm
 
 
-def plate_with_hole_bm(w, h, hole_r, thick, cy=0.0, n=128):
+def lathe_bm(profile, n=96, closed=False):
+    """A turned part: the profile, (radius, z) points in order, spun about Z. Radius 0 closes on the axis."""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((0.0, 0.0, z))] if r <= 0 else
+             [bm.verts.new((r * math.cos(TAU * i / n), r * math.sin(TAU * i / n), z)) for i in range(n)] for r, z in profile]
+    pairs = list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed else [])
+    for a, b in pairs:
+        for i in range(n):
+            j = (i + 1) % n
+            quad = [a[0]] if len(a) == 1 else [a[i], a[j]]
+            quad += [b[0]] if len(b) == 1 else [b[j], b[i]]
+            if len(quad) > 2:
+                bm.faces.new(quad)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def flat_bm(loops, thick, z0=0.0):
+    """A flat plate from closed outlines (the first its edge, the rest holes), from z0 to z0 + thick."""
+    bm = bmesh.new()
+    gear_gen._prism(bm, loops, z0, thick)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def circle(r, n=96, cx=0.0, cy=0.0):
+    return [(cx + r * math.cos(TAU * i / n), cy + r * math.sin(TAU * i / n)) for i in range(n)]
+
+
+def taper_bm(reach, hub_r, thick):
+    """A subsidiary pointer: a round hub drawn out straight to a point at `reach` along +x, widest at the hub
+    (as the CT shows them; correction received on 28 November 2026), with a small boss on its arbor."""
+    phi = math.acos(hub_r / reach)                             # where the straight sides leave the hub
+    n = 40
+    pts = [(reach, 0.0)] + [(hub_r * math.cos(a), hub_r * math.sin(a)) for a in
+                            (phi + (TAU - 2 * phi) * i / n for i in range(n + 1))]
+    return merge(flat_bm([pts], thick), cylinder_bm(0.42 * hub_r, -0.35, thick, 24))
+
+
+def spiral_dial_bm(sp, thick, uv_span, n=240):
+    """A back dial cut to its spiral's own outer edge, so the two dials can interlock where they meet. In
+    front-view coordinates (the back view mirrored), planar UVs over `uv_span`. The face is laid in rings, so
+    the ambient occlusion baked at its vertices has somewhere to live between the centre and the rim."""
+    bm = bmesh.new()
+    a0 = math.radians(180.0 - sp["start_deg"])                 # where the scale starts, seen from the front
+    r_at = lambda k: sp["r0"] + sp["pitch"] * (sp["turns"] + k / n) + 0.12
+    at = lambda r, k, z: bm.verts.new((r * math.cos(a0 + TAU * k / n), r * math.sin(a0 + TAU * k / n), z))
+    lo, hi = [[at(r_at(k), k, z) for k in range(n + 1)] for z in (0.0, thick)]
+    inner = r_at(0) - 1.5                                      # the largest circle clear of the spiral's step
+    rings = [[at(inner * f, k, thick) for k in range(n)] for f in (0.06, 0.14, 0.25, 0.38, 0.52, 0.66, 0.8, 0.91, 1.0)]
+    bm.faces.new(rings[0])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n):
+            bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n]))
+    last = rings[-1]
+    for k in range(n - 1):
+        bm.faces.new((last[k], hi[k], hi[k + 1], last[k + 1]))
+    bm.faces.new((last[n - 1], hi[n - 1], hi[n], hi[0], last[0]))   # to the step, where the last turn ends
+    bm.faces.new(lo[::-1])
+    for k in range(n):
+        bm.faces.new((lo[k], lo[k + 1], hi[k + 1], hi[k]))
+    bm.faces.new((lo[n], lo[0], hi[0], hi[n]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    uv = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        for lp in f.loops:
+            lp[uv].uv = (lp.vert.co.x / uv_span + 0.5, lp.vert.co.y / uv_span + 0.5)
+    return bm
+
+
+def gridded(bm, step):
+    """Cut a flat part into cells of about `step` mm. Ambient occlusion is baked at the vertices: a board or a
+    plate with nothing but its corners takes the light of its corners, and those are under the frame."""
+    for axis in (0, 1, 2):
+        lo, hi = min(v.co[axis] for v in bm.verts), max(v.co[axis] for v in bm.verts)
+        cells = max(1, round((hi - lo) / step))
+        no = tuple(1.0 if a == axis else 0.0 for a in range(3))
+        for c in range(1, cells):
+            at = lo + (hi - lo) * c / cells
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4,
+                                   plane_co=tuple(at * n for n in no), plane_no=no)
+    return bm
+
+
+def plate_with_hole_bm(w, h, hole_r, thick, cy=0.0, n=256):
     """Rectangular plate with a circular opening, extruded; planar UVs over the plate."""
     bm = bmesh.new()
     # rectangle loop with n vertices (perimeter subdivided)
@@ -267,7 +359,7 @@ def clear_collection(name):
             if ob.name in KEEP or ("am_id" in ob and not ob.name.startswith(("calendar_ring", "pin_"))):
                 continue
             if ob.name.startswith(("ptr_", "ring_", "spoke_", "stone_", "tube_", "pillar_", "case_", "crank_",
-                                   "pin_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
+                                   "pin_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
                                    "front_plate", "back_plate", "zodiac_ring", "calendar_ring", "parapegma", "back_upper",
                                    "back_lower")):
                 bpy.data.objects.remove(ob, do_unlink=True)
@@ -306,8 +398,10 @@ def build():
 
     dial_meta = {d["name"]: d for d in DIALS["dials"]}
 
-    # ---- front plate with the dial opening, parapegma plates ------------------------
-    ob = obj_from_bmesh("front_plate", plate_with_hole_bm(PLATE_W, PLATE_H, 80.5, 1.5, cy=PLATE_CY), c_frame, plate_mat)
+    # ---- the front: a square plate with the dial opening, and the parapegma plates filling the rest of the
+    # front above and below it (Freeth et al. 2021, Fig. 1a; correction received on 28 November 2026) --------
+    ob = obj_from_bmesh("front_plate", gridded(plate_with_hole_bm(PLATE_W, 2 * DIALS["dial_plate_half"], 80.5, 1.5, n=128), 9.0),
+                        c_frame, plate_mat)
     ob.location.z = FRONT_PLATE_Z - 0.75
     ob["am_role"] = "plate"
     fd = dial_meta["front_dial"]
@@ -322,18 +416,16 @@ def build():
     cal["am_rate"] = 0.0
     cal["am_rate_rel"] = 0.0
     cal["am_frame"] = "world"
-    for name, cy in (("parapegma_upper", 115.0), ("parapegma_lower", -135.0)):
+    for name, pl in DIALS["parapegma_plates"].items():
         pm = dial_meta[name]
         m = image_material(name.capitalize(), os.path.join(TEX, name + ".png"), os.path.join(TEX, name + "_bump.png"))
-        bm = box_bm(150.0, 44.0, 0.8, 0.0, cy, 0.0, uv_span=pm["span_mm"])
-        # planar UV in the plate's own frame (centred on the plate)
-        uv = bm.loops.layers.uv.verify()
+        bm = gridded(box_bm(PLATE_W, pl["y1"] - pl["y0"], 1.5, 0.0, (pl["y0"] + pl["y1"]) / 2 - pl["cy"], 0.0), 5.0)
+        uv = bm.loops.layers.uv.verify()                       # planar, centred on the part of the plate that shows
         for f in bm.faces:
             for lp in f.loops:
-                x, y, z = lp.vert.co
-                lp[uv].uv = (x / pm["span_mm"] + 0.5, (y - cy) / pm["span_mm"] + 0.5)
+                lp[uv].uv = (lp.vert.co.x / pm["span_mm"] + 0.5, lp.vert.co.y / pm["span_mm"] + 0.5)
         o = obj_from_bmesh(name, bm, c_dial, m)
-        o.location.z = FRONT_PLATE_Z + 0.75
+        o.location = (0.0, pl["cy"], FRONT_PLATE_Z)
         o["am_role"] = "dial"
 
     # the four thumb catches at the corners of the dial (Fig. 7; the "little shields" of the Back Cover
@@ -345,13 +437,13 @@ def build():
         tc["am_role"] = "plate"
 
     # ---- back plate + spiral dials ----------------------------------------------------
-    bp = obj_from_bmesh("back_plate", box_bm(PLATE_W, PLATE_H, 1.5, 0.0, PLATE_CY, 0.0), c_frame, plate_mat)
+    bp = obj_from_bmesh("back_plate", gridded(box_bm(PLATE_W, PLATE_H, 1.5, 0.0, PLATE_CY, 0.0), 6.0), c_frame, plate_mat)
     bp.location.z = BACK_PLATE_Z
     bp["am_role"] = "plate"
-    for name, arb, r in (("back_upper", "n", 70.0), ("back_lower", "g", 70.0)):
+    for name, arb, sp in (("back_upper", "n", DIALS["spirals"]["metonic"]), ("back_lower", "g", DIALS["spirals"]["saros"])):
         md = dial_meta[name]
         m = image_material(name.capitalize(), os.path.join(TEX, name + ".png"), os.path.join(TEX, name + "_bump.png"))
-        bm = annulus_bm(0.0, r, 256, 0.6, 0.0, md["span_mm"], (0.0, 0.0))
+        bm = spiral_dial_bm(sp, 0.6, md["span_mm"])
         o = obj_from_bmesh(name + "_dial", bm, c_dial, m)
         o.location = (L[arb].x, L[arb].y, BACK_PLATE_Z - 0.75 - 0.6)   # on the back face
         o["am_role"] = "dial"
@@ -474,27 +566,44 @@ def build():
     head = obj_from_bmesh("dragon_head", sphere_bm(2.0, 16, 8), c_ptr, dark, parent=o)
     head.location = (reach - 3.0, 0.0, 0.5)
     head.scale = (1.0, 1.0, 0.3)
-    # The centre (2021 paper and SI 6.2.6, Fig. 7): the mean Sun comes up the tube next to the lunar arbor to
-    # b0, which turns the crown gear q1 of the lunar phase device; q1's axle runs out along the Moon's arm to
-    # the phase ball. The raised central disc rides on the mean-Sun tube and the Earth's dome on the lunar
-    # arbor, covering b0 and q1; both are round, so their turning does not show.
-    mp, ms = OBJ["b3"], OBJ["b0"]
-    disc = obj_from_bmesh("centre_disc", annulus_bm(2.5, RINGS["mercury"][0] - 0.5, 128, 1.1), c_ptr, plate_mat, parent=ms)
-    disc.location.z = 40.25 - GEARS["b0"]["z"]
-    disc["am_role"] = "pointer"
-    dome = obj_from_bmesh("earth_dome", sphere_bm(13.5, 64, 32), c_ptr, bronze, parent=mp)
-    dome.location.z = 41.4 - GEARS["b3"]["z"]
+    # The centre (2021 paper and SI 6.2.4, 6.2.6, Fig. 7): the mean Sun comes up the tube next to the lunar arbor
+    # to b0, which turns the crown gear q1 of the lunar phase device. All of it is inside the Moon phase cap, a
+    # deep round box on the lunar arbor: b0, q1 and the arbor that turns the ball are behind the cap's face, the
+    # half silver, half black Moon shows in a round window near its edge, and the Moon pointer is fixed to the
+    # cap's rim (correction received on 28 November 2026: the pointer is no extension of the ball's axis). The
+    # Earth's dome stands at the middle of the cap.
+    mp = OBJ["b3"]
+    q1 = OBJ["q1"]
+    z_arm = GEARS["q1"]["z"]                               # q1's axle height
+    z_b3 = GEARS["b3"]["z"]
+    r_ball = 28.0                                          # near the edge of the cap, as in Fig. 7
+    r_cap = RINGS["mercury"][0] - 0.5
+    z0, z1, face = 40.2, 48.3, 0.5                         # the cap's back edge and face, and the face's thickness
+    # the Moon pointer: silver, from the cap's rim out to the Zodiac, on the lunar arbor
+    x0 = r_cap - 0.4
+    ptr = merge(pointer_bm(zod_in + 2.8 - 1.2 - x0, 2.2, 0.9, 0.8, tail=0.0, x0=x0, z=-0.6),
+                box_bm(2.6, 3.6, 1.7, r_cap + 0.6, 0.0, -0.2))         # the foot it is fixed to the rim by
+    o = obj_from_bmesh("ptr_moon", ptr, c_ptr, silver, parent=mp)
+    o.location.z = z_arm - 0.4 - z_b3
+    o["am_role"] = "pointer"; o["am_pointer"] = "moon"
+    up = o.location.z + z_b3                               # world height of the pointer's own origin
+    # the cap moves under the pointer, so the pointer's setting carries the window round with the ball
+    wall = lathe_bm([(r_cap, z0 - up), (r_cap, z1 - 0.7 - up), (r_cap - 0.7, z1 - up), (r_cap - 1.6, z1 - up),
+                     (r_cap - 1.6, z0 - up)], 160, closed=True)
+    lid = flat_bm([circle(r_cap - 1.6, 160), circle(3.15, 48, r_ball), circle(10.0, 48)], face, z1 - face - up)
+    lip = annulus_bm(3.15, 3.75, 48, 0.3, z1 - up)
+    bmesh.ops.translate(lip, verts=lip.verts, vec=(r_ball, 0.0, 0.0))
+    cap = obj_from_bmesh("moon_cap", merge(merge(wall, lid), lip), c_ptr, plate_mat, parent=o)
+    cap["am_role"] = "pointer"
+    r_dome, z_dome = 12.0, 46.5                            # the dome's radius in Fig. 7, its centre just under the face
+    a_lo = math.asin((z1 - 0.3 - z_dome) / r_dome)
+    arc = [a_lo + (math.pi / 2 - a_lo) * i / 24 for i in range(25)]
+    shell = [(r_dome * math.cos(a) if i < 24 else 0.0, z_dome + r_dome * math.sin(a) - z_b3) for i, a in enumerate(arc)]
+    inner = [((r_dome - 0.8) * math.cos(a) if i < 24 else 0.0, z_dome + (r_dome - 0.8) * math.sin(a) - z_b3) for i, a in enumerate(arc)]
+    dome = obj_from_bmesh("earth_dome", lathe_bm(shell + inner[::-1], 72, closed=True), c_ptr, bronze, parent=mp)
     for poly in dome.data.polygons:
         poly.use_smooth = True
     dome["am_role"] = "pointer"
-    q1 = OBJ["q1"]
-    z_arm = GEARS["q1"]["z"]                               # q1's axle height: the arm and the Moon pointer
-    # the Moon pointer: silver, from the phase ball out to the Zodiac, on the lunar arbor
-    r_ball = 28.0                                          # near the edge of the central disc, as in Fig. 7
-    x0 = r_ball + 3.2
-    o = obj_from_bmesh("ptr_moon", pointer_bm(zod_in + 2.8 - 1.2 - x0, 2.2, 0.9, 0.8, tail=0.0, x0=x0), c_ptr, silver, parent=mp)
-    o.location.z = z_arm - 0.4 - GEARS["b3"]["z"]
-    o["am_role"] = "pointer"; o["am_pointer"] = "moon"
     # q1 moves under the Moon pointer, so the pointer's setting carries it round with the ball; b0 is round,
     # so q1 meets it wherever it stands. Its rate is still relative to the lunar arbor.
     qx = q1.location.x
@@ -515,31 +624,60 @@ def build():
     ball["am_role"] = "pointer"
     for poly in ball.data.polygons:                        # black half on local +y
         poly.material_index = 1 if poly.center.y > 0 else 0
-    # crank knob outside the case, on a1's axle
+    # The crank, on a1's axle outside the case. No trace of it survives. A knob a few millimetres across was too
+    # small to turn the machine by (correction received on 28 November 2026), so this is a small crank: an arm
+    # of 24 mm with a turned wooden grip.
     a1 = OBJ["a1"]
-    knob = obj_from_bmesh("crank_axle", cylinder_bm(1.6, 0.0, 30.0, 20), c_case, bronze, parent=a1)
-    knob.rotation_euler.y = math.radians(90)
-    knob.location.x = 0.0
-    handle = obj_from_bmesh("crank_knob", sphere_bm(6.0, 24, 12), c_case, wood, parent=a1)
-    handle.location.x = 36.0
+    out = CASE_W / 2 - a1.location.x                       # the case's right face, on a1's own axis
+    axle = obj_from_bmesh("crank_axle", cylinder_bm(2.2, 0.0, out + 6.2, 24), c_case, bronze, parent=a1)
+    axle.rotation_euler.y = math.radians(90)
+    collar = obj_from_bmesh("case_crank_collar", merge(cylinder_bm(7.0, -0.5, 1.2, 48, r_in=2.4), cylinder_bm(4.4, 1.2, 2.6, 40, r_in=2.4)), c_case, bronze)
+    collar.rotation_euler.y = math.radians(90)
+    collar.location = (CASE_W / 2, a1.location.y, a1.location.z)
+    collar["am_role"] = "case"
+    r_arm, r_hub, r_end = 24.0, 4.4, 3.2                   # the arm lies along local +y, its thickness along the axle
+    lean = math.asin((r_hub - r_end) / r_arm)              # the straight sides touch the hub's and the end's rounds
+    a_hub = [math.pi / 2 - lean + (math.pi + 2 * lean) * i / 28 for i in range(29)]
+    a_end = [-math.pi / 2 + lean + (math.pi - 2 * lean) * i / 20 for i in range(21)]
+    outline = [(r_hub * math.cos(a), r_hub * math.sin(a)) for a in a_hub] + [(r_arm + r_end * math.cos(a), r_end * math.sin(a)) for a in a_end]
+    arm_bm = merge(flat_bm([outline], 2.4), cylinder_bm(3.0, 2.4, 3.6, 32))
+    stand = mathutils.Matrix(((0, 0, 1), (1, 0, 0), (0, 1, 0)))        # (along, across, up) -> (y, z, x)
+    bmesh.ops.transform(arm_bm, matrix=stand.to_4x4(), verts=arm_bm.verts)
+    crank = obj_from_bmesh("crank_arm", arm_bm, c_case, bronze, parent=a1)
+    crank.location.x = out + 3.2
+    grip = [(0.0, 0.0), (2.6, 0.0), (3.1, 0.8), (3.0, 2.2), (3.9, 6.5), (4.4, 11.5), (4.1, 16.5), (3.2, 20.5), (1.8, 22.3), (0.0, 22.8)]
+    grip_bm = lathe_bm(grip, 40)
+    uv = grip_bm.loops.layers.uv.new("UVMap")              # a clean strip of the wood, its grain along the grip
+    for f in grip_bm.faces:
+        for lp in f.loops:
+            x, y, z = lp.vert.co
+            lp[uv].uv = (0.70 + 0.05 * (y if abs(f.normal.x) > abs(f.normal.y) else x) / 4.4, 0.3 + z / 90.0)
+    handle = obj_from_bmesh("crank_knob", grip_bm, c_case, wood, parent=a1)
+    for poly in handle.data.polygons:
+        poly.use_smooth = True
+    handle.rotation_euler.y = math.radians(90)
+    handle.location = (out + 5.6, r_arm, 0.0)
 
     # ---- back pointers with spiral follower pins -----------------------------------------
     spirals = DIALS["spirals"]
     for pid, host, sp, rate in (("metonic", "n1", spirals["metonic"], R["n1"]), ("saros", "g1", spirals["saros"], R["g1"])):
         h = OBJ[host]
-        # The pointer is a bar of fixed length that slides through a guide on its arbor (Freeth 2014, Fig. 4):
-        # the follower pin under its tip rides in the spiral groove, so the tip always stands in the turn being
-        # read and the other end projects past the hub. The guide turns with the arbor; the bar rides on the pin.
-        guide = merge(box_bm(7.0, 4.4, 1.8, 0.0, 0.0, 0.9), cylinder_bm(3.0, 0.0, 0.6, 32))
+        # The pointer is a bar of fixed length and the same width throughout that slides through a guide on its
+        # arbor (Freeth 2014, Fig. 4). It ends at its follower pin, which rides in the spiral groove: the pin marks
+        # the turn being read and the month is the cell just outside it, which nothing covers (correction received on
+        # 28 November 2026). The other end runs past the hub. The guide turns with the arbor; the bar rides on the pin.
+        guide = merge(box_bm(9.0, 6.6, 0.5, 0.0, 0.0, 1.75), cylinder_bm(3.4, 1.9, 2.7, 40))
+        for x in (-3.6, 3.6):                              # two bridges over the bar, each on a pair of posts
+            guide = merge(guide, box_bm(1.6, 6.6, 0.5, x, 0.0, 0.25))
+            for y in (-2.65, 2.65):
+                guide = merge(guide, box_bm(1.6, 1.3, 1.1, x, y, 1.0))
         o = obj_from_bmesh("ptr_" + pid, guide, c_ptr, bronze, parent=h)
-        o.location.z = BACK_PLATE_Z - 3.2 - GEARS[host]["z"]
+        o.location.z = BACK_PLATE_Z - 4.2 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
-        pin = obj_from_bmesh("pin_" + pid, cylinder_bm(0.7, -1.0, 2.2, 16), c_ptr, dark, parent=o)   # down into the groove
-        tip = 0.85 * sp["pitch"]                               # the tip reaches across the cell the follower is in
-        length = sp["r0"] + sp["pitch"] * sp["turns"] + tip + 3.5
-        bar = obj_from_bmesh("ptr_" + pid + "_bar", pointer_bm(length - 1.2, 1.7, 1.1, 0.8, tail=0.0, x0=tip - length),
-                             c_ptr, bronze, parent=pin)
-        bar.location.z = 0.5
+        # the pin: a head on the bar and a shank thin enough for the 0.8 mm groove, down into it
+        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.9, 0.1, 0.5, 24), cylinder_bm(0.38, 0.4, 3.1, 16)), c_ptr, dark, parent=o)
+        length = sp["r0"] + sp["pitch"] * sp["turns"] + 8.0    # still well through the guide at the last turn
+        bar = obj_from_bmesh("ptr_" + pid + "_bar", box_bm(length, 3.4, 0.9, 1.3 - length / 2, 0.0, 0.98), c_ptr, bronze, parent=pin)
         bar["am_role"] = "pointer"
         # follower slides outward along the pointer as the spiral is traversed:
         # x = r0 + pitch * (turns elapsed mod spiral turns); turns elapsed = -rate*y (the rate is negative),
@@ -554,19 +692,31 @@ def build():
     # each subsidiary pointer ends at its dial's rim (SUBDIAL_R = 11.0 in tools/gen_dial_textures.py)
     for pid, host, reach in (("games", "o1", 10.6), ("callippic", "cal1", 10.6), ("exeligmos", "i1", 10.6)):
         h = OBJ[host]
-        o = obj_from_bmesh("ptr_" + pid, pointer_bm(reach - 1.2, 1.4, 0.7, 0.7, hub_r=1.6, tail=0.0), c_ptr, bronze, parent=h)
-        o.location.z = BACK_PLATE_Z - 2.4 - GEARS[host]["z"]
+        o = obj_from_bmesh("ptr_" + pid, taper_bm(reach, 2.3, 0.6), c_ptr, bronze, parent=h)
+        o.location.z = BACK_PLATE_Z - 2.1 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
 
     # ---- wooden case ----------------------------------------------------------------------
     t = 9.0
     zc = (FRONT_PLATE_Z + BACK_PLATE_Z) / 2
-    parts = [("case_left", t, CASE_H, CASE_D, -CASE_W / 2 + t / 2, PLATE_CY, zc),
-             ("case_right", t, CASE_H, CASE_D, CASE_W / 2 - t / 2, PLATE_CY, zc),
-             ("case_top", CASE_W, t, CASE_D, 0.0, PLATE_CY + CASE_H / 2 - t / 2, zc),
-             ("case_bottom", CASE_W, t, CASE_D, 0.0, PLATE_CY - CASE_H / 2 + t / 2, zc)]
-    for name, w, hgt, d, cx, cy, cz in parts:
-        o = obj_from_bmesh(name, box_bm(w, hgt, d, cx, cy, cz, uv_span=120.0), c_case, wood)
+    # the grain runs up the sides and across the top and bottom (correction received on 28 November 2026)
+    parts = [("case_left", t, CASE_H, CASE_D, -CASE_W / 2 + t / 2, PLATE_CY, zc, "y", 0.0),
+             ("case_right", t, CASE_H, CASE_D, CASE_W / 2 - t / 2, PLATE_CY, zc, "y", 0.37),
+             ("case_top", CASE_W, t, CASE_D, 0.0, PLATE_CY + CASE_H / 2 - t / 2, zc, "x", 0.0),
+             ("case_bottom", CASE_W, t, CASE_D, 0.0, PLATE_CY - CASE_H / 2 + t / 2, zc, "x", 0.55)]
+    # rails holding the back plate in: they leave it showing just as wide as its two dials, which therefore
+    # run to its edges as they should. The dials cannot be made larger: the gearing fixes the distance between
+    # their centres, and they already interlock.
+    in_w, in_h, rd = CASE_W - 2 * t, CASE_H - 2 * t, 7.5
+    rw = (in_w - BACK_SHOWN_W) / 2
+    rz = BACK_PLATE_Z - 0.75 - rd / 2
+    parts += [("case_rail_left", rw, in_h, rd, -in_w / 2 + rw / 2, PLATE_CY, rz, "y", 0.2),
+              ("case_rail_right", rw, in_h, rd, in_w / 2 - rw / 2, PLATE_CY, rz, "y", 0.6),
+              ("case_rail_top", BACK_SHOWN_W, rw, rd, 0.0, PLATE_CY + in_h / 2 - rw / 2, rz, "x", 0.2),
+              ("case_rail_bottom", BACK_SHOWN_W, rw, rd, 0.0, PLATE_CY - in_h / 2 + rw / 2, rz, "x", 0.6)]
+    for name, w, hgt, d, cx, cy, cz, grain, shift in parts:
+        o = obj_from_bmesh(name, gridded(box_bm(w, hgt, d, uv_span=120.0, grain=grain, uv_shift=shift), 9.0), c_case, wood)
+        o.location = (cx, cy, cz)
         o["am_role"] = "case"
 
     # placeholder pointer bars from build_all are superseded

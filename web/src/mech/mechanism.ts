@@ -35,6 +35,12 @@ export const CORINTHIAN_MONTHS = [
   "Phoinikaios", "Kraneios", "Lanotropios", "Machaneus", "Dodekateus", "Eukleios",
   "Artemisios", "Psydreus", "Gameilios", "Agrianios", "Panamos", "Apellaios",
 ];
+/** Where the two back scales begin, as a pointer setting in degrees (clockwise from the front's zero, as every setting
+ *  is): the Metonic at the bottom of its dial, the Saros at the top (Freeth et al. 2008 SI Figs 15 and 25). Each reads
+ *  cell k (from 0) at its start less 360 k / cells-per-turn. Keep in step with METONIC_START and SAROS_START in
+ *  tools/gen_dial_textures.py. */
+export const SPIRAL_START_DEG = { metonic: 90, saros: -90 } as const;
+
 /** The Metonic calendar of Freeth et al. 2008 SI 3.3: the 13-month years are 1, 3, 6, 9, 11, 14 and 17, repeating
  *  month 6 (Eukleios, the SI's "simple hypothesis"). Keep in exact step with metonic_cells() in tools/gen_dial_textures.py. */
 export const METONIC_LONG_YEARS = [1, 3, 6, 9, 11, 14, 17];

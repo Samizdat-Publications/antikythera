@@ -26,7 +26,8 @@ from mathutils import Vector
 
 REPO = globals().get("REPO", r"C:\Users\stewa\Documents\Claude\Blender Tests\antikythera")
 TEX = os.path.join(REPO, "assets", "textures")
-BAKE = str(globals().get("BAKE", "1")) not in ("0", "false", "False")
+BAKE_MODE = str(globals().get("BAKE", os.environ.get("AM_BAKE", "1")))   # "new" bakes only the parts that have none yet
+BAKE = BAKE_MODE not in ("0", "false", "False")
 SAMPLES = int(globals().get("SAMPLES", "256"))
 SPAN_MM = 160.0                    # keep in step with tools/gen_surface_maps.py
 AO_DISTANCE_MM = 60.0
@@ -235,6 +236,7 @@ if BAKE:
         pass
 
     all_meshes = meshes()
+    todo = {o.name for o in all_meshes if BAKE_MODE != "new" or o.data.color_attributes.get("AO") is None}
     for o in all_meshes:
         ensure_ao_attr(o)
     frag = bpy.data.objects.get("fragment_a")
@@ -246,10 +248,20 @@ if BAKE:
     for o in all_meshes:
         o.hide_render = False
 
-    # static parts: everything occludes
-    bake(static)
-    baked += len(static)
-    log.append(f"static baked: {len(static)} in {time.time() - t0:.0f}s")
+    # the dials first, without the parts that turn: a pointer's shadow baked into a dial stays when the pointer leaves
+    faces = [o for o in static if o.get("am_role") == "dial" and o.name in todo]
+    rest = [o for o in static if o.get("am_role") != "dial" and o.name in todo]
+    if faces:
+        for o in moving:
+            o.hide_render = True
+        bake(faces)
+        for o in moving:
+            o.hide_render = False
+    # the other static parts: everything occludes
+    if rest:
+        bake(rest)
+    baked += len(faces) + len(rest)
+    log.append(f"static baked: {len(faces) + len(rest)} in {time.time() - t0:.0f}s")
 
     # moving parts: only static parts, same-axis parts and big wheels as occluders
     def axis_xy(o) -> Vector:
@@ -259,7 +271,7 @@ if BAKE:
         return max(o.dimensions.x, o.dimensions.y) * 0.5
 
     big = {o.name for o in moving if radius(o) >= BIG_WHEEL_R}
-    for i, tgt in enumerate(moving):
+    for i, tgt in enumerate(o for o in moving if o.name in todo):
         axy = axis_xy(tgt)
         keep = {tgt.name} | big
         for o in moving:

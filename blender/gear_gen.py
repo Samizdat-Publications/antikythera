@@ -55,9 +55,35 @@ def _box(bm, x0, x1, hw, z0, z1, angle):
         bm.faces.new([pts[i] for i in f])
 
 
+def _slot_loop(r_mid, half_len, half_w, n=12):
+    """Outline of a radial slot along local +x: a stadium `half_w` either side of the axis whose round ends
+    are centred on r_mid +/- half_len (the two extremes the pin reaches)."""
+    out = [(r_mid + half_len + half_w * math.cos(a), half_w * math.sin(a))
+           for a in (-math.pi / 2 + math.pi * i / n for i in range(n + 1))]
+    out += [(r_mid - half_len + half_w * math.cos(a), half_w * math.sin(a))
+            for a in (math.pi / 2 + math.pi * i / n for i in range(n + 1))]
+    return out
+
+
+def _prism(bm, loops, z0, thick):
+    """A flat plate from closed outlines, the first its edge and the rest holes through it, `thick` deep."""
+    edges = []
+    for lp in loops:
+        edges += _loop_edges(bm, [bm.verts.new((x, y, z0)) for x, y in lp])
+    res = bmesh.ops.triangle_fill(bm, edges=edges, use_beauty=True)
+    _extrude_z(bm, [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)], thick)
+
+
+def pin_travel(pin_r, offset, pin_radius, clearance=0.1):
+    """(r_mid, half_len, half_w) of the slot a pin at pin_r on a gear whose axis stands `offset` away needs."""
+    return pin_r, offset, pin_radius + clearance
+
+
 def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0,
                spokes=0, hub_r=None, rim_w=None, spoke_w=None, tip_r=None, root_r=None,
-               spoke_angle0=0.0):
+               spoke_angle0=0.0, slot=None):
+    """slot: (r_mid, half_len, half_w) of a radial slot along local +x for another gear's pin (pin_travel). A
+    solid gear has it cut through the web; a spoked one through the spoke that lies along +x."""
     kw = {}
     if tip_r is not None:
         kw["tip_r"] = tip_r
@@ -70,6 +96,11 @@ def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0
     bm = bmesh.new()
     z0 = -thick / 2
     # rim / web: outline loop bridged to an inner loop of the same vertex count
+    if slot and not spokes:
+        bore = [(bore_r * math.cos(TAU * i / 32), bore_r * math.sin(TAU * i / 32)) for i in range(32)]
+        _prism(bm, [pts, bore, _slot_loop(*slot)], z0, thick)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return bm
     vo = [bm.verts.new((x, y, z0)) for x, y in pts]
     eo = _loop_edges(bm, vo)
     if spokes:
@@ -88,6 +119,11 @@ def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0
         spoke_w = spoke_w if spoke_w is not None else max(1.5 * module, 0.16 * rp)
         for k in range(spokes):
             ang = spoke_angle0 + TAU * k / spokes
+            if slot and k == 0:                               # the slotted spoke: metal left either side of the slot
+                hw = max(spoke_w / 2, slot[2] + 1.1)
+                x0, x1 = hub_r - 0.2, r_in + 0.2
+                _prism(bm, [[(x0, -hw), (x1, -hw), (x1, hw), (x0, hw)], _slot_loop(*slot)], z0 + 0.02 * thick, 0.96 * thick)
+                continue
             _box(bm, hub_r - 0.2, r_in + 0.2, spoke_w / 2, z0 + 0.02 * thick, z0 + 0.98 * thick, ang)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)

@@ -1,6 +1,6 @@
 # Where things stand, and how to keep it
 
-_Updated 2026-09-23. Version 1.0 is finished, deployed and written up. Read this first in a new
+_Updated 2026-12-21. Version 1.0 is finished, deployed and written up. Read this first in a new
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
@@ -70,6 +70,16 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
   voice picked for Seked); the landing page's year plays by itself with a crank slider instead of taking
   over the scroll.
 
+- 2026-12-21: version 1.4, Tony Freeth's second set of corrections and real pins and slots
+  (`docs/ACCURACY-2026-12-21.md`; NOTES.md, 2026-12-21). The landing page's clips, the README's
+  pictures, the Blender renders, the no-WebGL still and both share images were made again the same day. **Still showing
+  October's machine:** `docs/screens/` (linked from nowhere), the clips in `docs/landing/` that the README does not use, the
+  hub reel in `docs/media/`, and the showcase film and model for samizdatpublications.com.
+- Next: the directed show, a four-minute one-button tour to stand in front of the walkthrough. The design and
+  the script are in `docs/superpowers/specs/2026-12-21-directed-show-design.md`; build nothing until Stewart has
+  approved it. Then the looks and the phone layout, then the student extras, then the release checks (Safari,
+  iPhone, a school laptop, accessibility).
+
 ## Maintenance guide (for sessions at any effort level)
 
 **Change copy or a panel.** Edit `web/index.html` (the page), `web/src/ui/onboarding.ts` (the
@@ -131,6 +141,11 @@ headless in two invocations, and this is the easier way:
 & "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" -b build/antikythera.blend `
     --python-exit-code 1 --python blender/dials.py --python blender/surface.py --python blender/export_glb.py
 ```
+
+After a change to `dials.py` alone, set `AM_BAKE=new` in the environment and run only the second line: it
+bakes the parts that have no ambient occlusion yet and leaves the gears' as they are, minutes instead of twenty.
+A flat part must carry vertices where it is seen (`gridded` in `dials.py`): the occlusion is baked at vertices,
+and a plate whose only corners are under the frame comes out black.
 
 Several `--python` flags run in order in one session, which is what the socket gave. Nothing prints
 each script's `result`, so check the rebuild instead: `build/rig_dump.json` carries the verification
