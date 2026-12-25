@@ -3,13 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Antikythera, taken apart</title>
+    <title>Antikythera, taken apart: the ancient Greek computer in 3D</title>
     <meta name="description" content="The ancient Greeks built a computer out of bronze gears. See what was left of it after 2,000 years in the sea, how it was rebuilt, and take its 69 gears apart." />
+    <link rel="canonical" href="https://antikytheraexhibit.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Stewart Gregerson" />
+    <meta property="og:site_name" content="Antikythera, taken apart" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://antikytheraexhibit.com/" />
     <meta property="og:title" content="Antikythera, taken apart" />
     <meta property="og:description" content="The ancient Greeks built a computer out of bronze gears. See what was left of it, how it was rebuilt, and take its 69 gears apart." />
-    <meta property="og:image" content="./share.jpg" />
+    <meta property="og:image" content="https://antikytheraexhibit.com/share.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The mechanism taken apart: its plates, gears and rings spread out along one line" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Antikythera, taken apart" />
+    <meta name="twitter:description" content="The ancient Greeks built a computer out of bronze gears. See what was left of it, how it was rebuilt, and take its 69 gears apart." />
+    <meta name="twitter:image" content="https://antikytheraexhibit.com/share.jpg" />
+    <meta name="twitter:image:alt" content="The mechanism taken apart: its plates, gears and rings spread out along one line" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Antikythera, taken apart",
+        "alternateName": "Antikythera Cosmos",
+        "url": "https://antikytheraexhibit.com/",
+        "image": "https://antikytheraexhibit.com/share.jpg",
+        "description": "The ancient Greeks built a computer out of bronze gears. See what was left of it after 2,000 years in the sea, how it was rebuilt, and take its 69 gears apart.",
+        "isAccessibleForFree": true,
+        "inLanguage": "en",
+        "author": { "@type": "Person", "name": "Stewart Gregerson" },
+        "about": { "@type": "Thing", "name": "Antikythera mechanism", "sameAs": "https://en.wikipedia.org/wiki/Antikythera_mechanism" },
+        "citation": "Freeth, T. et al. A Model of the Cosmos in the ancient Greek Antikythera Mechanism. Scientific Reports 11, 5821 (2021)",
+        "sameAs": "https://github.com/Samizdat-Publications/antikythera"
+      }
+    </script>
     <meta name="theme-color" content="#eaf1ec" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
@@ -19,16 +50,17 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <a class="skip" href="#lab">Skip the 3D story and go to the broken wheel</a>
+    <a class="skip" href="#papers">Skip the 3D story and go to the papers</a>
 
     <header class="bar">
       <a class="name" href="#top">Antikythera, taken apart</a>
       <nav aria-label="Parts of the page">
-        <a href="#found" data-from="top">What was found</a>
+        <a href="#found" data-from="top" aria-current="true">What was found</a>
         <a href="#apart" data-from="open">Inside</a>
         <a href="#moon" data-from="power">The math</a>
         <a href="#explore" data-from="drawing">Take it apart</a>
         <a href="#sky" data-from="sky">Sky chart</a>
+        <a href="#papers" data-from="papers">The papers</a>
         <a href="#lab" data-from="lab">Broken wheel</a>
         <a href="#sources" data-from="sources">Sources</a>
       </nav>
@@ -143,7 +175,7 @@
               <label class="tick"><input id="blueprint" type="checkbox" /> As a drawing</label>
               <span class="zoom"><button type="button" id="closer" aria-label="Closer">+</button><button type="button" id="further" aria-label="Further">&minus;</button></span>
             </div>
-            <div class="card" id="card" aria-live="polite"></div>
+            <div class="card" id="card" aria-live="polite" tabindex="-1"></div>
           </section>
 
           <section class="beat tool night" data-beat="sky" aria-labelledby="sky-h">
@@ -169,11 +201,114 @@
           <article class="beat" data-beat="close">
             <h2>And it goes back in the box.</h2>
             <p id="tally">You just moved its sky two and a half years.</p>
-            <p>Nobody knows who made it, or how many others there were. Below: a broken wheel to finish yourself, five problems with worked answers, and every source.</p>
+            <p>Nobody knows who made it, or how many others there were. Below: the papers this comes from, a broken wheel to finish yourself, and five problems with worked answers.</p>
             <p class="acts"><a class="button" href="./exhibit/">Play with it in the exhibit</a></p>
           </article>
         </div>
+        <div class="deck" id="deck" role="group" aria-label="Move through the story">
+          <div class="keys">
+            <button type="button" id="back" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
+            <button type="button" id="run" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-play" d="M7 4v16l13-8z" /><path class="is-pause" d="M7 4h4v16H7zM14 4h4v16h-4z" /></svg></button>
+            <button type="button" id="next" aria-label="Next scene"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
+            <button type="button" id="pace" aria-label="Playing speed: normal. Press to change it."><span>Speed</span> <b id="pace-out">1×</b></button>
+          </div>
+          <div class="rack" id="rack" role="slider" tabindex="0" aria-label="Scene" aria-valuemin="1"><output class="rack-name" id="rack-name"></output></div>
+          <button class="when" id="when" type="button" aria-label="The date on the dials. Drag round the ring, or use the arrow keys, to move time.">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rim" cx="32" cy="32" r="25" /><path class="months" d="" /><g id="arm"><circle class="sun" cx="32" cy="7" r="6" /></g></svg>
+            <span><b id="date">12 May 205 BC</b><small>the date on the dials</small></span>
+          </button>
+        </div>
       </div>
+
+      <section class="sheet papers" id="papers" aria-labelledby="papers-h">
+        <div class="wrap">
+          <div class="paper-wall">
+            <div class="paper-head">
+              <h2 id="papers-h">Now read the paper.</h2>
+              <p class="intro">The gears you just took apart follow a model that six researchers at University College London worked out and published in 2021. It's free, it's fifteen pages long, and you know enough now to follow the pictures.</p>
+              <h3><cite>A Model of the Cosmos in the ancient Greek Antikythera Mechanism</cite></h3>
+              <p>Tony Freeth, David Higgon, Aris Dacanalis, Lindsay MacDonald, Myrto Georgakopoulou and Adam Wojcik.</p>
+              <p><cite>Scientific Reports</cite>, volume 11, article 5821, March 12, 2021.</p>
+              <p class="acts"><a class="button" href="https://doi.org/10.1038/s41598-021-84310-w">Read the paper</a> <a class="button ghost" href="https://static-content.springer.com/esm/art%3A10.1038%2Fs41598-021-84310-w/MediaObjects/41598_2021_84310_MOESM4_ESM.pdf">Open the supplement</a></p>
+              <p class="fine">The pictures here are the authors' own, reproduced under the paper's open license. This page isn't theirs, and any mistakes on it are ours.</p>
+            </div>
+            <figure class="print p-dial">
+              <button class="print-open" type="button" data-full="./papers/fig7.webp" data-w="1200" data-h="1200" data-title="Figure 7, the front dial" aria-label="Figure 7, the front dial: open it full size">
+                <img src="./papers/fig7-page.webp" srcset="./papers/fig7-page.webp 840w, ./papers/fig7.webp 1200w" sizes="(max-width: 899px) 92vw, 56vw" width="840" height="840" loading="lazy" decoding="async" alt="The paper's computer model of the front dial: a bronze dome in the middle, a silver Moon hand with a black and white ball, seven rings marked with small colored stones and a gold Sun, and the zodiac and calendar scales round the edge." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">Start at the dome in the middle, which is the Earth, and work outward: the Moon, Mercury, Venus, the Sun, Mars, Jupiter, Saturn.</p><p class="from">Figure 7, Freeth et al. 2021. Picture by Tony Freeth and David Higgon. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+            <figure class="print p-draw">
+              <button class="print-open" type="button" data-full="./papers/fig3.webp" data-w="1600" data-h="1702" data-title="Figure 3, how each train works" aria-label="Figure 3, how each train works: open it full size">
+                <img src="./papers/fig3-page.webp" srcset="./papers/fig3-page.webp 900w, ./papers/fig3.webp 1600w" sizes="(max-width: 899px) 92vw, 38vw" width="900" height="957" loading="lazy" decoding="async" alt="Four line drawings of gears riding round a fixed gear, labeled a to d, above two tables that list the gear train for each planet, the Sun and the Moon's nodes by tooth count." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">In drawing c, a pin on a turning wheel pushes a slotted arm, and that is what makes Venus and Mercury speed up, stop and turn back.</p><p class="from">Figure 3, Freeth et al. 2021. Drawings by Tony Freeth and David Higgon. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+            <figure class="print p-train">
+              <button class="print-open" type="button" data-full="./papers/fig6.webp" data-w="1280" data-h="1800" data-title="Figure 6, the gears for the Sun and the outer planets" aria-label="Figure 6, the gears for the Sun and the outer planets: open it full size">
+                <img src="./papers/fig6-page.webp" srcset="./papers/fig6-page.webp 840w, ./papers/fig6.webp 1280w" sizes="(max-width: 899px) 92vw, 56vw" width="840" height="1181" loading="lazy" decoding="async" alt="Six computer pictures from the paper. Two show round plates covered in gears, three are close views of the gears, and the last pulls the front of the machine apart along its axle, from a dome on the left to a large spoked wheel on the right." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">Look at the bottom picture: from right to left, it is everything that sits between the big spoked wheel and the Moon's hand.</p><p class="from">Figure 6, Freeth et al. 2021. Pictures by Tony Freeth and David Higgon. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+            <figure class="print p-words">
+              <button class="print-open" type="button" data-full="./papers/fig8.webp" data-w="1499" data-h="2256" data-title="Figure 8, the writing on the front cover" aria-label="Figure 8, the writing on the front cover: open it full size">
+                <img src="./papers/fig8-page.webp" srcset="./papers/fig8-page.webp 760w, ./papers/fig8.webp 1499w" sizes="(max-width: 899px) 92vw, 38vw" width="760" height="1144" loading="lazy" decoding="async" alt="A numbered list of 43 broken lines from the inscription, in English, under the headings Mercury, Venus, Mars, Jupiter and Saturn, with a column of Greek letters in red." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">This is what is left of the writing on the front cover: look for 462 under Venus and 442 under Saturn, the numbers their gears are built on.</p><p class="from">Figure 8, Freeth et al. 2021. Graphic by Tony Freeth, using the translation published by Anastasiou and colleagues in 2016. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+            <div class="paper-head p-supp">
+              <h3>The supplement shows the working.</h3>
+              <p>Fifty-nine more pages, with the reasoning behind the gears: the holes and pillars in the bronze they have to fit, the number work, and the attempts that came before. Here are two of them.</p>
+            </div>
+          </div>
+
+          <div class="leaves">
+            <figure class="print p-leaf">
+              <button class="print-open" type="button" data-full="./papers/page44.webp" data-w="1500" data-h="2122" data-title="Page 44 of the supplement, the gear diagram" aria-label="Page 44 of the supplement, the gear diagram: open it full size">
+                <img src="./papers/page44-page.webp" srcset="./papers/page44-page.webp 760w, ./papers/page44.webp 1500w" sizes="(max-width: 899px) 46vw, 30vw" width="760" height="1075" loading="lazy" decoding="async" alt="A page of the supplement. Below the text is a diagram of the whole gear train seen from the edge, with the front dials at the top and the back dials at the bottom. Each gear is a colored bar with its tooth count." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">Every bar is a gear seen from the edge with its teeth counted, and a red label marks one that has not been found but has to be there.</p><p class="from">Page 44, with Supplementary Figure S20, Freeth et al. 2021. Diagram by Tony Freeth. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+            <figure class="print p-leaf">
+              <button class="print-open" type="button" data-full="./papers/page53.webp" data-w="1500" data-h="2122" data-title="Page 53 of the supplement, the machine in one line" aria-label="Page 53 of the supplement, the machine in one line: open it full size">
+                <img src="./papers/page53-page.webp" srcset="./papers/page53-page.webp 760w, ./papers/page53.webp 1500w" sizes="(max-width: 899px) 46vw, 30vw" width="760" height="1075" loading="lazy" decoding="async" alt="A page of the supplement. Between two blocks of text is a computer picture of the closed box on the left and, to its right, all the parts of the machine spread out in a line as far as the back plate." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">The picture lays the whole machine out in a line, from the front of the box to the two spiral dials on the back.</p><p class="from">Page 53, with Supplementary Figure S25, Freeth et al. 2021. Computer model by the UCL Antikythera Research Team. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+          </div>
+
+          <div class="paper-next">
+            <figure class="print p-saros">
+              <button class="print-open" type="button" data-full="./papers/saros.webp" data-w="1600" data-h="1531" data-title="Figure 4, the eclipse dial" aria-label="Figure 4, the eclipse dial: open it full size">
+                <img src="./papers/saros-page.webp" srcset="./papers/saros-page.webp 900w, ./papers/saros.webp 1600w" sizes="(max-width: 899px) 92vw, 56vw" width="900" height="861" loading="lazy" decoding="async" alt="A white line drawing on black of the eclipse dial: a spiral of four turns divided into cells, some with small red or blue Greek letters in them, with a pointer across the middle and lines of red, blue and green inscription down the right side." />
+                <svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6" /></svg>
+              </button>
+              <figcaption><p class="look">Each cell of the spiral is one month: red letters are traced from the metal, blue ones are filled in from the rest, and green ones are uncertain.</p><p class="from">Figure 4, Freeth 2014. Drawing by Tony Freeth. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized.</p></figcaption>
+            </figure>
+            <div class="paper-head">
+              <h3><cite>Eclipse Prediction on the Ancient Greek Astronomical Calculating Machine Known as the Antikythera Mechanism</cite></h3>
+              <p>Tony Freeth. <cite>PLOS ONE</cite>, volume 9, e103275, July 30, 2014.</p>
+              <p>The back dial on its own: how the marks were read, what they warn of, and how someone could have worked them out with arithmetic. This one is free too.</p>
+              <p class="acts"><a class="button" href="https://doi.org/10.1371/journal.pone.0103275">Read the eclipse paper</a></p>
+            </div>
+          </div>
+
+          <div class="paper-more">
+            <h3>Three more to ask a library for</h3>
+            <ul class="refs">
+              <li>Freeth, Bitsakis, Moussas and others (2006). <a href="https://doi.org/10.1038/nature05357">Decoding the ancient Greek astronomical calculator known as the Antikythera Mechanism</a>. <cite>Nature</cite> 444, 587 to 591.</li>
+              <li>Freeth, Jones, Steele and Bitsakis (2008). <a href="https://doi.org/10.1038/nature07130">Calendars with Olympiad display and eclipse prediction on the Antikythera Mechanism</a>. <cite>Nature</cite> 454, 614 to 617.</li>
+              <li>Carman and Evans (2014). <a href="https://doi.org/10.1007/s00407-014-0145-5">On the epoch of the Antikythera mechanism and its eclipse predictor</a>. <cite>Archive for History of Exact Sciences</cite> 68, 693 to 774.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section class="sheet" id="lab" aria-labelledby="lab-h">
         <div class="wrap">
@@ -192,7 +327,7 @@
               </div>
               <p class="mend-say" id="mend-say" aria-live="polite"></p>
               <button type="button" class="button" id="mend-ask" hidden>Ask the sky</button>
-              <div class="told" id="told" hidden>
+              <div class="told" id="told" tabindex="-1" hidden>
                 <h3 id="told-h"></h3>
                 <p id="told-p"></p>
                 <p class="acts"><button type="button" class="button" id="mend-next">Next wheel</button> <button type="button" class="plain" id="mend-see">See it in the machine</button></p>
@@ -229,7 +364,7 @@
               <ul>
                 <li>All the planet gearing, and the rings and stones on the front. This page follows Freeth and colleagues, 2021.</li>
                 <li>The start date. Carman and Evans, and Freeth, both 2014, get 12 May 205 BC. Voulgaris and colleagues, 2023, argue for 22 December 178 BC.</li>
-                <li>A 365-day calendar ring. Others count 354 holes under it, a lunar year. The question is open.</li>
+                <li>A 365-day calendar ring with a hole for each day, as Freeth and colleagues read it. Others who have measured the holes make it 354.</li>
               </ul>
             </div>
             <div>
@@ -242,45 +377,39 @@
             </div>
           </div>
 
-          <h3>Read these first</h3>
-          <ul class="refs">
-            <li>Freeth, Higgon, Dacanalis, MacDonald, Georgakopoulou and Wojcik (2021). <a href="https://doi.org/10.1038/s41598-021-84310-w">A Model of the Cosmos in the ancient Greek Antikythera Mechanism</a>. <cite>Scientific Reports</cite> 11, 5821. Free to read.</li>
-            <li>Freeth (2014). <a href="https://doi.org/10.1371/journal.pone.0103275">Eclipse Prediction on the Ancient Greek Astronomical Calculating Machine Known as the Antikythera Mechanism</a>. <cite>PLOS ONE</cite> 9, e103275. Free to read.</li>
-            <li>Freeth, Jones, Steele and Bitsakis (2008). Calendars with Olympiad display and eclipse prediction on the Antikythera Mechanism. <cite>Nature</cite> 454, 614 to 617.</li>
-            <li>Freeth and others (2006). Decoding the ancient Greek astronomical calculator known as the Antikythera Mechanism. <cite>Nature</cite> 444, 587 to 591.</li>
-            <li>Carman and Evans (2014). On the epoch of the Antikythera mechanism and its eclipse predictor. <cite>Archive for History of Exact Sciences</cite> 68.</li>
-          </ul>
+          <p class="where">Every paper behind this, with links and some of its pictures, is in <a href="#papers">the papers section</a>.</p>
 
           <h3>Take the data</h3>
           <ul class="files" id="files">
             <li><a id="dl-gears" download="antikythera-gears.json">Every gear as JSON</a>: teeth, module, axle, layer, found or proposed.</li>
             <li><a id="dl-csv" download="antikythera-gears.csv">The same table as CSV</a>, for a spreadsheet.</li>
             <li><a href="./moon-train.step" download="antikythera-moon-train.step">The Moon's gears as a CAD file</a> (STEP, 4 MB): thirteen wheels and the pin.</li>
-            <li><a href="./mechanism.step.zip" download="antikythera-mechanism.step.zip">The whole machine as a CAD file</a> (STEP in a zip, 4 MB): 181 parts, in millimeters. Both open in FreeCAD, Fusion, Onshape and SolidWorks. Have someone qualified check them before you make anything.</li>
+            <li><a href="./mechanism.step.zip" download="antikythera-mechanism.step.zip">The whole machine as a CAD file</a> (STEP in a zip, 4 MB): 223 parts, in millimeters. Both open in FreeCAD, Fusion, Onshape and SolidWorks. Have someone qualified check them before you make anything.</li>
           </ul>
 
           <h3>Cite this page</h3>
           <p class="cite" id="cite">Gregerson, S. (2026). Antikythera, taken apart: a working model of the Antikythera mechanism after Freeth et al. (2021). Samizdat Publications.</p>
           <p><button type="button" class="plain" id="copy-cite">Copy the citation</button></p>
 
-          <p class="credits">Built by Stewart Gregerson with Claude Code, after the published work above. This project is not associated with Dr. Freeth or his team, and any mistakes are ours. Positions of the real sky from astronomy-engine by Don Cross (MIT). Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC). CT scan of Fragment A by Ashkan Pakzad (CC BY 4.0). The reconstruction is Freeth et al. 2021 (CC BY 4.0). For the narrated tour and every dial, see <a href="./exhibit/">the full exhibit</a>.</p>
+          <p class="credits">Built by Stewart Gregerson with Claude Code, after the published work above. This project is not associated with Dr. Freeth or his team, and any mistakes are ours. Positions of the real sky from astronomy-engine by Don Cross (MIT). Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC). CT scan of Fragment A by Ashkan Pakzad (CC BY 4.0), thinned, turned the right way round and lined up with the wheels here. The reconstruction is Freeth et al. 2021 (CC BY 4.0). Figures 3, 6, 7 and 8 of that paper and pages 44 and 53 of its supplement are reproduced here, by Tony Freeth, David Higgon and the UCL Antikythera Research Team, and so is Figure 4 of Freeth 2014, by Tony Freeth. All of those are <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized and otherwise unchanged. For the narrated tour and every dial, see <a href="./exhibit/">the full exhibit</a>.</p>
         </div>
       </section>
     </main>
 
-    <div class="deck" id="deck" role="group" aria-label="Move through the story">
-      <div class="keys">
-        <button type="button" id="back" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
-        <button type="button" id="run" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-play" d="M7 4v16l13-8z" /><path class="is-pause" d="M7 4h4v16H7zM14 4h4v16h-4z" /></svg></button>
-        <button type="button" id="next"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
-        <button type="button" id="pace" aria-label="Playing speed: normal. Press to change it."><span>Speed</span> <b id="pace-out">1×</b></button>
+    <dialog class="viewer" id="viewer" aria-labelledby="viewer-h">
+      <div class="viewer-bar">
+        <h2 id="viewer-h"></h2>
+        <span class="viewer-n" id="viewer-n"></span>
+        <span class="viewer-keys">
+          <button type="button" id="viewer-size">See all of it</button>
+          <button type="button" id="viewer-back" aria-label="Previous picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
+          <button type="button" id="viewer-next" aria-label="Next picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
+          <button type="button" id="viewer-close" class="solid">Close</button>
+        </span>
       </div>
-      <div class="rack" id="rack" role="slider" tabindex="0" aria-label="Scene" aria-valuemin="1"><output class="rack-name" id="rack-name"></output></div>
-      <button class="when" id="when" type="button" aria-label="The date on the dials. Drag round the ring, or use the arrow keys, to move time.">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rim" cx="32" cy="32" r="25" /><path class="months" d="" /><g id="arm"><circle class="sun" cx="32" cy="7" r="6" /></g></svg>
-        <span><b id="date">12 May 205 BC</b><small>the date on the dials</small></span>
-      </button>
-    </div>
+      <div class="viewer-pic" id="viewer-pic" tabindex="0" role="group" aria-label="The picture. Scroll to move around it."><img id="viewer-img" alt="" /></div>
+      <div class="viewer-foot" id="viewer-foot"></div>
+    </dialog>
     <noscript><p class="noscript">The machine needs JavaScript to turn. The text, the sources and the citation are all here without it.</p></noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>

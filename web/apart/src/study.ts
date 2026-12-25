@@ -3,7 +3,7 @@ import { GEARS, size } from "./data";
 import gearsUrl from "../../public/data/gears.json?url";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
-interface Problem { ask: string; unit: string; answer: number; within: number; near?: string; work: string }
+interface Problem { ask: string; unit: string; answer: number; within: number; near: string; work: string }
 export const PROBLEMS: Problem[] = [
   { ask: "In the 2021 model Venus makes 289 cycles, from bright evening star to bright evening star, in 462 years of 365.25 days. How many days is one cycle?", unit: "days", answer: 583.9, within: 0.6,
     near: "Turn the years into days first, then share them out.",
@@ -32,7 +32,7 @@ export function startProblems(): void {
       e.preventDefault();
       const v = parseFloat(inp.value.replace(",", "."));
       const ok = Number.isFinite(v) && Math.abs(v - q.answer) <= q.within + 1e-9;
-      out.textContent = !Number.isFinite(v) ? "Type a number first." : ok ? "Right." : q.near && Math.abs(v - q.answer) > q.within ? `Not yet. ${q.near}` : "Not yet. Try again, or open the working.";
+      out.textContent = !Number.isFinite(v) ? "Type a number first." : ok ? "Right." : `Not yet. ${q.near}`;
       li.classList.toggle("right", ok);
     });
     list.append(li);
@@ -44,9 +44,11 @@ export function startSources(): void {
   const csv = ["id,teeth,module_mm,axle,layer_z_mm,outside_diameter_mm,thickness_mm,weight_g_bronze,status", ...GEARS.map((g) => [g.id, g.teeth, g.module, g.arbor, g.z, size(g.id)?.across ?? "", size(g.id)?.thick ?? g.thick, size(g.id)?.grams ?? "", g.status].join(","))].join("\r\n");
   $<HTMLAnchorElement>("#dl-csv").href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const copy = $<HTMLButtonElement>("#copy-cite");
+  let back = 0;
   copy.addEventListener("click", async () => {
     const text = $("#cite").textContent!.trim();
     try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; } catch { getSelection()?.selectAllChildren($("#cite")); copy.textContent = "Selected. Press Ctrl+C"; }
-    setTimeout(() => { copy.textContent = "Copy the citation"; }, 2400);
+    clearTimeout(back);
+    back = window.setTimeout(() => { copy.textContent = "Copy the citation"; }, 2400);
   });
 }

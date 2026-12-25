@@ -28,7 +28,7 @@ export class SkyChart {
   private wind: { from: number; to: number; t: number; secs: number } | null = null;
   private body = "mars";
   private on = 0;
-  private drawn = { years: NaN, body: "", w: 0 };
+  private drawn = "";
   private curve: { body: string; from: number; to: number; pts: [number, number][] } | null = null;
   private geom = new Map<string, { a: [number, number]; r: number; pin: string; k: number }>();
   /** Where each body stood at even steps of time: scrolling adds a sample now and then instead of working the whole trail out again. */
@@ -45,7 +45,7 @@ export class SkyChart {
     for (const b of BODIES) {
       const tr = document.createElement("tr");
       tr.innerHTML = `<th scope="row"><button type="button" aria-pressed="false"><i style="background:${b.colour}"></i>${b.name}</button></th><td></td>`;
-      tr.querySelector("button")!.addEventListener("click", () => { this.body = b.id; this.curve = null; this.drawn.body = ""; this.touch(); });
+      tr.querySelector("button")!.addEventListener("click", () => { this.body = b.id; this.curve = null; this.touch(); });
       body.append(tr); this.rows.set(b.id, tr);
     }
   }
@@ -68,7 +68,7 @@ export class SkyChart {
     this.wind = { from, to: years, t: 0, secs: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.min(4.5, 1.2 + Math.log10(1 + Math.abs(years - from))) };
     this.touch();
   }
-  nudge(dy: number): void { this.wind = null; this.set = Math.max(0, (this.set ?? this.stage.look.years) + dy); this.touch(); }
+  nudge(dy: number): void { this.wind = null; this.set = Math.max(0, (this.set ?? this.stage.look?.years ?? 0) + dy); this.touch(); }
 
   step(dt: number): boolean {
     const w = this.wind;
@@ -81,8 +81,8 @@ export class SkyChart {
   }
   bend(l: Look, on: number): void {
     this.on = on;
-    if (on < 0.02) { this.set = null; this.wind = null; return; }
-    if (this.set !== null) l.years = this.set;
+    if (on < 0.02) { if (this.set !== null) $<HTMLInputElement>("#birthday").value = ""; this.set = null; this.wind = null; return; }
+    if (this.set !== null) l.years += (this.set - l.years) * on;                       // leaving, the machine winds back to the story's own date
   }
 
   private where(b: Body): { lon: number; rho: number } {
@@ -90,11 +90,15 @@ export class SkyChart {
     return { lon: g.reading(b.display), rho: Math.hypot(q.a[0] + q.r * Math.cos(t), q.a[1] + q.r * Math.sin(t)) * q.k };
   }
 
+  /** Forget what is on the chart, so that it is drawn again. */
+  redraw(): void { this.drawn = ""; }
+
   draw(years: number): void {
     const c = $<HTMLCanvasElement>("#chart"), w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return;
-    if (this.drawn.years === years && this.drawn.body === this.body && this.drawn.w === w) return;
-    this.drawn = { years, body: this.body, w };
+    const same = `${years} ${this.body} ${w} ${h} ${devicePixelRatio} ${!!this.wind}`, turning = !!this.wind || (this.set !== null && this.on < 0.999);
+    if (this.drawn === same) return;
+    this.drawn = same;
     const g = this.stage.graph, jd = this.epoch + years * TROPICAL_YEAR;
     const x = pen(c, w, h), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 30, ink = "#e4e9f6";
     // longitude runs anticlockwise, as on a star chart; the Ram starts at the right
@@ -108,7 +112,7 @@ export class SkyChart {
     const real = skyLongitudes(jd);
     const spots = BODIES.map((b) => {
       const trail: [number, number][] = [];
-      if (!this.wind) {
+      if (!turning) {
         const step = b.span / b.n, last = Math.floor(years / step), kept = this.past.get(b.id) ?? new Map();
         if (kept.size > b.n * 6) kept.clear();
         this.past.set(b.id, kept);
@@ -146,7 +150,7 @@ export class SkyChart {
     }
     if (document.activeElement !== this.range || this.wind) this.range.value = String(Math.min(76, years));
     $("#year-out").textContent = years < 100 ? `${years.toFixed(1)}, ${formatJd(jd)}` : `${Math.round(years).toLocaleString("en-US")}, ${formatJd(jd)}`;
-    if (!this.wind) this.residual(years);
+    if (!turning) this.residual(years);
   }
 
   /** The chosen body's error through the years around this one: the shape of what a single circle cannot do. */
@@ -163,11 +167,11 @@ export class SkyChart {
     }
     const { pts } = this.curve!, x = pen(c, w, h), ink = "#e4e9f6";
     const top = Math.max(2, ...pts.map((q) => Math.abs(q[1]))), tick = [180, 90, 45, 30, 20, 10, 5, 2, 1].find((q) => q <= top)!;
-    const X = (y: number) => 34 + ((y - from) / 15) * (w - 40), Y = (d: number) => (h - 18) / 2 - (d / top) * ((h - 18) / 2 - 8);
+    const X = (y: number) => 34 + ((y - from) / 15) * (w - 50), Y = (d: number) => (h - 18) / 2 - (d / top) * ((h - 18) / 2 - 8);
     x.strokeStyle = x.fillStyle = ink; x.font = "11px Commissioner, sans-serif"; x.textBaseline = "middle"; x.textAlign = "right"; x.lineWidth = 1;
-    for (const d of [tick, 0, -tick]) { x.globalAlpha = d ? 0.2 : 0.5; seg(x, [34, Y(d)], [w - 6, Y(d)]); x.globalAlpha = 0.8; x.fillText(`${d > 0 ? "+" : d < 0 ? "\u2212" : ""}${Math.abs(d)}°`, 30, Y(d)); }
+    for (const d of [tick, 0, -tick]) { x.globalAlpha = d ? 0.2 : 0.5; seg(x, [34, Y(d)], [w - 16, Y(d)]); x.globalAlpha = 0.8; x.fillText(`${d > 0 ? "+" : d < 0 ? "\u2212" : ""}${Math.abs(d)}°`, 30, Y(d)); }
     x.textAlign = "center"; x.textBaseline = "alphabetic";
-    for (const y of [from, from + 5, from + 10, to]) x.fillText(String(y), Math.min(w - 12, X(y)), h - 3);
+    for (const y of [from, from + 5, from + 10, to]) x.fillText(String(y), X(y), h - 3);
     x.globalAlpha = 1; x.strokeStyle = MACHINE; x.lineWidth = 1.8; x.lineJoin = "round"; x.beginPath();
     pts.forEach(([y, d], i) => { const jump = i && Math.abs(d - pts[i - 1][1]) > 180; if (!i || jump) x.moveTo(X(y), Y(d)); else x.lineTo(X(y), Y(d)); });
     x.stroke();

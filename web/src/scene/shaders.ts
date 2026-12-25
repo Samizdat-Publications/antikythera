@@ -12,6 +12,8 @@ import * as THREE from "three";
 export const AO = { strength: { value: 0.9 } };            // shared by every bronze shader; lowered in X-ray
 /** How much of the plates' mottled albedo shows: 1 in the vitrine, less on parchment, where the tarnish read as stains. */
 export const PLATE_MIX = { value: 1.0 };
+/** The baked shading, read inside the part of the pixel a triangle covers. Read at the middle, which a sliver can miss, it runs away to black dots. */
+const inside = (chunk: string): string => chunk.replaceAll("varying", "centroid varying");
 export function withVertexAO(mat: THREE.Material, mapMix?: THREE.IUniform<number>): void {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.aoStrength = AO.strength;
@@ -27,7 +29,9 @@ export function withVertexAO(mat: THREE.Material, mapMix?: THREE.IUniform<number
             diffuseColor *= sampledDiffuseColor;
           #endif`);
     }
+    shader.vertexShader = shader.vertexShader.replace("#include <color_pars_vertex>", inside(THREE.ShaderChunk.color_pars_vertex));
     shader.fragmentShader = shader.fragmentShader
+      .replace("#include <color_pars_fragment>", inside(THREE.ShaderChunk.color_pars_fragment))
       .replace("#include <common>", "#include <common>\nuniform float aoStrength;")
       .replace("#include <color_fragment>", "")
       .replace("#include <aomap_fragment>", /* glsl */ `

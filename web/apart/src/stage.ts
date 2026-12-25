@@ -8,11 +8,13 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { corrode } from "../../src/scene/fragment";
 import { GearGraph } from "../../src/mech/gearGraph";
 import { restorePointerPivots } from "../../src/mech/pivots";
 import { dressMaterials } from "../../src/scene/materials";
 import { AO } from "../../src/scene/shaders";
 import { studioEnvironment } from "../../src/scene/room";
+import { spread } from "./story";
 
 export type RGB = [number, number, number];
 /** [x0, y0, x1, y1] as fractions of the stage: the space the machine is fitted into. */
@@ -52,6 +54,8 @@ export interface Part {
   kind: "gear" | "pointer" | "face" | "case" | "other";
   /** the wheel a pointer is fixed to, else its own id */
   owner: string;
+  /** whether anything of it survives in the fragments */
+  found: boolean;
   node: THREE.Object3D;
   meshes: THREE.Mesh[];
   mats: THREE.Material[];
@@ -61,18 +65,26 @@ export interface Part {
   solid: number; line: number;
 }
 
-interface Mover { node: THREE.Object3D; part: Part; z0: number; world: THREE.Vector3; local: THREE.Vector3; parent: Mover | null; side: -1 | 0 | 1; push: [number, number]; lift: number; lx: number; ly: number }
+interface Mover { node: THREE.Object3D; part: Part; z0: number; world: THREE.Vector3; local: THREE.Vector3; parent: Mover | null; side: -1 | 0 | 1; push: [number, number]; carry: number; lift: number; lx: number; ly: number }
 
 const DEG = Math.PI / 180;
 const NARROW = matchMedia("(max-width: 1100px) and (max-aspect-ratio: 1/1)");            // the same test as the stylesheet's
 const shared = { uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() } };
 const LINE_ANGLE = 24;
-const FRAME = /^(circular_plate|strap|pillar_)/;
-/** Things fixed to a wheel that are not the wheel: nobody has found them, so they never count as found with it. */
-const EXTRA = /^(earth_dome|moon_ball|phase_axle|crank_|venus_ptr_pin)/;
+/** Things fixed to a wheel that are not the wheel and that nobody has found, for the few the model does not mark with `am_found`. */
+const EXTRA = /^(earth_dome|moon_ball|phase_axle|crank_|tube_b1|venus_ptr_pin)/;
+/** Of what does not turn with a wheel: the plates that ride on the main wheel lift away as layers of their own, and the pillars stay on it. */
+const support = (o: THREE.Object3D): string | null => {
+  const role = o.userData.am_role;
+  return role === "frame_b1" ? "pillars" : role === "plate_b1" && !/^stud_/.test(o.name) ? o.name : null;
+};
+/** The rings of the front dial lie flush, one inside the other. They draw out like a telescope: the outermost stays nearest the dial. */
+const RINGS = ["date", "saturn", "jupiter", "mars", "true_sun", "venus", "mercury"];
 const isPointer = (n: string) => /^(ptr_|ring_)/.test(n);
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
+/** The baked shading, read inside the part of the pixel a triangle covers. Read at the middle, which a sliver can miss, it runs away to black. */
+const inside = (chunk: string) => chunk.replaceAll("varying", "centroid varying");
 /** Adds the fade (a fine screen, so nothing needs sorting) and the change from bronze to drawn paper. */
 function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material {
   const m = src.clone();
@@ -80,7 +92,9 @@ function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material
   m.onBeforeCompile = (sh, r) => {
     before.call(src, sh, r);
     Object.assign(sh.uniforms, u, shared);
+    sh.vertexShader = sh.vertexShader.replace("#include <color_pars_vertex>", inside(THREE.ShaderChunk.color_pars_vertex));
     sh.fragmentShader = sh.fragmentShader
+      .replace("#include <color_pars_fragment>", inside(THREE.ShaderChunk.color_pars_fragment))
       .replace("#include <common>", `#include <common>
         uniform float uSolid; uniform float uPaint; uniform vec3 uPaper; uniform vec3 uInk;`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
@@ -109,21 +123,6 @@ function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material
   return m;
 }
 
-/** An X-ray scan has no colour. This gives it that of bronze after two thousand years in the sea: green, with earth and pale lime. */
-function corrode(g: THREE.BufferGeometry): void {
-  const p = g.attributes.position, n = g.attributes.normal, out = new Float32Array(p.count * 3);
-  g.computeBoundingSphere();
-  const k = 11 / (g.boundingSphere?.radius || 1);
-  const [green, deep, earth, lime] = [0x6f9c88, 0x2f5a50, 0x6b4c33, 0xb7c6ae].map((c) => new THREE.Color(c)), c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) * k, y = p.getY(i) * k, z = p.getZ(i) * k, w = Math.sin(x * 0.9 + Math.sin(z * 1.3)) + Math.sin(y * 1.1 + Math.sin(x * 0.7) * 1.4) + Math.sin(z * 0.8 + y * 0.5);
-    const fine = Math.sin(x * 7.1 + y * 3.3) * Math.sin(y * 8.3 - z * 5.7) * Math.sin(z * 6.9 + x * 2.9);
-    c.copy(green).lerp(deep, clamp(0.35 - w * 0.22 + fine * 0.5)).lerp(earth, clamp((w - 0.9) * 0.6 + fine * 0.4) * 0.85).lerp(lime, clamp((fine - 0.25) * 1.6 + (n ? Math.abs(n.getZ(i)) - 0.85 : 0)) * 0.7);
-    out.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(out, 3));
-}
-
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -133,13 +132,11 @@ export class Stage {
   /** named sets of parts, filled by the story */
   sets: Record<string, Set<string>> = {};
   private movers: Mover[] = [];
-  private zs: number[] = [];
-  private spread: number[] = [];
   private key = new THREE.DirectionalLight(0xfff0dc, 2.4);
   private fill = new THREE.DirectionalLight(0xcfe3e6, 0.7);
   private scan: THREE.Object3D | null = null;
   private scanU = { uSolid: { value: 0 }, uPaint: { value: 0 } };
-  private axes: { line: THREE.Line; z: [number, number] }[] = [];
+  private axes: { line: THREE.Line; ends: [Mover, Mover] }[] = [];
   private axisMat = new THREE.LineDashedMaterial({ color: 0xffffff, transparent: true, opacity: 0, dashSize: 9, gapSize: 3.5 });
   private raycaster = new THREE.Raycaster();
   private w = 1; private h = 1;
@@ -158,15 +155,21 @@ export class Stage {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
-    pmrem.dispose();
+    this.reflect();
+    canvas.addEventListener("webglcontextrestored", () => this.reflect());              // three.js puts back all the rest by itself
     const c = this.key.shadow.camera;
     c.left = c.bottom = -430; c.right = c.top = 430; c.near = 100; c.far = 2600;
     this.key.castShadow = true;
     this.key.shadow.bias = -0.0004; this.key.shadow.normalBias = 0.7; this.key.shadow.radius = 3;
     this.scene.add(this.key, this.key.target, this.fill, this.fill.target);
     AO.strength.value = 0.75;
+  }
+
+  /** The room the bronze reflects: drawn once on the card, so drawn again if the card forgets it. */
+  private reflect(): void {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
+    pmrem.dispose();
   }
 
   async load(url: string, progress: (f: number) => void): Promise<void> {
@@ -178,6 +181,8 @@ export class Stage {
     this.graph = new GearGraph(root);
     this.scene.add(root);
     root.updateMatrixWorld(true);
+    const dome = root.getObjectByName("earth_dome");                 // the Earth in the middle of the Moon's cap: it goes where the cap goes, not with the wheel both hang on
+    if (dome) root.getObjectByName("ptr_moon")?.attach(dome);
     this.collect(root);
     this.layOut();
   }
@@ -186,9 +191,9 @@ export class Stage {
   private collect(root: THREE.Object3D): void {
     const ids = new Map<THREE.Object3D, string>();
     for (const n of this.graph.nodes.values()) if (n.teeth || /_ptr$/.test(n.id)) ids.set(n.object, n.id);
-    const make = (o: THREE.Object3D, id: string, kind: Part["kind"], owner: string): Part => {
+    const make = (o: THREE.Object3D, id: string, kind: Part["kind"], owner: string, found: boolean): Part => {
       const p: Part = {
-        id, kind, owner, node: o, meshes: [], mats: [], lines: [], solid: 1, line: 0,
+        id, kind, owner, found, node: o, meshes: [], mats: [], lines: [], solid: 1, line: 0,
         u: { uSolid: { value: 1 }, uPaint: { value: 0 } },
         lineMat: new THREE.LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
       };
@@ -198,24 +203,29 @@ export class Stage {
     const walk = (o: THREE.Object3D, part: Part | null, mover: Mover | null) => {
       const role = String(o.userData.am_role ?? "");
       let id = ids.get(o), kind: Part["kind"] = "gear";
+      // the spacers and brackets on the Main Plate are part of it and travel with it
+      const home = role === "plate" && /^(spacer|bracket|rim_bracket)_/.test(o.name) ? root.getObjectByName("main_plate") ?? o : o;
+      if (home !== o) { id = home.name; kind = "face"; }
       if (!id && isPointer(o.name) && o.userData.am_pointer) { id = o.name; kind = "pointer"; }
       else if (!id && (role === "plate" || role === "dial")) { id = o.name; kind = "face"; }
       else if (!id && role === "case") { id = o.name; kind = "case"; }
+      else if (!id && (support(o) || (o as THREE.Mesh).isMesh && !part)) { id = support(o) ?? o.name; kind = "other"; }
+      const mark = o.userData.am_found as number | undefined, found = mark === undefined ? !!id && this.graph.get(id)?.status === "surviving" : mark === 1;
       let here = part, mv = mover;
-      if (id && !this.parts.has(id)) {
-        here = make(o, id, kind, kind === "pointer" ? part?.owner ?? id : id);
-        const world = o.getWorldPosition(new THREE.Vector3());
-        const side = kind === "face" || kind === "pointer" ? (world.z > 0 ? 1 : -1) : 0;
+      const fresh = !!id && !this.parts.has(id);
+      if (id && !fresh) here = this.parts.get(id)!;
+      if (id && (fresh || (id === "main_plate" && here !== part))) {
+        if (fresh) here = make(home, id, kind, kind === "pointer" ? part?.owner ?? id : id, found);
+        const world = home.getWorldPosition(new THREE.Vector3());
+        const side = (kind === "face" && id !== "main_plate") || kind === "pointer" ? (world.z > 0 ? 1 : -1) : 0;
         const push: [number, number] = [0, 0];
         if (/^case_(right|crank)/.test(id)) push[0] = 1; else if (/^case_left/.test(id)) push[0] = -1;
         else if (id === "case_top") push[1] = 1; else if (id === "case_bottom") push[1] = -1;
-        mv = { node: o, part: here, z0: world.z, world, local: o.position.clone(), parent: mover, side: /^case_rail/.test(id) ? -1 : side as -1 | 0 | 1, push, lift: 0, lx: 0, ly: 0 };
-        this.movers.push(mv);
+        if (kind !== "other" || (role === "plate_b1" && part?.kind === "gear")) this.movers.push(mv = { node: o, part: here!, z0: world.z, world, local: o.position.clone(), parent: mover, side: /^case_rail/.test(id) ? -1 : side as -1 | 0 | 1, push, carry: 0, lift: 0, lx: 0, ly: 0 });
       }
-      if ((o as THREE.Mesh).isMesh) {                               // the bearing plate on its pillars rides on the main wheel but is a part of its own, and a proposed one
-        const bearing = FRAME.test(o.name) || !here;
-        const extra = here && EXTRA.test(o.name) ? here.owner + "+" : "";
-        (extra ? this.parts.get(extra) ?? make(o, extra, "other", here!.owner) : bearing ? this.parts.get("frame") ?? make(o, "frame", "other", "frame") : here!).meshes.push(o as THREE.Mesh);
+      if ((o as THREE.Mesh).isMesh && here) {                       // an axle goes with its wheel, unless only one of the two was found
+        const loose = mark === undefined ? EXTRA.test(o.name) : found !== here.found, extra = here.owner + "+";
+        (loose ? this.parts.get(extra) ?? make(o, extra, "other", here.owner, mark === 1) : here).meshes.push(o as THREE.Mesh);
       }
       for (const c of [...o.children]) walk(c, here, mv);
     };
@@ -239,36 +249,23 @@ export class Stage {
    * between neighbours is stretched and given a little extra, so wheels a millimetre apart part cleanly.
    */
   private layOut(): void {
-    const zs = [...new Set(this.movers.filter((m) => m.part.kind !== "case").map((m) => Math.round(m.z0 * 2) / 2))].sort((a, b) => a - b);
-    const out: number[] = [];
-    zs.forEach((z, i) => out.push(i ? out[i - 1] + (z - zs[i - 1]) * 2 + 6.2 : 0));
-    const zero = zs.reduce((best, z, i) => (Math.abs(z) < Math.abs(zs[best]) ? i : best), 0);
-    const shift = out[zero];
-    this.zs = zs; this.spread = out.map((v) => v - shift);
-    const arbors = new Map<string, [number, number, number, number]>();
-    for (const m of this.movers) {
+    const layers = this.movers.filter((m) => m.part.kind !== "case");
+    const out = spread(layers.map((m) => ({ z: m.z0, rank: RINGS.indexOf(m.part.id.replace(/^(ptr|ring)_/, "")) + 1 })));
+    layers.forEach((m, i) => { m.carry = out[i]; });
+    layers.sort((a, b) => a.z0 + a.carry - b.z0 - b.carry);
+    const arbors = new Map<string, Mover[]>();
+    for (const m of layers) {
       if (m.parent || m.part.kind !== "gear" || m.part.id === "a1") continue;
       const k = `${m.world.x.toFixed(1)},${m.world.y.toFixed(1)}`;
-      const a = arbors.get(k) ?? [m.world.x, m.world.y, Infinity, -Infinity];
-      a[2] = Math.min(a[2], m.z0); a[3] = Math.max(a[3], m.z0);
-      arbors.set(k, a);
+      arbors.set(k, [...(arbors.get(k) ?? []), m]);
     }
-    for (const [x, y, z0, z1] of arbors.values()) {
-      const centre = Math.hypot(x, y) < 1;
-      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, 0), new THREE.Vector3(x, y, 1)]);
-      const line = new THREE.Line(g, this.axisMat);
+    for (const on of arbors.values()) {
+      const { x, y } = on[0].world, all = Math.hypot(x, y) < 1 ? layers : on;
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, 0), new THREE.Vector3(x, y, 1)]), this.axisMat);
       line.visible = false;
       this.scene.add(line);
-      this.axes.push({ line, z: centre ? [zs[0], zs[zs.length - 1]] : [z0, z1] });
+      this.axes.push({ line, ends: [all[0], all[all.length - 1]] });
     }
-  }
-  private spreadAt(z: number): number {
-    const { zs, spread } = this;
-    let i = 0;
-    while (i < zs.length - 1 && zs[i + 1] < z) i++;
-    const j = Math.min(i + 1, zs.length - 1);
-    const t = zs[j] === zs[i] ? 0 : clamp((z - zs[i]) / (zs[j] - zs[i]));
-    return spread[i] + (spread[j] - spread[i]) * t;
   }
 
   /** The drawn lines: made a few meshes at a time once the picture is up, since it takes a moment. */
@@ -311,12 +308,13 @@ export class Stage {
   }
   /** Draw the whole machine once where nobody sees it, so its textures are on the card before the story brings it in. */
   warm(l: Look): void {
-    const mix = this.mix; this.mix = null;
+    const mix = this.mix, was = this.look; this.mix = null;
     this.apply(l);
     this.renderer.setRenderTarget(this.warmTarget);
     this.render();
     this.renderer.setRenderTarget(null);
     this.mix = mix;
+    if (was) this.apply(was);
   }
   get lump(): boolean { return !!this.scan; }
   /** Build every shader the story will need, with the shadow and without it, before a scene asks for one. */
@@ -330,7 +328,6 @@ export class Stage {
   async loadScan(url: string, step: () => Promise<void>): Promise<void> {
     const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
     const g = gltf.scene;
-    g.rotation.set(0, Math.PI / 2, -Math.PI / 4);                 // turned by eye so its four spokes lie on the main wheel's cross
     const maps = new Set<THREE.Texture>(), shapes: THREE.BufferGeometry[] = [];
     g.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -354,7 +351,7 @@ export class Stage {
   resize(): boolean {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     const dpr = Math.min(devicePixelRatio || 1, w < 800 ? 2 : 1.75);
-    if (w === this.w && h === this.h && this.renderer.getPixelRatio() === dpr) return false;
+    if (!w || !h || w === this.w && h === this.h && this.renderer.getPixelRatio() === dpr) return false;
     this.w = w; this.h = h; this.narrow = NARROW.matches;
     const side = w < 820 ? 1024 : 2048;
     if (this.key.shadow.mapSize.x !== side) { this.key.shadow.mapSize.set(side, side); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
@@ -363,13 +360,15 @@ export class Stage {
     return true;
   }
 
+  /** Every part where the Look has it, without the picture of it. */
+  pose(l: Look): void { this.graph.setYears(l.years); this.placeParts(l); }
+
   /** Put the picture where the Look says. */
   apply(l: Look): void {
     this.look = l;
-    this.graph?.setYears(l.years);
+    this.pose(l);
     shared.uPaper.value.setRGB(...l.ground); shared.uInk.value.setRGB(...l.ink);       // display values, used after tone mapping
     AO.strength.value = 0.75 * (1 - 0.8 * Math.max(l.apart, l.open));                   // the baked shade is the closed box's: parts out in the open lose it
-    this.placeParts(l);
     this.placeCamera(l);
     this.shade(l);
   }
@@ -377,7 +376,7 @@ export class Stage {
   private placeParts(l: Look): void {
     for (const m of this.movers) {
       const p = m.part;
-      let lift = l.apart * (this.spreadAt(m.z0) - m.z0), x = 0, y = 0;
+      let lift = l.apart * m.carry, x = 0, y = 0;
       if (p.kind === "case") { x = m.push[0] * l.open * 130; y = m.push[1] * l.open * 90; lift = m.side * l.open * 60 + (m.side ? l.apart * -70 : 0); }
       else if (m.side) lift += m.side * l.open * 34;
       if (p.id === "a1") x = l.apart * 118;
@@ -394,8 +393,7 @@ export class Stage {
       a.line.visible = o > 0.02;
       if (!a.line.visible) continue;
       const pos = a.line.geometry.attributes.position as THREE.BufferAttribute;
-      const at = (z: number, s: number) => z + l.apart * (this.spreadAt(z) - z) + s * 14;
-      pos.setZ(0, at(a.z[0], -1)); pos.setZ(1, at(a.z[1], 1)); pos.needsUpdate = true;
+      a.ends.forEach((m, i) => pos.setZ(i, m.z0 + l.apart * m.carry + (i ? 14 : -14))); pos.needsUpdate = true;
       a.line.computeLineDistances();
       a.line.geometry.computeBoundingSphere();
     }
@@ -433,10 +431,11 @@ export class Stage {
   /** How solid and how outlined each part is, for a Look; also used to blend two Looks with different focus. */
   weights(l: Look, out: Map<string, [number, number]>): void {
     const set = this.sets[l.focus];
-    const kept = (p: Part) => set.has(p.id) || (p.id.endsWith("+") && l.focus !== "found" && set.has(p.owner));
+    // a wheel brings what is fixed to it, all but the Earth's dome, which sits on the Moon's axle and has no part in the Moon's trains
+    const kept = (p: Part) => (l.focus === "found" ? p.found : set.has(p.id) || (p.id.endsWith("+") && p.id !== "b3+" && set.has(p.owner)));
     for (const p of this.parts.values()) {
       let solid = 1, line = 0;
-      if (p.kind === "case") solid = l.shell; else if (p.kind === "face") solid = l.faces * (/^(parapegma|sub_plate|back_|thumb)/.test(p.id) ? Math.max(l.shell, clamp((l.apart + l.open) * 6)) : 1);
+      if (p.kind === "case") solid = l.shell; else if (p.kind === "face") solid = l.faces * (/^(parapegma|sub_plate|main_plate|back_|thumb)/.test(p.id) ? Math.max(l.shell, clamp((l.apart + l.open) * 6)) : 1);
       else if (p.kind === "pointer") solid = Math.max(l.faces, set && kept(p) ? 1 : 0);
       if (set && !kept(p) && p.kind !== "case" && p.kind !== "face") {
         const s = p.kind === "gear" || p.kind === "other" ? 1 : l.faces;

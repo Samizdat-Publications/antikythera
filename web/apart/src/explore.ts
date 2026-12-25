@@ -1,17 +1,20 @@
 /** The part of the story where the machine is the visitor's: turn it, pull it apart, ask any wheel what it is. */
 import { TRAINS } from "../../src/ui/inspector";
 import type { Look, Part, Stage } from "./stage";
+import { drag } from "./drag";
 import { GEARS, MESHES, TRAIN_NAMES, gear, job, jobs, partName, size } from "./data";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
 const mix2 = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+const TEETH = GEARS.reduce((n, g) => n + g.teeth, 0), GRAMS = Math.round(GEARS.reduce((n, g) => n + (size(g.id)?.grams ?? 0), 0) / 5) * 5;
 export class Explorer {
   private pull = 1; private draft = 0; private draftGoal = 0; private show = "";
   private on = 0;
   private card = $("#card");
-  private drag: { x: number; y: number; moved: number; at: number } | null = null;
+  /** a hand on the machine: how far it has gone, and when it last moved */
+  private held: { moved: number; at: number } | null = null;
   /** degrees a second the machine still coasts at after a flick */
   private spin = 0;
 
@@ -23,38 +26,45 @@ export class Explorer {
       for (const [v, s] of opts) into.append(new Option(s, v));
       if (name) sel.append(into);
     }
-    sel.addEventListener("change", () => { this.show = sel.value; this.describe(null); this.touch(); });
+    sel.addEventListener("change", () => { this.show = sel.value; this.describe(null); });
     const pull = $<HTMLInputElement>("#pull");
     pull.addEventListener("input", () => { this.pull = Number(pull.value); this.touch(); });
     $<HTMLInputElement>("#blueprint").addEventListener("change", (e) => { this.draftGoal = (e.target as HTMLInputElement).checked ? 1 : 0; this.touch(); });
     $("#closer").addEventListener("click", () => this.zoom(1.3));
     $("#further").addEventListener("click", () => this.zoom(1 / 1.3));
     const c = stage.canvas;
-    c.addEventListener("pointerdown", (e) => { if (this.on < 0.5 || e.button) return; this.drag = { x: e.clientX, y: e.clientY, moved: 0, at: e.timeStamp }; this.spin = 0; c.setPointerCapture(e.pointerId); });
-    c.addEventListener("pointermove", (e) => {
-      const d = this.drag;
-      if (!d) { if (this.on > 0.5 && e.pointerType === "mouse") c.style.cursor = stage.pick(e.offsetX, e.offsetY) ? "pointer" : "grab"; return; }
-      const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy);
-      if (d.moved > 6) { stage.hand.yaw -= dx * 0.35; if (e.pointerType === "mouse") stage.hand.pitch = Math.max(-80, Math.min(80, stage.hand.pitch + dy * 0.3)); this.spin = Math.max(-160, Math.min(160, (-dx * 350) / Math.max(8, e.timeStamp - d.at))); d.at = e.timeStamp; c.style.cursor = "grabbing"; this.touch(); }
+    drag(c, {
+      start: (e) => { if (this.on < 0.5) return false; this.held = { moved: 0, at: e.timeStamp }; this.spin = 0; return true; },
+      move: (e, dx, dy) => {
+        const h = this.held!, hand = stage.hand;
+        h.moved += Math.abs(dx) + Math.abs(dy);
+        if (h.moved <= 6 || this.on < 0.5) return;
+        hand.yaw -= dx * 0.35;
+        if (e.pointerType === "mouse") hand.pitch = Math.max(-80, Math.min(80, hand.pitch + dy * 0.3));
+        this.spin = Math.max(-160, Math.min(160, (-dx * 350) / Math.max(8, e.timeStamp - h.at)));
+        h.at = e.timeStamp; c.style.cursor = "grabbing"; this.touch();
+      },
+      end: (e) => {
+        const h = this.held!; this.held = null; c.style.cursor = "";
+        if (e.type !== "pointerup" || e.timeStamp - h.at > 90) this.spin = 0;
+        if (e.type === "pointerup" && h.moved <= 6 && this.on > 0.5) this.describe(stage.pick(e.offsetX, e.offsetY));
+      },
     });
-    c.addEventListener("pointerup", (e) => {
-      const d = this.drag; this.drag = null; c.style.cursor = "grab";
-      if (d && e.timeStamp - d.at > 90) this.spin = 0;
-      if (d && d.moved <= 6) this.describe(stage.pick(e.offsetX, e.offsetY));
-    });
-    c.addEventListener("pointercancel", () => { this.drag = null; });
+    c.addEventListener("pointermove", (e) => { if (!this.held && this.on > 0.5 && e.pointerType === "mouse") c.style.cursor = stage.pick(e.offsetX, e.offsetY) ? "pointer" : ""; });
   }
   private wants: string | null = null;
-  /** Pick a wheel from elsewhere on the page: it lights up once the machine is in view. */
-  choose(id: string): void { this.wants = id; this.touch(); }
+  /** Pick a wheel from elsewhere on the page: it lights up once the machine is in view, all of it and pulled apart, whatever was chosen here before. */
+  choose(id: string): void {
+    this.wants = id; this.show = ""; this.pull = 1;
+    $<HTMLSelectElement>("#show").value = ""; $<HTMLInputElement>("#pull").value = "1";
+    this.touch();
+  }
   private zoom(k: number): void { this.stage.hand.zoom = Math.max(0.7, Math.min(6, this.stage.hand.zoom * k)); this.touch(); }
 
   ready(): void { this.describe(null); }
 
   /** Where the shown wheels are and how much room they take, eased towards so choosing a job moves in on it. */
   private near: { target: [number, number, number]; size: number; k: number } | null = null;
-  get framed(): boolean { return this.show !== ""; }
   private frame(): { target: [number, number, number]; size: number } | null {
     const set = this.show && this.show !== "found" ? this.stage.sets[this.show] : null;
     if (!set) return null;
@@ -73,7 +83,7 @@ export class Explorer {
   step(dt: number): boolean {
     const h = this.stage.hand;
     let moved = false;
-    if (!this.drag && Math.abs(this.spin) > 1) { h.yaw += this.spin * dt; this.spin *= Math.exp(-dt * 4); moved = true; }
+    if (!this.held && Math.abs(this.spin) > 1) { h.yaw += this.spin * dt; this.spin *= Math.exp(-dt * 4); moved = true; }
     if (this.on < 0.5 && (h.yaw || h.pitch || h.zoom !== 1)) {
       const k = Math.exp(-dt * 6);
       h.yaw = ((h.yaw + 540) % 360 + 360) % 360 - 180;
@@ -99,8 +109,9 @@ export class Explorer {
   bend(l: Look, on: number): void {
     this.on = on;
     this.stage.canvas.classList.toggle("live", on > 0.5);
+    if (on < 0.5 && this.stage.canvas.style.cursor) this.stage.canvas.style.cursor = "";
     if (on < 0.5 && this.stage.picked) { this.stage.picked = null; this.describe(null); }
-    if (on > 0.6 && this.wants) { const p = this.stage.parts.get(this.wants); this.wants = null; if (p) this.describe(p); }
+    if (on > 0.6 && this.wants) { const p = this.stage.parts.get(this.wants); this.wants = null; if (p) { this.describe(p); this.card.focus({ preventScroll: true }); } }
     if (on <= 0) return;
     const k = this.pull, mix = (a: number, b: number) => a + (b - a) * on;
     l.apart = mix(l.apart, l.apart * k); l.open = mix(l.open, ease(Math.min(1, k * 1.4)));
@@ -112,9 +123,11 @@ export class Explorer {
       l.target = l.target.map((v, i) => mix2(v, n.target[i], q)) as Look["target"];
       l.fit = [Math.exp(mix2(Math.log(l.fit[0]), Math.log(fit), q)), Math.exp(mix2(Math.log(l.fit[1]), Math.log(fit * 0.72), q))];
     }
-    if (this.show && on > 0.5) { l.focus = this.show; l.fade = 1; l.trace = this.show === "found" ? 0.35 : 0.07; l.faces = 0; this.stage.mix = null; }
+    // the parts chosen come forward as the scene arrives and go back as it leaves; the case is the slider's all the way through
+    const m = this.stage.mix, chosen: Look = { ...l, focus: this.show, fade: 1, trace: this.show === "found" ? 0.35 : 0.07, faces: 0 };
+    if (this.show) { this.stage.mix = { a: { ...(m?.a ?? l), shell: l.shell }, b: chosen, t: on }; l.fade = mix(l.fade, 1); }
+    else if (m) this.stage.mix = { a: { ...m.a, shell: l.shell }, b: { ...m.b, shell: l.shell }, t: m.t };
   }
-  after(_on: number): void { /* the card stays with the beat's own fade */ }
 
   describe(p: Part | null): void {
     const id = p?.owner ?? null;
@@ -129,21 +142,28 @@ export class Explorer {
         return;
       }
       if (this.show === "found") { this.card.innerHTML = `<h3>What was found</h3><p>These thirty wheels are in the fragments, most of them broken. Everything else here is worked out from them, from the inscriptions, and from the sky.</p>`; return; }
-      this.card.innerHTML = `<h3>Sixty-nine wheels</h3><p>Thirty were found, thirty-nine are proposed. Between them they have 3,955 teeth, and in solid bronze they would weigh about 475 grams. Pick one.</p>`;
+      this.card.innerHTML = `<h3>Sixty-nine wheels</h3><p>Thirty were found, thirty-nine are proposed. Between them they have ${TEETH.toLocaleString("en-US")} teeth, and in solid bronze they would weigh about ${GRAMS} grams. Pick one.</p>`;
       return;
     }
-    const g = gear(id);
+    const g = gear(id), was = (found: boolean, s = found ? "Found in the wreck" : "Proposed, not found") => `<p class="was ${found ? "found" : ""}">${s}</p>`;
     if (!g) {
-      const names: Record<string, [string, string]> = {
-        front_plate: ["Front plate", "Carries the zodiac and calendar rings."], sub_plate: ["Inner front plate", "Sits just behind the dials."], back_plate: ["Back plate", "Carries the two spiral dials."],
+      const names: Record<string, [string, string, boolean?, string?]> = {
+        front_plate: ["Front plate", "Carries the zodiac and calendar rings."], back_plate: ["Back plate", "Carries the two spiral dials."],
         zodiac_ring: ["Zodiac ring", "Twelve signs of 30 degrees, starting from the Ram."], calendar_ring: ["Calendar ring", "The Egyptian year. It lifts off, so it can be slipped a day every four years."],
         back_upper_dial: ["19-year calendar", "A spiral of 235 months in five turns."], back_lower_dial: ["Eclipse spiral", "223 months in four turns, with a mark where an eclipse is due."],
         parapegma_upper: ["Star calendar, upper plate", "When which stars rise and set."], parapegma_lower: ["Star calendar, lower plate", "When which stars rise and set."],
-        frame: ["Bearing plate", "Rides round on the main wheel, on pillars, and holds the far ends of the planet axles. Pillar stumps survive. The plate is proposed."],
+        // what holds the wheels: Freeth et al. 2021, supplement 5.2, 5.3 and 6.2
+        pillars: ["Pillars", "Four short and four long, standing on the main wheel to carry the plates in front of it. Two of each survive, one of the long ones only as a stump, and marks on the wheel show where the others stood.", true, "Found in the wreck, in part"],
+        strap: ["Strap", "A straight plate on the four short pillars. It rides round on the main wheel and carries wheels for Mercury and Venus.", false],
+        d_plate: ["D-plate", "Holds the last two wheels for Venus against the back of the Strap. It came up in Fragment D, a lump of its own.", true],
+        circular_plate: ["Circular Plate", "A round plate on the four long pillars. It carries the wheels for Mars, Jupiter, Saturn and the uneven Sun.", false],
+        sub_plate: ["Sub-Plate", "Fixed just behind the front dials. It holds still the wheel of 56 that the Sun, Mars, Jupiter and Saturn all roll round.", false],
+        main_plate: ["Main Plate", "Fixed in the middle of the box, behind the main wheel. The wheels that work the back dials turn in it. Its full outline here is ours.", true, "Found in the wreck, in part"],
+        fixed_tube: ["Fixed tube", "Runs through the middle of the main wheel without turning, and holds still the wheel that Mercury and Venus roll round.", true, "Found in the wreck, in part"],
         mercury_ptr: ["Mercury's arm", "Slotted, and pushed by a pin on Mercury's wheel."], venus_ptr: ["Venus's arm", "Slotted, and pushed by a pin on Venus's wheel."], true_sun_ptr: ["The Sun's arm", "Slotted, and pushed by an off-center pin."],
       };
-      const [t, s] = names[id] ?? names[p.id] ?? ["Part of the case", "Its look is a guess: hardly any wood survives."];
-      this.card.innerHTML = `<h3>${t}</h3><p>${s}</p>`;
+      const [t, s, found, how] = names[id] ?? names[p.id] ?? ["Part of the case", "Its look is a guess: hardly any wood survives."];
+      this.card.innerHTML = `<h3>${t}</h3>${found === undefined ? "" : was(found, how)}<p>${s}</p>`;
       return;
     }
     const m = size(id), node = this.stage.graph.get(id);
@@ -155,11 +175,11 @@ export class Explorer {
     rows.push(["Turns", speed]);
     if (mates.length) rows.push(["Meshes with", mates.map((x) => `<button type="button" data-id="${x}">${partName(x)}, ${gear(x)?.teeth}</button>`).join(" ")]);
     const found = g.status === "surviving";
-    this.card.innerHTML = `<h3>Wheel ${id}</h3><p class="was ${found ? "found" : ""}">${found ? "Found in the wreck" : "Proposed, not found"}</p><p>${jobs(id).slice(0, 2).join(" ")}</p><dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`;
+    this.card.innerHTML = `<h3>Wheel ${id}</h3>${was(found)}<p>${jobs(id).slice(0, 2).join(" ")}</p><dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`;
     this.wire();
   }
   private wire(): void {
-    for (const b of this.card.querySelectorAll<HTMLButtonElement>("[data-id]")) b.addEventListener("click", () => this.describe(this.stage.parts.get(b.dataset.id!) ?? null));
+    for (const b of this.card.querySelectorAll<HTMLButtonElement>("[data-id]")) b.addEventListener("click", () => { this.describe(this.stage.parts.get(b.dataset.id!) ?? null); this.card.focus({ preventScroll: true }); });      // the button pressed is gone with the old card
   }
   static readonly count = GEARS.length;
 }

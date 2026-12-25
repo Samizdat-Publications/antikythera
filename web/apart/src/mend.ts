@@ -1,4 +1,6 @@
 /** Finish the broken wheel: some teeth of a wheel survive; find the count that lines up with all of them, then see what the number was for. */
+import { drag } from "./drag";
+
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
 const TAU = Math.PI * 2;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -62,12 +64,13 @@ export function startMend(show: (id: string) => void): void {
     say.textContent = n === w.kept ? "Every tooth lines up." : `${n === 1 ? "Only the first tooth lines" : `The first ${n} teeth line`} up. After that the drawn teeth are too ${guess < w.teeth ? "wide" : "narrow"}.`;
   }
   function solve(): void {
-    const w = wheel();
+    const w = wheel(), had = document.activeElement;
     solved = true; guess = w.teeth; slide.value = String(guess); for (const e of [slide, fewer, more]) e.disabled = true; out.textContent = String(guess); ask.hidden = true;
     say.textContent = "Every tooth lines up.";
     $("#told-h").textContent = w.name; $("#told-p").textContent = w.told;
     next.textContent = at < WHEELS.length - 1 ? "Next wheel" : "Start again";
     told.hidden = false;
+    if (had === slide || had === fewer || had === more || had === ask) told.focus({ preventScroll: true });       // they have just gone out of use
     if (still.matches) open = 1;
     wake();
   }
@@ -78,10 +81,8 @@ export function startMend(show: (id: string) => void): void {
   next.addEventListener("click", () => { load((at + 1) % WHEELS.length); slide.focus({ preventScroll: true }); if (canvas.getBoundingClientRect().top < 40) canvas.scrollIntoView(); });
   see.addEventListener("click", () => show(wheel().id));
   // a hand on the picture works too: drag sideways to add or take away teeth
-  let drag: { x: number; n: number } | null = null;
-  canvas.addEventListener("pointerdown", (e) => { if (solved || e.button) return; drag = { x: e.clientX, n: guess }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener("pointermove", (e) => { if (drag) set(drag.n + (e.clientX - drag.x) / 12); });
-  for (const e of ["pointerup", "pointercancel"] as const) canvas.addEventListener(e, () => { drag = null; });
+  let n = 0;
+  drag(canvas, { start: () => { n = guess; return !solved; }, move: (_, dx) => set(n += dx / 12) });
 
   /** One tooth's outline from its centre angle, for a wheel of radius 1. */
   const tooth = (x: Path2D, a: number, n: number, first: boolean) => {
@@ -158,7 +159,7 @@ export function startMend(show: (id: string) => void): void {
   }
 
   function tick(now: number): void {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
     let more = false;
     if (solved && open < 1) { open = Math.min(1, open + dt / 1.3); more = true; }
     if (solved && open >= 1 && !still.matches) { turn += (dt * 14) / wheel().teeth; more = true; }

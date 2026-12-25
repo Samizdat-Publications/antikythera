@@ -8,13 +8,15 @@ import machineUrl from "../assets/machine.glb?url";
 import eclipses from "../assets/eclipses.json";
 import scanUrl from "../../public/models/fragment_a.glb?url";
 import { Stage, type Look } from "./stage";
-import { FIRST, KEYS, LENGTH, STOPS, sets } from "./story";
+import { FIRST, HALTS, KEYS, SKY, SPANS, STOPS, TOTAL, place, presence, rest, sets, sheet, spanAt, type Depth } from "./story";
 import { FOUND } from "./data";
 import { Notes } from "./notes";
 import { Explorer } from "./explore";
 import { SkyChart } from "./sky";
 import { startMend } from "./mend";
 import { startProblems, startSources } from "./study";
+import { startPapers } from "./papers";
+import { drag } from "./drag";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -26,36 +28,46 @@ const calib = calibrate(EPOCH.jdn);
 const GLYPHS = glyphByMonth();
 
 // ---------------------------------------------------------------- the timeline: beats laid end to end
-interface Beat { id: string; el: HTMLElement; from: number; to: number }
-const beats: Beat[] = [];
-let total = 0;
-for (const el of document.querySelectorAll<HTMLElement>("[data-beat]")) {
-  const id = el.dataset.beat!, len = LENGTH[id];
-  beats.push({ id, el, from: total, to: total + len });
-  total += len;
-}
+const beats = SPANS.map((s) => Object.assign(s, { el: $(`[data-beat="${s.id}"]`) }));
 type Full = Look & { follow?: string };
-const keys: { p: number; look: Full }[] = [];
+const keys: { p: number; look: Full; aim: [number, Depth, Depth]; span: boolean }[] = [];
 {
-  let look: Full = { ...FIRST };
-  for (const { beat, at, ...change } of KEYS) {
-    look = { ...look, follow: undefined, ...change };
-    const b = beats.find((x) => x.id === beat)!;
-    keys.push({ p: b.from + (b.to - b.from) * at, look });
+  let look: Full = { ...FIRST }, aim: [number, Depth, Depth] = FIRST.target, fit: [number | "span", number] = FIRST.fit;
+  for (const { beat, at, target, fit: f, ...change } of KEYS) {
+    look = { ...look, follow: undefined, ...change }; aim = target ?? aim; fit = f ?? fit;
+    keys.push({ p: place(beat, at), look: { ...look, target: [aim[0], 0, 0], fit: [Number(fit[0]) || 1, fit[1]] }, aim, span: fit[0] === "span" });
+  }
+}
+/** Now the model is here, the places the story gives by the names of parts, each with the machine as far apart as it is at that point. */
+function measureKeys(s: Stage): void {
+  for (const { look, aim: [, ...to], span } of keys) {
+    s.pose(look);
+    const [[a, b], [near, far]] = to.map((d, i) => (Array.isArray(d) ? d : [d, d]).map((e) => (typeof e === "number" ? e : s.where(e)?.[i ? "z" : "y"] ?? 0)));
+    look.target[1] = (a + b) / 2; look.target[2] = (near + far) / 2;
+    if (span) look.fit[0] = Math.abs(far - near) * 1.06;
   }
 }
 const story = $("#story");
-story.style.setProperty("--long", String(total));
+story.style.setProperty("--long", String(TOTAL));
 const stage = (() => { try { return new Stage($<HTMLCanvasElement>("#machine")); } catch { return null; } })();
 // a place in the page for each link to land on, where the beat has settled; first in the story, so Tab goes on into the beat
 if (stage) story.prepend(...beats.map((b) => {
   const a = document.createElement("i");
   a.id = b.id; a.className = "anchor";
-  a.style.top = `calc(${b.from + (b.to - b.from) * (b.id === "top" ? 0 : 0.36)} * 100vh)`;
+  a.style.setProperty("--at", String(place(b.id, b.id === "top" ? 0 : 0.36)));
   return a;
-})); else for (const b of beats) b.el.id = b.id;
-
-if (!stage) document.documentElement.classList.add("no-webgl");
+}));
+/** Without the 3D picture, whatever the reason, the story is plain text down the page: every word and link in it still works. */
+let flat = false;
+function goFlat(why: string): void {
+  const here = p > 0.5 ? spanAt(p) : null;
+  flat = true; stopAuto();
+  document.documentElement.classList.add("no-webgl"); document.documentElement.removeAttribute("style"); $("#stage").removeAttribute("style");
+  for (const a of story.querySelectorAll(".anchor")) a.remove();
+  for (const b of beats) b.el.id = b.id;
+  $("#loading").textContent = why; $("#loading").hidden = false;
+  if (here) document.getElementById(here.id)!.scrollIntoView({ behavior: "instant" });
+}
 const notes = stage ? new Notes(stage, $<SVGSVGElement>("#notes")) : null;
 
 /** The picture at a point of the story, blended between the two keys either side of it. */
@@ -69,15 +81,14 @@ function lookAt(p: number): { look: Look; mix: Stage["mix"] } {
   const n = (k: "yaw" | "pitch" | "fov" | "apart" | "open" | "shell" | "faces" | "draft" | "scan" | "machine" | "fade" | "trace" | "light") => lerp(A[k], B[k], t);
   const v = <T extends number[]>(x: T, y: T) => x.map((q, j) => lerp(q, y[j], t)) as T;
   const fov = Math.exp(lerp(Math.log(A.fov), Math.log(B.fov), t));
-  // the text colour changes over quickly: halfway between dark and light nothing can be read
   const look: Look = {
     years, yaw: n("yaw"), pitch: n("pitch"), fov, apart: n("apart"), open: n("open"), shell: n("shell"), faces: n("faces"), draft: n("draft"),
     scan: n("scan"), machine: n("machine"), fade: n("fade"), trace: n("trace"), light: n("light"),
     target: v(A.target, B.target), fit: A.fit.map((q, j) => Math.exp(lerp(Math.log(q), Math.log(B.fit[j]), t))) as [number, number],
-    region: v(A.region, B.region), regionNarrow: v(A.regionNarrow, B.regionNarrow), ground: v(A.ground, B.ground), ink: A.ink.map((q, j) => lerp(q, B.ink[j], clamp((t - 0.46) / 0.08))) as Look["ink"], focus: B.focus,
+    region: v(A.region, B.region), regionNarrow: v(A.regionNarrow, B.regionNarrow), ...sheet(p), focus: B.focus,
   };
   if ((A.follow || B.follow) && stage?.graph) {
-    stage.graph.setYears(years);
+    stage.pose(look);                                                 // the wheel followed must be where this picture has it, not where the last one did
     const spot = (l: Full) => { const w = l.follow ? stage.where(l.follow) : null; return w ? [w.x, w.y, w.z] as Look["target"] : l.target; };
     look.target = v(spot(A), spot(B));
   }
@@ -86,54 +97,59 @@ function lookAt(p: number): { look: Look; mix: Stage["mix"] } {
 
 // ---------------------------------------------------------------- scroll
 let view = innerHeight;
-const wanted = () => (view ? clamp(scrollY / view, 0, total - 0.0001) : 0);
+const wanted = () => (view ? clamp(scrollY / view, 0, TOTAL - 0.0001) : 0);
 let p = wanted(), dirty = true, last = performance.now(), started = false;
 const touch = () => { dirty = true; };
-addEventListener("scroll", touch, { passive: true });
 /** Zero while the page has no size, as in a frame that is loaded before it is shown. */
-function measureView(): void { view = Math.max(0, (story.offsetHeight - $("#stage").offsetHeight) / total || innerHeight); }
-addEventListener("resize", () => { measureView(); touch(); });
+function measureView(): void {
+  const frame = $("#stage").getBoundingClientRect();
+  view = Math.max(0, (story.offsetHeight - frame.height) / TOTAL || innerHeight);
+  // the sky chart's words take as many lines as they need, and the dial above them ends where they begin
+  const end = Math.min(SKY[3], ($(".sky-text").getBoundingClientRect().top - frame.top - 22) / (frame.height || 1));
+  for (const k of keys) if (spanAt(k.p).id === "sky") k.look.region = [SKY[0], SKY[1], SKY[2], Math.max(0.2, end)];
+}
+/** What the reader is at, in terms that outlast a change of window: which block of the page, and how far into it. */
+const blocks = [story, ...document.querySelectorAll<HTMLElement>("main > .sheet")];
+const size = (el: HTMLElement) => (el === story && !flat ? view : el.offsetHeight);
+let held = { el: story, at: 0 }, shape = "";
+function hold(): void {
+  const el = blocks.filter((b) => b.offsetTop <= scrollY + 1).at(-1) ?? story;
+  held = { el, at: (scrollY - el.offsetTop) / (size(el) || 1) };
+}
+addEventListener("scroll", () => { hold(); touch(); }, { passive: true });
+addEventListener("resize", () => {
+  const was = shape;
+  measureView(); shape = `${view} ${innerWidth}`; ours = null; touch();
+  if (shape !== was) scrollTo({ top: held.el.offsetTop + held.at * size(held.el), behavior: "instant" });       // not for a phone's address bar, which changes neither
+});
 
 const explorer = stage ? new Explorer(stage, touch) : null;
 const sky = stage ? new SkyChart(stage, EPOCH.jdn, touch) : null;
 
-/** How far a beat's words are in: they arrive once the picture is on its way and leave before the next. */
-function presence(b: Beat, at: number): number {
-  const first = b === beats[0], lastOne = b === beats[beats.length - 1];
-  const len = b.to - b.from, edge = Math.min(0.26, len * 0.2);
-  const inn = first ? 1 : clamp((at - b.from) / edge), out = lastOne ? 1 : clamp((b.to - at) / (edge * 0.7));
-  return ease(Math.min(inn, out));
-}
 const now: Record<string, number> = {};
 let sway = 0;
 function frame(t: number): void {
+  if (!stage || flat) return;
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (t - last) / 1000); last = t;
-  if (!view || (stage && !stage.canvas.clientHeight)) { measureView(); dirty = true; return; }
+  const dt = clamp((t - last) / 1000, 0, 0.1); last = t;
+  if (!view || !stage.canvas.clientWidth || !stage.canvas.clientHeight) { measureView(); dirty = true; return; }
   auto(dt);
   const goal = CALM.matches ? rest(wanted()) : wanted();
   const gap = goal - p;
   if (Math.abs(gap) > 0.0004) { p = CALM.matches ? goal : p + gap * (1 - Math.exp(-dt * 7.5)); dirty = true; } else if (gap) { p = goal; dirty = true; }
-  if (stage?.graph && stage.resize()) dirty = true;
+  if (stage.graph && stage.resize()) dirty = true;
   if (explorer?.step(dt) || sky?.step(dt)) dirty = true;
   if (started && p < 0.9 && !CALM.matches) { sway += dt; dirty = true; }      // until the page moves on the box turns a little and its dials run
   if (!dirty) return;
   dirty = false;
   paint();
 }
-/** With reduced motion the picture changes in cuts: each beat shows its settled view. */
-function rest(q: number): number {
-  const b = beats.find((x) => q < x.to) ?? beats[beats.length - 1];
-  const ks = keys.filter((k) => k.p >= b.from && k.p <= b.to);
-  const passed = ks.filter((k) => k.p <= q);
-  return (passed[passed.length - 1] ?? ks[0] ?? { p: q }).p;
-}
-
 /** Beats whose picture runs the full width; in the others a wash of ground colour keeps the machine off the words. */
 const WIDE = new Set(["apart", "explore", "sky"]);
+/** The graphics card has dropped the picture, for now; and the scan of the wreck never came. */
+let dropped = false, lumpLost = false;
 function paint(): void {
-  if (!stage) return;                                                 // without 3D the story is plain text, all of it showing
-  let years = 0;
+  if (!stage || flat) return;
   for (const b of beats) {
     const v = presence(b, p);
     if (now[b.id] === v) continue;
@@ -142,36 +158,34 @@ function paint(): void {
     b.el.classList.toggle("on", v > 0.5);
     b.el.style.visibility = v > 0.01 ? "visible" : "hidden";
   }
-  const n = Math.max(0, beats.findIndex((b) => p < b.to)), here = beats[n];
-  const column = (b: Beat | undefined) => (!b || WIDE.has(b.id) ? 0 : 1);
-  $("#veil").style.opacity = lerp(column(beats[n - 1] ?? here), column(here), ease(clamp((p - here.from) / 0.3))).toFixed(3);
+  const here = spanAt(p), n = SPANS.indexOf(here);
+  const column = (id = here.id) => (WIDE.has(id) ? 0 : 1);
+  $("#veil").style.opacity = lerp(column(beats[n - 1]?.id), column(), ease(clamp((p - here.from) / 0.3))).toFixed(3);
   const inside = clamp((p - here.from) / (here.to - here.from));
-  const waiting = here.id === "wreck" && started && !stage.lump;
-  if (waiting) $("#loading").textContent = "Bringing up the wreck";
-  $("#loading").hidden = !waiting && !!stage.graph;
-  document.body.classList.toggle("timed", n >= beats.findIndex((b) => b.id === "whole"));
-  document.body.classList.toggle("decked", playing || p > 0.3);
+  const wait = dropped ? "The picture stopped. It should come back by itself. If it doesn't, reload the page."
+    : here.id === "wreck" && started && !stage.lump ? (lumpLost ? "The scan of this piece didn't arrive. Reload the page to try again." : "Bringing up the wreck") : "";
+  if (wait) $("#loading").textContent = wait;
+  $("#loading").hidden = !wait && started;
+  document.body.classList.toggle("timed", p >= place("whole", 0));
+  document.body.classList.toggle("decked", playing || wanted() > 0.3);
   rackAt(n);
+  const { look, mix } = lookAt(p);
+  if (p < 1) look.yaw += Math.sin(sway * 0.32) * 9 * (1 - ease(clamp(p / 0.9)));
+  if (p < 1.6) look.years += sway * 0.006 * (1 - ease(clamp(p / 1.6)));          // unwound again by the time the box has cleared
   if (stage.graph) {
-    const { look, mix } = lookAt(p);
-    if (p < 1) look.yaw += Math.sin(sway * 0.32) * 9 * (1 - ease(clamp(p / 0.9)));
-    if (p < 1.6) look.years += sway * 0.006 * (1 - ease(clamp(p / 1.6)));          // unwound again by the time the box has cleared
     stage.mix = mix;
     explorer!.bend(look, now.explore ?? 0);
-    if ((now.explore ?? 0) > 0.5 && explorer!.framed) stage.mix = null;
     sky!.bend(look, now.sky ?? 0);
-    years = look.years;
     stage.apply(look);
     stage.render();
     notes!.draw(here.id, inside, now[here.id] ?? 0);
-    explorer!.after(now.explore ?? 0);
-    if ((now.sky ?? 0) > 0.05) sky!.draw(years);
-    colour(look);
+    if ((now.sky ?? 0) > 0.05) sky!.draw(look.years);
+    if (here.id === "pinslot") swing(look.years);
   }
+  colour(look);
   if (here.id === "moon") steps(inside);
-  if (here.id === "pinslot" && stage.graph) swing(years);
-  if (here.id === "saros") eclipse(years);
-  readout(years);
+  if (here.id === "saros") eclipse(look.years);
+  readout(look.years);
 }
 
 let lastInk = "";
@@ -197,25 +211,28 @@ function readout(years: number): void {
   if ((now.close ?? 0) > 0.1) $("#tally").textContent = `You just moved its sky ${years.toFixed(1)} years, with every wheel in step.`;
 }
 {
-  let from: number | null = null;
+  let from = 0;
   const angle = (e: PointerEvent) => { const r = when.querySelector("svg")!.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY); };
-  when.addEventListener("pointerdown", (e) => { stopAuto(); from = angle(e); when.setPointerCapture(e.pointerId); e.preventDefault(); when.focus({ preventScroll: true }); });
-  when.addEventListener("pointermove", (e) => {
-    if (from === null) return;
-    const a = angle(e);
-    let d = a - from; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
-    from = a;
-    const years = d / (Math.PI * 2);
-    if (sky && (now.sky ?? 0) > 0.6) { sky.nudge(years); return; }
-    // the scroll that moves the date this far, where the story is now; a slow stretch still moves at a hand's pace
-    const slope = (lookYears(p + 0.02) - lookYears(p)) / 0.02;
-    scrollBy({ top: clamp(years / Math.max(slope, 0.03), -0.4, 0.4) * view, behavior: "instant" as ScrollBehavior });
+  /** On the sky chart the ring winds the machine itself; anywhere else the date belongs to the scroll. */
+  const free = () => started && (now.sky ?? 0) > 0.6;
+  drag(when, {
+    start(e) { stopAuto(); from = angle(e); e.preventDefault(); when.focus({ preventScroll: true }); return true; },
+    move(e) {
+      const a = angle(e);
+      let d = a - from; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+      from = a;
+      const years = d / (Math.PI * 2);
+      if (free()) { sky!.nudge(years); return; }
+      // the scroll that moves the date this far, where the story is now; a slow stretch still moves at a hand's pace
+      const slope = (lookYears(p + 0.02) - lookYears(p)) / 0.02;
+      scrollBy({ top: clamp(years / Math.max(slope, 0.03), -0.4, 0.4) * view, behavior: "instant" });
+    },
   });
-  const end = () => { from = null; };
-  when.addEventListener("pointerup", end); when.addEventListener("pointercancel", end);
   when.addEventListener("keydown", (e) => {
     const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
-    if (d) { e.preventDefault(); scrollBy({ top: d * view * 0.12 }); }
+    if (!d) return;
+    e.preventDefault(); stopAuto();
+    if (free()) sky!.nudge(d / 24); else scrollBy({ top: d * view * 0.12 });
   });
 }
 function lookYears(q: number): number {
@@ -260,51 +277,56 @@ function eclipse(years: number): void {
 
 // ---------------------------------------------------------------- play it for me, and the row of keys that goes with it
 const PACES: [number, string][] = [[1, "normal"], [1.5, "one and a half times"], [2, "double"], [0.5, "half"]];
-let playing = false, pace = 0, carry = 0, playedFrom = 0;
+let playing = false, pace = 0, carry = 0;
+/** Where Play last left the page: if it is somewhere else by the next frame, somebody moved it. */
+let ours: number | null = null;
 /** A move under way to a chosen place in the story. */
 let glide: { from: number; to: number; t: number; seconds: number } | null = null;
-const stops = STOPS.map(([id, at]) => { const b = beats.find((x) => x.id === id)!; return b.from + (b.to - b.from) * at; });
-const jump = (q: number) => scrollTo({ top: q * view, behavior: "instant" as ScrollBehavior });
+const jump = (q: number) => scrollTo({ top: q * view, behavior: "instant" });
 function auto(dt: number): void {
+  if (!glide && !(playing && started)) { ours = null; return; }                     // Play pressed early waits for the machine to arrive
+  if (ours !== null && Math.abs(scrollY - ours) > 2) { stopAuto(); return; }
   if (glide) {
     glide.t = Math.min(1, glide.t + dt / glide.seconds);
     jump(lerp(glide.from, glide.to, ease(glide.t)));
-    if (glide.t >= 1) { glide = null; playedFrom = wanted(); }
-    return;
+    if (glide.t >= 1) glide = null;
+  } else {
+    const at = wanted(), b = beats[SPANS.indexOf(spanAt(at))], long = b.to - b.from;
+    if (at > TOTAL - 0.01) { stopAuto(); return; }
+    // brisk: time to take in the picture and the heading. Whoever wants every word can pause it or slow it down
+    const words = (b.el.textContent ?? "").trim().split(/\s+/).length;
+    const seconds = b.id === "top" ? 2.5 : clamp(words / 8 + 1.5, 5, Math.max(9, long * 2.9));
+    carry += (long * view * dt * PACES[pace][0]) / seconds;
+    const whole = Math.floor(carry);
+    carry -= whole;
+    if (whole) scrollBy({ top: whole, behavior: "instant" });
   }
-  if (!playing) return;
-  const at = wanted(), b = beats.find((x) => at < x.to) ?? beats[beats.length - 1], turn = b.from + (b.to - b.from) * 0.3;
-  if ((b.id === "explore" && at > turn && playedFrom < turn) || at > total - 0.01) { stopAuto(); return; }       // the visitor's turn, or the end
-  // brisk: time to take in the picture and the heading. Whoever wants every word can pause it or slow it down
-  const words = (b.el.textContent ?? "").trim().split(/\s+/).length;
-  const seconds = b.id === "top" ? 2.5 : clamp(words / 8 + 1.5, 5, Math.max(9, (b.to - b.from) * 2.9));
-  carry += ((b.to - b.from) * view * dt * PACES[pace][0]) / seconds;
-  const whole = Math.floor(carry);
-  if (whole) { carry -= whole; scrollBy({ top: whole, behavior: "instant" as ScrollBehavior }); }
+  ours = scrollY;
 }
-const deck = $("#deck"), run = $<HTMLButtonElement>("#run"), rack = $("#rack");
+const run = $<HTMLButtonElement>("#run"), rack = $("#rack");
 function setPlaying(on: boolean): void {
   if (playing === on) return;
-  playing = on; carry = 0; playedFrom = wanted();
+  playing = on; carry = 0;
   document.body.classList.toggle("playing", on);
   run.setAttribute("aria-label", on ? "Pause" : "Play");
   touch();
 }
-function stopAuto(): void { glide = null; setPlaying(false); }
+function stopAuto(): void { glide = null; ours = null; setPlaying(false); }
 /** Travel to a place in the story, slowly enough to see what happens on the way. */
 function travel(q: number): void {
   const from = wanted();
+  ours = null;
   if (CALM.matches) { jump(q); return; }
   glide = { from, to: q, t: 0, seconds: clamp(0.7 + Math.abs(q - from) * 0.55, 0.9, 2.6) };
 }
 function hop(way: 1 | -1): void {
   const at = glide?.to ?? wanted();
-  const q = way > 0 ? stops.find((s) => s > at + 0.05) : [...stops].reverse().find((s) => s < at - 0.05);
+  const q = way > 0 ? HALTS.find((s) => s > at + 0.05) : HALTS.filter((s) => s < at - 0.05).at(-1);
   if (q !== undefined) travel(q);
-  else if (way > 0) { stopAuto(); $("#lab").scrollIntoView(); }
+  else if (way > 0) { stopAuto(); $("#papers").scrollIntoView(); }
 }
 $("#play").addEventListener("click", () => setPlaying(true));
-run.addEventListener("click", () => { if (!playing && wanted() > total - 0.05) jump(0); glide = null; setPlaying(!playing); });
+run.addEventListener("click", () => { const on = !playing; stopAuto(); if (on && wanted() > TOTAL - 0.05) { jump(0); p = 0; } setPlaying(on); });
 $("#next").addEventListener("click", () => hop(1));
 $("#back").addEventListener("click", () => hop(-1));
 $("#pace").addEventListener("click", () => {
@@ -312,12 +334,13 @@ $("#pace").addEventListener("click", () => {
   $("#pace-out").textContent = `${PACES[pace][0]}×`;
   $("#pace").setAttribute("aria-label", `Playing speed: ${PACES[pace][1]}. Press to change it.`);
 });
-// a hand on the page takes over; a hand on the keys does not
-for (const e of ["wheel", "touchmove"] as const) addEventListener(e, stopAuto, { passive: true });
-addEventListener("pointerdown", (e) => { const t = e.target as Element; if (!t.closest("#play") && (!deck.contains(t) || t.closest("#when"))) stopAuto(); }, { passive: true });
+// a hand on the page takes over; a hand on the keys does not, unless it drags the page along, which cancels its press
+for (const e of ["wheel", "pointercancel"] as const) addEventListener(e, stopAuto, { passive: true });
+addEventListener("pointerdown", (e) => { if (!(e.target as Element).closest("#play, .keys, .rack")) stopAuto(); }, { passive: true });
+addEventListener("click", (e) => { if ((e.target as Element).closest('a[href^="#"]')) stopAuto(); });
 addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement;
-  if (e.altKey || e.ctrlKey || e.metaKey || t.closest("input, select, textarea, #when, #rack")) return;
+  if (flat || e.altKey || e.ctrlKey || e.metaKey || t.closest("input, select, textarea, dialog, #when, #rack")) return;
   if (document.body.classList.contains("in-story") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); hop(e.key === "ArrowRight" ? 1 : -1); return; }
   if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key) || (e.key === " " && !t.closest("button, a, summary"))) stopAuto();
 });
@@ -333,7 +356,7 @@ function rackAt(n: number): void {
   teeth.forEach((t, i) => { t.className = i < n ? "past" : i === n ? "here" : ""; });
   rack.setAttribute("aria-valuenow", String(n + 1)); rack.setAttribute("aria-valuetext", `${n + 1} of ${beats.length}: ${titles[n]}`);
 }
-const settled = (n: number) => stops[STOPS.findIndex(([id]) => id === beats[n].id)];
+const settled = (n: number) => HALTS[STOPS.findIndex(([id]) => id === beats[n].id)];
 {
   const name = $("#rack-name"), under = (e: PointerEvent) => { const r = teeth[0].getBoundingClientRect(), z = teeth[teeth.length - 1].getBoundingClientRect(); return Math.round(clamp((e.clientX - r.left) / (z.right - r.left) * beats.length - 0.5, 0, beats.length - 1)); };
   const say = (n: number) => { name.textContent = titles[n]; name.style.left = `${((n + 0.5) / beats.length) * 100}%`; };
@@ -343,7 +366,7 @@ const settled = (n: number) => stops[STOPS.findIndex(([id]) => id === beats[n].i
   rack.addEventListener("click", (e) => travel(settled(under(e as PointerEvent))));
   rack.addEventListener("keydown", (e) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-    const n = e.key === "Home" ? 0 : e.key === "End" ? beats.length - 1 : d ? clamp((glide ? beats.findIndex((b) => glide!.to < b.to) : inMesh) + d, 0, beats.length - 1) : -1;
+    const n = e.key === "Home" ? 0 : e.key === "End" ? beats.length - 1 : d ? clamp((glide ? SPANS.indexOf(spanAt(glide.to)) : inMesh) + d, 0, beats.length - 1) : -1;
     if (n < 0) return;
     e.preventDefault(); say(n); travel(settled(n));
   });
@@ -353,60 +376,56 @@ const settled = (n: number) => stops[STOPS.findIndex(([id]) => id === beats[n].i
 const links = [...document.querySelectorAll<HTMLAnchorElement>(".bar nav a")];
 const story1 = new IntersectionObserver((es) => { for (const e of es) document.body.classList.toggle("in-story", e.isIntersecting); }, { rootMargin: "-55% 0px -40% 0px" });
 story1.observe(story);
-const spots = links.map((a) => ({ a, el: document.getElementById(a.dataset.from!)! }));
-addEventListener("scroll", () => {
-  let on: HTMLAnchorElement | null = null;
-  for (const s of spots) if (s.el.getBoundingClientRect().top < view * 0.5) on = s.a;
+/** Marks the link to the part being read. A link that is not showing leads nowhere just now, so it is passed over. */
+function spy(): void {
+  const on = links.filter((a) => a.offsetWidth && document.getElementById(a.dataset.from!)!.getBoundingClientRect().top < innerHeight * 0.5).at(-1);
   if (on?.hasAttribute("aria-current")) return;
   for (const a of links) if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
   const nav = links[0].parentElement!;
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - 20 });
-}, { passive: true });
+}
+addEventListener("scroll", spy, { passive: true });
 
 // ---------------------------------------------------------------- go
-startMend((id) => {
-  const b = beats.find((x) => x.id === "explore")!;
-  if (!stage) { b.el.scrollIntoView(); return; }
-  explorer!.choose(id);
-  scrollTo({ top: (b.from + (b.to - b.from) * 0.5) * view, behavior: CALM.matches ? ("instant" as ScrollBehavior) : "smooth" });
-});
-startProblems(); startSources();
-measureView(); p = wanted();
+startMend((id) => { explorer?.choose(id); scrollTo({ top: place("explore", 0.5) * view, behavior: CALM.matches ? "instant" : "smooth" }); });
+startPapers(); startProblems(); startSources();
+measureView(); shape = `${view} ${innerWidth}`; p = wanted();
 const pause = () => new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: 200 }) : setTimeout(r, 16)));
 async function begin(): Promise<void> {
-  const label = $("#loading");
-  if (!stage) { label.textContent = "This browser can't show the 3D machine. Everything below still works."; paint(); return; }
+  if (!stage) { goFlat("This browser can't show the 3D machine. Everything else on the page still works."); return; }
+  stage.canvas.addEventListener("webglcontextlost", () => { dropped = true; touch(); });
+  stage.canvas.addEventListener("webglcontextrestored", () => { dropped = false; touch(); });
   stage.sets = sets(FOUND);
   stage.resize();
-  try {
-    await stage.load(machineUrl, (f) => { label.textContent = f > 0.02 && f < 1 ? `Fetching sixty-nine gears, ${Math.round(f * 100)}%` : "Fetching sixty-nine gears"; });
-  } catch {
-    label.textContent = "The machine didn't arrive. Check the connection and reload the page.";
-    paint(); return;
-  }
+  await stage.load(machineUrl, (f) => { if (!dropped) $("#loading").textContent = f > 0.02 && f < 1 ? `Fetching sixty-nine gears, ${Math.round(f * 100)}%` : "Fetching sixty-nine gears"; });
   stage.graph.setCalibration(calib.pointers);
   fitDevicePhases(stage.graph, EPOCH.jdn, calib.pointers);
   stage.graph.setYears(0);
   stage.scene.updateMatrixWorld(true);
+  measureKeys(stage);
   notes!.measured();
   explorer!.ready(); sky!.ready();
   stage.warm(FIRST);
   document.body.classList.add("ready");
   started = true; touch();
   // the opening picture is up: now the wreck, and every outline, while it is being read
-  const lump = stage.loadScan(scanUrl, pause).then(() => { stage.warm({ ...FIRST, scan: 1, machine: 0 }); touch(); }, () => undefined);
+  const lump = stage.loadScan(scanUrl, pause).then(() => stage.warm({ ...FIRST, scan: 1, machine: 0 })).catch(() => { lumpLost = true; }).then(touch);
   await stage.drawLines(pause);
-  await lump;
   touch();
+  await lump;
 }
 requestAnimationFrame(frame);
-void begin();
+begin().catch((e) => { console.error(e); if (!started) goFlat("The machine didn't arrive. Check the connection and reload the page. Everything else here still works."); });
+// the browser looked for a link's place before the story had made it
+if (location.hash && (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "navigate") document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+hold(); spy();
+document.fonts?.addEventListener("loadingdone", () => { measureView(); sky?.redraw(); touch(); });       // names are measured in the page's own letters
 
 /** For tests: go to a beat and draw it at once. */
 Object.assign(window, {
   __apart: {
-    stage, beats, get ready() { return started && !!stage?.lump && !!stage.parts.size && [...stage.parts.values()].some((x) => x.lines.length); },
-    go(id: string, at: number) { const b = beats.find((x) => x.id === id)!; const q = b.from + (b.to - b.from) * at; scrollTo({ top: q * view, behavior: "instant" as ScrollBehavior }); p = q; stage?.resize(); paint(); return p; },
+    stage, beats, get ready() { return started && !!stage && (lumpLost || stage.lump) && !!stage.parts.size && [...stage.parts.values()].some((x) => x.lines.length); },
+    go(id: string, at: number) { const q = place(id, at); jump(q); p = q; stage?.resize(); paint(); return p; },
     get p() { return p; }, sky, explorer, civil: (y: number) => { const c = jdToCivil(EPOCH.jdn + y * TROPICAL_YEAR); return `${c.day}/${c.month}/${formatYear(c.year)}`; },
   },
 });

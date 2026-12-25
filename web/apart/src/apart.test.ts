@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { KEYS, LENGTH, FIRST } from "./story";
+// @ts-expect-error the pages have no need of Node's types, only this test reads files
+import { readFileSync } from "node:fs";
+import { KEYS, LENGTH, FIRST, HALTS, SPANS, STOPS, TOTAL, TURN, contrast, presence, rest, sheet, spanAt, spread } from "./story";
 import { PROBLEMS } from "./study";
 import { WHEELS, fits, lined } from "./mend";
 import { GEARS, FOUND, size } from "./data";
@@ -38,7 +40,7 @@ describe("the numbers students are given", () => {
   it("has a size and weight for every wheel, and the totals the page quotes", () => {
     for (const g of GEARS) { const m = size(g.id)!; expect(m, g.id).toBeDefined(); expect(Math.abs(m.across - (g.teeth + 2) * g.module), g.id).toBeLessThan(3); expect(m.grams).toBeGreaterThan(0); }
     expect(GEARS.reduce((n, g) => n + g.teeth, 0)).toBe(3955);
-    expect(GEARS.reduce((n, g) => n + size(g.id)!.grams, 0)).toBeCloseTo(475, -1);
+    expect(GEARS.reduce((n, g) => n + size(g.id)!.grams, 0)).toBeCloseTo(565, -1);                 // the volumes measured in machine.glb say the same
   });
 });
 
@@ -50,4 +52,62 @@ describe("the broken wheels", () => {
   });
   it("line up more teeth as the count gets closer", () => { const w = WHEELS[0]; expect(lined(w, 37)).toBeGreaterThan(lined(w, 34)); });
   it("give the arithmetic the page states", () => { expect(2 * 19).toBe(38); expect(2 * 127).toBe(254); expect(63 % 21).toBe(0); expect(462 % 21).toBe(0); });
+});
+
+const at = (f: string) => new URL(f, import.meta.url), html = readFileSync(at("../index.html"), "utf8");
+
+describe("next and previous", () => {
+  it("every scene on the page has its place in the timeline, in the same order", () => expect([...html.matchAll(/data-beat="(\w+)"/g)].map((m) => m[1])).toEqual(Object.keys(LENGTH)));
+  it("every scene has a stop, and the stops run in order", () => {
+    expect([...new Set(STOPS.map(([id]) => id))]).toEqual(Object.keys(LENGTH));
+    HALTS.forEach((h, i) => { expect(h).toBeGreaterThan(i ? HALTS[i - 1] : -1); expect(spanAt(h).id).toBe(STOPS[i][0]); });
+  });
+  it("no words are up while the ground turns, and the bar can be read all the way through", () => {
+    let turned = 0;
+    for (let p = 0; p < TOTAL; p += 0.005) {
+      const { ground, ink } = sheet(p), next = sheet(Math.min(TOTAL - 0.001, p + 0.005)).ground;
+      expect(contrast(ground, ink), `${p}`).toBeGreaterThanOrEqual(4.5);
+      if (Math.abs(ground[0] - next[0]) < 1e-6) continue;
+      turned += 0.005;
+      for (const s of SPANS) expect(presence(s, p), `${s.id} ${p}`).toBeLessThan(0.02);
+    }
+    expect(turned).toBeGreaterThan(TURN * 3.8);                    // white to blueprint, back, to night, back
+    expect(turned).toBeLessThan(TURN * 4.2);
+  });
+  it("a stop is where its words are fully up", () => HALTS.forEach((h, i) => expect(presence(spanAt(h), h), `${STOPS[i]}`).toBe(1)));
+  it("with motion turned off every scroll position shows a settled scene, the one it is in", () => {
+    for (let p = 0; p <= TOTAL; p += 0.05) { const r = rest(p); expect(HALTS).toContain(r); expect(spanAt(r).id).toBe(spanAt(p).id); }
+    expect(SPANS.at(-1)!.to).toBe(TOTAL);
+  });
+});
+
+describe("pulled apart", () => {
+  it("layers keep their order and stand clear of each other, however close they were", () => {
+    const depths = [-20, -9.4, -8, -7.4, -6, -4.6, 0, 1.4, 2.8, 36.2], out = spread(depths.map((z) => ({ z, rank: 0 }))).map((d, i) => d + depths[i]);
+    for (let i = 1; i < depths.length; i++) expect(out[i] - out[i - 1]).toBeGreaterThan(5.5);
+    expect(out[6]).toBe(0);
+  });
+  it("rings that lie on one level draw out in turn, in front of what they lie on and behind what is over them", () => {
+    const out = spread([{ z: 0, rank: 0 }, { z: 38.9, rank: 0 }, { z: 38.9, rank: 1 }, { z: 38.9, rank: 2 }, { z: 40, rank: 3 }]);
+    for (let i = 2; i < 5; i++) expect(out[i] - out[i - 1]).toBeGreaterThan(5);
+  });
+});
+
+describe("the pictures from the papers", () => {
+  const size = (f: string) => { const b = readFileSync(at(`../public/${f}`)); return b.toString("latin1", 12, 16) === "VP8 " ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; };
+  const cards = [...html.matchAll(/<button class="print-open"[^>]*data-full="\.\/([^"]+)" data-w="(\d+)" data-h="(\d+)"[\s\S]*?<\/figure>/g)];
+  it("are all there, at the size the page says, described and credited", () => {
+    expect(cards).toHaveLength(7);
+    for (const [card, full, w, h] of cards) {
+      expect(size(full), full).toEqual([Number(w), Number(h)]);
+      const img = card.match(/<img[^>]*>/)![0], of = (a: string) => img.match(new RegExp(`${a}="([^"]*)"`))?.[1] ?? "";
+      expect(size(of("src").slice(2)), of("src")).toEqual([Number(of("width")), Number(of("height"))]);
+      expect(of("alt").length, full).toBeGreaterThan(30); expect(of("loading")).toBe("lazy");
+      expect(card, full).toMatch(/Freeth[\s\S]*creativecommons\.org\/licenses\/by\/4\.0\//);
+    }
+  });
+});
+
+it("nothing people read has a long dash in it", () => {
+  for (const f of ["../index.html", ...["study", "explore", "mend", "sky", "notes", "main", "papers"].map((n) => `./${n}.ts`)]) expect(readFileSync(at(f), "utf8"), f).not.toMatch(/[\u2013\u2014]|&[mn]dash;/);
 });

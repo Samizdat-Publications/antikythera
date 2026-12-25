@@ -323,8 +323,32 @@ if BAKE:
                 if abs(data[li].color[0] - m) > 0.25:
                     data[li].color = (m, m, m, 1.0)
                     n += 1
+        if o.get("am_role") in ("dial", "plate"):
+            # A plate runs on under the frame that holds it. The points under there see no light at all, and the faces that cross
+            # the frame's edge would carry that black out into view, like a scorch mark: they take the light at the edge instead.
+            light = {}
+            for at_v, corners in at.items():
+                light[at_v] = sum(data[li].color[0] for li in corners) / len(corners)
+            near = {k: set() for k in at}
+            key = {li: k for k, corners in at.items() for li in corners}
+            for p in me.polygons:
+                ks = [key[li] for li in p.loop_indices if li in key]
+                for k in ks:
+                    near[k].update(q for q in ks if q != k)
+            dark = {k for k, v in light.items() if v < 0.05 and abs(k[5]) > 0.9}
+            for _ in range(40):
+                step = {k: sum(light[q] for q in near[k] if q not in dark) / sum(q not in dark for q in near[k]) for k in dark if any(q not in dark for q in near[k])}
+                if not step:
+                    break
+                light.update(step)
+                dark -= step.keys()
+                for k, v in step.items():
+                    for li in at[k]:
+                        data[li].color = (v, v, v, 1.0)
+                n += len(step)
         return n
     healed = {o.name: k for o in all_meshes if (k := heal(o))}
+    print("HEALED", sum(healed.values()), sorted(healed.items(), key=lambda q: -q[1])[:10])
     log.append(f"corners healed: {sum(healed.values())} in {len(healed)} parts {dict(sorted(healed.items(), key=lambda q: -q[1])[:8])}")
 
     # sanity: mean AO of a few parts
