@@ -24,7 +24,7 @@ export class Notes {
     if (s.graph && alpha > 0.02) {
       if (beat === "front") out = this.dial();
       else if (beat === "apart") out = this.layers(t > 0.3 ? 1 : 0);
-      else if (beat === "power") out = this.teeth(["a1", "b1"]) + this.at("crank_knob", "crank", 0, -16);
+      else if (beat === "power") out = this.teeth(["b1"]);
       else if (beat === "moon") out = this.teeth(this.moonStep(t));
       else if (beat === "pinslot") out = this.pin();
       else if (beat === "saros") out = this.cell();
@@ -55,13 +55,6 @@ export class Notes {
     return `<rect x="${f(left)}" y="${f(y - h / 2)}" width="${f(w)}" height="${f(h)}" rx="3"/><text x="${f(left + w / 2)}" y="${f(y + size * 0.35)}" text-anchor="middle" style="font-size:${size}px;font-weight:${weight}">${esc(s)}</text>`;
   }
 
-  private at(id: string, s: string, dx: number, dy: number): string {
-    const w = this.stage.where(id);
-    if (!w) return "";
-    const [x, y] = this.stage.project(w);
-    return this.tag(x + dx, y + dy, s);
-  }
-
   /** Each wheel's tooth count beside it: drivers on the left, the wheels they drive on the right. */
   private teeth(ids: string[]): string {
     const st = this.stage, size = st.narrow ? 15 : 20;
@@ -69,7 +62,7 @@ export class Notes {
       const g = gear(id), w = st.where(id);
       if (!g || !w) return "";
       const r = (g.module * g.teeth) / 2;
-      if (id === "a1" || id === "b1") { const [x, y] = st.project(V(w.x, w.y + r, w.z)); return this.tag(x, y - size, String(g.teeth), "middle", size, 800); }
+      if (id === "b1") { const [x, y] = st.project(V(w.x, w.y + r, w.z)); return this.tag(x, y - size, String(g.teeth), "middle", size, 800); }
       const [x, y] = st.project(w), side = i % 2 ? 1 : -1, px = r / st.mmPerPx;
       return this.line([x + side * px, y], [x + side * (px + 16), y]) + this.tag(x + side * (px + 16), y, String(g.teeth), side > 0 ? "start" : "end", size, 800);
     }).join("");

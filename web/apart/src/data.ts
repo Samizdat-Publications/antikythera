@@ -13,7 +13,7 @@ export const FOUND = GEARS.filter((g) => g.status === "surviving").map((g) => g.
 export const size = (id: string): { grams: number; across: number; thick: number } | undefined => (kernel as Record<string, { grams: number; across: number; thick: number }>)[id];
 
 const JOB: Record<string, string> = {
-  "Input": "Takes the crank's turn to the main wheel.",
+  "Input": "Takes the turn of the hand to the main wheel, which goes round once a year.",
   "Sidereal Moon": "Carries the Moon round the zodiac 254 times in 19 years.",
   "Lunar anomaly": "Makes the Moon speed up and slow down through the month.",
   "Apsides carrier": "Turns the Moon's fast spot slowly round the zodiac, once in 8.88 years.",
@@ -32,7 +32,7 @@ const JOB: Record<string, string> = {
   "Saturn": "Moves Saturn, loops included.",
 };
 export const TRAIN_NAMES: Record<string, string> = {
-  "Input": "Crank and main wheel", "Sidereal Moon": "The Moon's month", "Lunar anomaly": "The Moon's pin and slot", "Apsides carrier": "Turntable for the pin and slot",
+  "Input": "The year: main wheel", "Sidereal Moon": "The Moon's month", "Lunar anomaly": "The Moon's pin and slot", "Apsides carrier": "Turntable for the pin and slot",
   "Metonic": "19-year calendar", "Games": "Games dial", "Callippic": "76-year dial", "Saros": "Eclipse spiral", "Exeligmos": "Eclipse hour dial", "Phase ball": "Moon phase",
   "Nodes (Dragon hand)": "Eclipse season hand", "Mercury": "Mercury", "Venus": "Venus", "True Sun": "Sun", "Mars": "Mars", "Jupiter": "Jupiter", "Saturn": "Saturn",
 };

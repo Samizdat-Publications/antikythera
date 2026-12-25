@@ -897,3 +897,24 @@ chart, then a workbench, five problems and the sources. It is meant for a colleg
   640, 1024, 820 by 1180, 390, 360 by 640 and 844 by 390.
 * **A frame with no size yet.** Loaded in a hidden frame or pane, the story measured zero, the scroll position became NaN
   and stayed NaN: no heading, "NaN undefined" for a date. The page now waits for a size before it does any arithmetic.
+
+## 2026-12-25: version two of "Antikythera, taken apart" (branch `taken-apart-v2`)
+
+Stewart's notes on version one: Play too slow and a hang going into the bronze, too much about the crank, and a gear bench
+nobody knew how to use. Version one stays on `taken-apart`.
+
+* **Play is about 90 seconds**, down from nearly four minutes. The hang was real: every outline was sent to the graphics card,
+  and measured, on the first frame that showed it (over half a second). `Stage.upload`, `warm` and `compile` now do that while the
+  opening is on screen. Slowest frame from the opening to the front dial: 50 ms.
+* **It opens on the wreck, not the handle.** Lump, shipwreck, X-rays, the 2021 model by Tony Freeth's team, and only then the
+  whole machine. "More complex than anything known for a thousand years" is from the abstract of Freeth et al. 2006; the
+  team's debt to Rehm, Price and Wright is from the 2021 paper. The green of the lump is ours (an X-ray has no color) and the
+  page says so.
+* **The crank is gone from the corner.** A ring that is one year shows the date on the dials and can still be dragged.
+* **The bench became a broken wheel** (`src/mend.ts`): one slider, find the tooth count that lines up with every tooth left.
+  Teeth are counted from the first until one misses; counting every match made a worse guess look better. Counts are the model's
+  (c1 38, d2 127, e3 223, r1 63). The 223 fits five counts on purpose, so the sky has to settle it. Only r1's damage is real:
+  all but three of its teeth survive (Freeth et al. 2021).
+* **CAD copy:** no clashes at 217 positions over the full travel (15 turns). It also showed that in our layout `ve26` cuts
+  0.45 mm into the Dragon Hand's tube, and that `fix51`, `nod49`, `ve2` and `ve3` have nothing drawn to hold them. The exhibit's
+  model has the same faults; not changed.

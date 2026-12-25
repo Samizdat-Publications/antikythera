@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Antikythera, taken apart</title>
-    <meta name="description" content="Scroll to turn the crank of the Antikythera mechanism, take its 69 gears apart, check it against the real sky, and work the math it was built to do." />
+    <meta name="description" content="A corroded lump from a shipwreck turned out to be a 2,000-year-old computer. See how it was rebuilt from its broken pieces, take its 69 gears apart, and check it against the real sky." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Antikythera, taken apart" />
-    <meta property="og:description" content="A 2,000-year-old bronze computer you turn by scrolling. Take its 69 gears apart, check it against the real sky, and work the math." />
+    <meta property="og:description" content="A corroded lump from a shipwreck turned out to be a 2,000-year-old computer. See how it was rebuilt, and take its 69 gears apart." />
     <meta property="og:image" content="./share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#c3d4cb" />
@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <a class="skip" href="#lab">Skip the 3D story and go to the workbench</a>
+    <a class="skip" href="#lab">Skip the 3D story and go to the broken wheel</a>
 
     <header class="bar">
       <a class="name" href="#top">Antikythera, taken apart</a>
@@ -28,7 +28,7 @@
         <a href="#moon" data-from="power">The math</a>
         <a href="#explore" data-from="drawing">Take it apart</a>
         <a href="#sky" data-from="sky">Sky chart</a>
-        <a href="#lab" data-from="lab">Workbench</a>
+        <a href="#lab" data-from="lab">Broken wheel</a>
         <a href="#sources" data-from="sources">Sources</a>
       </nav>
     </header>
@@ -39,30 +39,37 @@
           <canvas id="machine" aria-label="The Antikythera mechanism in 3D. It turns as you scroll."></canvas>
           <div class="veil" id="veil"></div>
           <svg class="notes" id="notes" aria-hidden="true"></svg>
-          <p class="loading" id="loading" role="status">Fetching sixty-nine gears</p>
+          <p class="loading" id="loading" role="status">Bringing up the wreck</p>
 
           <article class="beat" data-beat="top">
-            <h1>This page has&nbsp;a&nbsp;crank.</h1>
-            <p class="lead"><span class="mouse">It's your scroll wheel.</span><span class="thumb">It's your thumb.</span> Scroll, and you turn the Antikythera mechanism, a bronze calculator of the sky made in the Greek world more than two thousand years ago. On the way down we take it apart.</p>
-            <p class="acts"><button class="button" id="play" type="button">Play it for me</button> <a class="quiet" href="#lab">Go straight to the workbench</a></p>
+            <h1>This lump is a&nbsp;computer.</h1>
+            <p class="lead">It's more than 2,000 years old. Inside the crust are bronze gears that worked out where the Sun, the Moon and the planets would be. For at least the next thousand years, nothing we know of is as complex.</p>
+            <p>This page rebuilds it, following the model that Dr. Tony Freeth's team at University College London published in 2021.</p>
+            <p class="acts"><button class="button" id="play" type="button">Play it for me</button> <span class="quiet">or scroll at your own pace</span></p>
           </article>
 
           <article class="beat" data-beat="wreck">
-            <h2>Then the ship went down.</h2>
-            <p>Around 70 to 60 BC a ship sank off the island of Antikythera with the machine on board. In 1901 sponge divers brought up this lump. It sat in a museum in Athens until May 1902, when Spyridon Stais noticed a gearwheel in the crust.</p>
-            <p class="fine">Fragment A, the largest of 82 pieces, from a CT scan of the original by Ashkan Pakzad (CC BY 4.0).</p>
+            <h2>It should have been melted down.</h2>
+            <p>Bronze was worth money, and old bronze went back in the furnace. That is probably why no other machine like this has survived. This one was on a ship that sank off the Greek island of Antikythera around 70 to 60 BC, and the sea kept it.</p>
+            <p>Sponge divers brought it up in 1901. The next year Spyridon Stais noticed a gearwheel in the crust.</p>
+            <p class="fine">Fragment A, the largest of 82 pieces, from a CT scan of the original by Ashkan Pakzad (CC BY 4.0). X-rays have no color, so the color is ours.</p>
           </article>
 
           <article class="beat" data-beat="xray">
             <h2>X-rays found the gears.</h2>
-            <p>In 2005 an eight-ton X-ray machine was shipped to Athens and scanned the fragments slice by slice. Thirty gears came out of the corrosion, most of them in this one lump, along with thousands of letters of Greek.</p>
-            <p>Most tooth counts are estimates. A broken rim gives you some teeth and an angle, and you work out the rest.</p>
+            <p>In 2005 an eight-ton X-ray machine was shipped to Athens and scanned the pieces slice by slice. Thirty gears showed up inside the corrosion, twenty-seven of them in this one lump, along with thousands of tiny Greek letters, many of them unread for 2,000 years.</p>
           </article>
 
           <article class="beat" data-beat="found">
-            <h2>Metal was found. Lines are proposed.</h2>
-            <p>The thirty wheels in bronze survive. The thirty-nine drawn in outline come from a model that Tony Freeth's team at University College London published in 2021. They had to fit the space, the inscriptions and the known cycles of the planets, all from one crank.</p>
-            <p>Keep the two apart when you write about this machine. One is evidence. The other is an argument from evidence.</p>
+            <h2>Two thirds of it is gone.</h2>
+            <p>So how do you rebuild it? Dr. Freeth's team worked from what was left: the thirty wheels in bronze, the space around them, and planet cycles written on the front cover. Their model needs thirty-nine more wheels, drawn here in outline.</p>
+            <p>They built on a century of work by Albert Rehm, Derek Price, Michael Wright and many others. Bronze is evidence. Outline is an argument from evidence.</p>
+          </article>
+
+          <article class="beat" data-beat="whole">
+            <h2>Put together, it looks like&nbsp;this.</h2>
+            <p>A box about the size of a shoebox stood on end. The sky is on the front. A calendar and an eclipse predictor are on the back.</p>
+            <p>The wooden case is a guess. The gearing inside follows the published model wheel for wheel.</p>
           </article>
 
           <article class="beat" data-beat="front">
@@ -73,33 +80,30 @@
 
           <article class="beat" data-beat="open">
             <h2>Take the lid off.</h2>
-            <p>The box is wood, about the size of a shoebox stood on end. Nothing else this intricate survives from the next thousand years.</p>
+            <p>Every hand and ring on that dial is driven from in here.</p>
           </article>
 
           <article class="beat low" data-beat="apart">
-            <h2>Sixty-nine gears, one&nbsp;input.</h2>
-            <p>Every wheel slides out along its own axle, in the order it sits in the box. None of them is decoration. Each one turns because the wheel before it turned, all the way back to a single handle.</p>
+            <h2>Sixty-nine gears.</h2>
+            <p>Every wheel slides out along its own axle, in the order it sits in the box. None of them is decoration. Each one carries the motion of something in the sky, or hands it on to the next.</p>
           </article>
 
           <article class="beat" data-beat="power">
-            <h2>It starts at the handle.</h2>
-            <p>The crank turns a crown wheel with 48 teeth. That turns the main wheel, which has 223. When the main wheel has gone round once, a year has passed.</p>
-            <div class="sum" role="math" aria-label="223 over 48 is about 4.65 turns of the crank to a year">
-              <span class="frac"><b>223</b><b>48</b></span><i>=</i><span>4.65 turns a year</span>
-            </div>
-            <p>So one turn of the crank is 78.6 days.</p>
+            <h2>This wheel is one year.</h2>
+            <p>It's the biggest wheel in the machine, with 223 teeth. Each time it goes round, a year passes on the dials, and everything else takes its speed from it.</p>
+            <p>Someone turned it by hand from the side of the box. The handle itself is lost.</p>
           </article>
 
           <article class="beat" data-beat="moon">
             <h2>Three pairs of gears make a month.</h2>
-            <p>Two meshed wheels multiply by a fraction: teeth on the driver over teeth on the driven. Chain three pairs and the fractions multiply.</p>
+            <p>When a big wheel turns a small one, the small one spins faster. Here 64 teeth push 38. Chain three pairs and the speeds multiply.</p>
             <div class="sum chain" id="chain" role="math" aria-label="64 over 38, times 48 over 24, times 127 over 32, equals 254 over 19">
               <span class="frac" data-step="1"><b>64</b><b>38</b></span><i data-step="2">×</i>
               <span class="frac" data-step="2"><b>48</b><b>24</b></span><i data-step="3">×</i>
               <span class="frac" data-step="3"><b>127</b><b>32</b></span><i data-step="4">=</i>
               <span class="frac total" data-step="4"><b>254</b><b>19</b></span>
             </div>
-            <p data-step="4">The Moon goes round the zodiac 254 times in 19 years. Why a wheel with 127 teeth? Because 254 is 2 × 127, and 127 is prime. No pair of smaller wheels can multiply up to it, so one wheel has to carry all 127.</p>
+            <p data-step="4">The Moon goes round the zodiac 254 times in 19 years. That needs a wheel with 127 teeth, because 254 is 2 × 127, and 127 is prime. No smaller wheels multiply up to it.</p>
           </article>
 
           <article class="beat" data-beat="pinslot">
@@ -113,7 +117,7 @@
 
           <article class="beat" data-beat="saros">
             <h2>The back warns of eclipses.</h2>
-            <p>If there is an eclipse tonight, there is usually another one 223 lunar months from now. So the lower spiral has 223 cells, and marked cells mean trouble. Keep turning. The pointer is coming up on one.</p>
+            <p>If there is an eclipse tonight, there is usually another one 223 lunar months from now. So the lower spiral has 223 cells, and marked cells mean trouble. Watch the pointer: it is coming up on one.</p>
             <dl class="read" id="eclipse">
               <div><dt>Cell</dt><dd id="cell">14 of 223</dd></div>
               <div><dt>The bronze says</dt><dd id="glyph">nothing this month</dd></div>
@@ -147,7 +151,7 @@
                 <button type="button" data-year="0">Day one, 205 BC</button>
                 <button type="button" data-year="1.538">The eclipse</button>
                 <button type="button" data-year="10">Ten years on</button>
-                <button type="button" data-year="today">Wind it to today</button>
+                <button type="button" data-year="today">Today</button>
                 <label>Your birthday <input id="birthday" type="date" min="1600-01-01" max="2100-12-31" /></label>
               </div>
             </div>
@@ -161,34 +165,37 @@
 
           <article class="beat" data-beat="close">
             <h2>And it goes back in the box.</h2>
-            <p id="tally">You turned the crank 12 times and moved the sky two and a half years.</p>
-            <p>Below: a bench where you can cut your own gears, five problems with worked answers, and every source.</p>
+            <p id="tally">You just moved its sky two and a half years.</p>
+            <p>Nobody knows who made it, or how many others there were. Below: a broken wheel to finish yourself, five problems with worked answers, and every source.</p>
           </article>
         </div>
       </div>
 
       <section class="sheet" id="lab" aria-labelledby="lab-h">
         <div class="wrap">
-          <h2 id="lab-h">Cut your own gears</h2>
-          <p class="intro">The people who built this had a period to match and a file. Pick a cycle, choose tooth counts, and see how close you get. The smallest wheel in the machine has 12 teeth and the largest has 223, so those are your limits.</p>
-          <div class="bench">
-            <div class="bench-set">
-              <label>Match <select id="goal"></select></label>
-              <p class="goal-note" id="goal-note"></p>
-              <div id="pairs"></div>
-              <p class="acts"><button type="button" class="button small" id="add-pair">Add a pair</button> <button type="button" class="plain" id="drop-pair">Take one away</button> <button type="button" class="plain" id="reveal">Show the machine's gears</button></p>
+          <div class="mend">
+            <div class="mend-head">
+              <h2 id="lab-h">Finish the broken wheel</h2>
+              <p class="intro">You have a piece of a gear and no idea how many teeth it had. Slide until the drawn wheel lines up with every tooth that's left. A tooth that fits turns to bronze. The number you find always turns out to mean something.</p>
             </div>
-            <div class="bench-run">
-              <canvas id="gears" aria-label="Your gears, turning"></canvas>
-              <dl class="read" id="result"></dl>
+            <canvas id="broken" role="img" aria-label="A corroded piece of a gearwheel with a complete wheel drawn over it"></canvas>
+            <div class="mend-set">
+              <p class="mend-which" id="mend-which"></p>
+              <div class="count">
+                <label for="count">Teeth in the whole wheel</label>
+                <output id="count-out" for="count"></output>
+                <span class="nudge"><button type="button" id="fewer" aria-label="One tooth fewer">&minus;</button><input type="range" id="count" step="1" /><button type="button" id="more" aria-label="One tooth more">+</button></span>
+              </div>
+              <p class="mend-say" id="mend-say" aria-live="polite"></p>
+              <button type="button" class="button" id="mend-ask" hidden>Ask the sky</button>
+              <div class="told" id="told" hidden>
+                <h3 id="told-h"></h3>
+                <p id="told-p"></p>
+                <p class="acts"><button type="button" class="button" id="mend-next">Next wheel</button> <button type="button" class="plain" id="mend-see">See it in the machine</button></p>
+              </div>
             </div>
           </div>
-          <details class="near">
-            <summary>Where do good fractions come from?</summary>
-            <p>From continued fractions. Take the number, write down the whole part, flip what is left, and repeat. Stopping at any step gives the best fraction there is with a denominator that small. For the cycle you picked:</p>
-            <table class="ladder" id="ladder"><thead><tr><th scope="col">Fraction</th><th scope="col">Off after 100 years</th><th scope="col">Largest prime</th></tr></thead><tbody></tbody></table>
-            <p>A close fraction is only useful if you can cut it. The largest prime factor tells you the smallest wheel you can't avoid.</p>
-          </details>
+          <p class="mend-note">The tooth counts are the published ones. The breaks are drawn for practice, but the fourth wheel really was found with all but three of its teeth.</p>
         </div>
       </section>
 
@@ -224,7 +231,7 @@
             <div>
               <h3>Guessed for this copy</h3>
               <ul>
-                <li>The crank. Only the keyway for it survives.</li>
+                <li>The handle that turned it. Only the keyway for it survives.</li>
                 <li>The wooden box, its joints and its depth.</li>
                 <li>Where some of the lost axles stood, and the exact size of the back dials.</li>
               </ul>
@@ -257,9 +264,9 @@
       </section>
     </main>
 
-    <button class="crank" id="crank" type="button" aria-label="The crank. Drag it round, or use the arrow keys, to turn the machine.">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rim" cx="32" cy="32" r="27" /><g id="arm"><path d="M32 32 V11" /><circle class="knob" cx="32" cy="11" r="6.5" /></g><circle class="hub" cx="32" cy="32" r="4.5" /></svg>
-      <span><b id="date">12 May 205 BC</b><small id="turns">0.0 turns of the crank</small></span>
+    <button class="when" id="when" type="button" aria-label="The date on the dials. Drag round the ring, or use the arrow keys, to move time.">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rim" cx="32" cy="32" r="25" /><path class="months" d="" /><g id="arm"><circle class="sun" cx="32" cy="7" r="6" /></g></svg>
+      <span><b id="date">12 May 205 BC</b><small>the date on the dials</small></span>
     </button>
     <noscript><p class="noscript">The machine needs JavaScript to turn. The text, the sources and the citation are all here without it.</p></noscript>
     <script type="module" src="./src/main.ts"></script>

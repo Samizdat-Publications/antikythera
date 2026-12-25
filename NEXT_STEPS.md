@@ -84,10 +84,12 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
 
 `web/apart/` is a standalone scroll-driven page for students: it takes the machine apart, then hands it over. It shares the
 exhibit's gear code and changes nothing in it. It has no address yet; Stewart decides where it goes.
+Two versions: branch `taken-apart` (opens on the crank, has the gear bench) and `taken-apart-v2` (opens on the wreck and
+Freeth's team, has the broken wheel). Stewart means to send version two to Tony Freeth as a short demonstration.
 
 ```
 cd web && npm run apart          # http://localhost:5181 (or the preview "antikythera-apart")
-cd web && npm run apart:test     # 13 tests
+cd web && npm run apart:test     # 17 tests
 cd web && npm run apart:build    # type check, then web/apart/dist, plain files with relative paths: any host, any folder
 cd web && npm run apart:model    # after a new antikythera.glb: remakes assets/machine.glb
 ```

@@ -5,8 +5,9 @@ import gearsUrl from "../../public/data/gears.json?url";
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
 interface Problem { ask: string; unit: string; answer: number; within: number; near?: string; work: string }
 export const PROBLEMS: Problem[] = [
-  { ask: "The crank's wheel has 48 teeth and the main wheel has 223. One turn of the main wheel is a year of 365.25 days. How many days does one turn of the crank cover?", unit: "days", answer: 78.6, within: 0.4,
-    work: "Each crank turn moves 48 teeth past the main wheel, which is 48/223 of a year. 365.25 × 48/223 = 78.6 days, about eleven weeks." },
+  { ask: "In the 2021 model Venus makes 289 cycles, from bright evening star to bright evening star, in 462 years of 365.25 days. How many days is one cycle?", unit: "days", answer: 583.9, within: 0.6,
+    near: "Turn the years into days first, then share them out.",
+    work: "462 × 365.25 = 168,745.5 days, shared among 289 cycles, is 583.9 days, about 19 months. The modern figure is 583.92. The 462 is written on the front cover of the machine." },
   { ask: "The Moon goes round the zodiac 254 times in 19 years. In the same 19 years, how many full moons are there?", unit: "full moons", answer: 235, within: 0,
     near: "A full moon needs the Moon to catch the Sun again, and the Sun has moved.",
     work: "The Moon has to lap the Sun. In 19 years the Moon makes 254 rounds and the Sun makes 19, so it laps the Sun 254 − 19 = 235 times. That is the number of months on the upper back dial." },

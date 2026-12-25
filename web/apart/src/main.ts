@@ -1,4 +1,4 @@
-/** Antikythera, taken apart: the scroll is the crank. */
+/** Antikythera, taken apart: scrolling moves the story and the machine's date together. */
 import { EPOCHS, mechanismState, anomalyCorrection, RATE, PIN_SLOT } from "../../src/mech/mechanism";
 import { calibrate } from "../../src/astro/calibration";
 import { fitDevicePhases } from "../../src/astro/phases";
@@ -13,7 +13,7 @@ import { FOUND } from "./data";
 import { Notes } from "./notes";
 import { Explorer } from "./explore";
 import { SkyChart } from "./sky";
-import { startLab } from "./lab";
+import { startMend } from "./mend";
 import { startProblems, startSources } from "./study";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
@@ -22,7 +22,6 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 const EPOCH = EPOCHS[0];
-const CRANK_PER_YEAR = 223 / 48;
 const calib = calibrate(EPOCH.jdn);
 const GLYPHS = glyphByMonth();
 
@@ -77,7 +76,7 @@ function lookAt(p: number): { look: Look; mix: Stage["mix"] } {
     target: v(A.target, B.target), fit: A.fit.map((q, j) => Math.exp(lerp(Math.log(q), Math.log(B.fit[j]), t))) as [number, number],
     region: v(A.region, B.region), regionNarrow: v(A.regionNarrow, B.regionNarrow), ground: v(A.ground, B.ground), ink: A.ink.map((q, j) => lerp(q, B.ink[j], clamp((t - 0.46) / 0.08))) as Look["ink"], focus: B.focus,
   };
-  if ((A.follow || B.follow) && stage) {
+  if ((A.follow || B.follow) && stage?.graph) {
     stage.graph.setYears(years);
     const spot = (l: Full) => { const w = l.follow ? stage.where(l.follow) : null; return w ? [w.x, w.y, w.z] as Look["target"] : l.target; };
     look.target = v(spot(A), spot(B));
@@ -106,6 +105,7 @@ function presence(b: Beat, at: number): number {
   return ease(Math.min(inn, out));
 }
 const now: Record<string, number> = {};
+let sway = 0;
 function frame(t: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
@@ -116,6 +116,7 @@ function frame(t: number): void {
   if (Math.abs(gap) > 0.0004) { p = CALM.matches ? goal : p + gap * (1 - Math.exp(-dt * 7.5)); dirty = true; } else if (gap) { p = goal; dirty = true; }
   if (stage?.graph && stage.resize()) dirty = true;
   if (explorer?.step(dt) || sky?.step(dt)) dirty = true;
+  if (stage?.lump && p < 0.9 && !CALM.matches) { sway += dt; dirty = true; }      // the lump turns a little on its own until the page moves on
   if (!dirty) return;
   dirty = false;
   paint();
@@ -145,8 +146,11 @@ function paint(): void {
   const column = (b: Beat | undefined) => (!b || WIDE.has(b.id) ? 0 : 1);
   $("#veil").style.opacity = lerp(column(beats[n - 1] ?? here), column(here), ease(clamp((p - here.from) / 0.3))).toFixed(3);
   const inside = clamp((p - here.from) / (here.to - here.from));
-  if (stage.graph) {
+  $("#loading").hidden = !!stage.graph || (stage.lump && n < 2);
+  document.body.classList.toggle("timed", n >= beats.findIndex((b) => b.id === "whole") && !(stage.narrow && here.id === "explore"));
+  if (stage.graph || stage.lump) {
     const { look, mix } = lookAt(p);
+    if (p < 1) look.yaw += Math.sin(sway * 0.32) * 13 * (1 - ease(clamp(p / 0.9)));
     stage.mix = mix;
     explorer!.bend(look, now.explore ?? 0);
     if ((now.explore ?? 0) > 0.5 && explorer!.framed) stage.mix = null;
@@ -154,13 +158,13 @@ function paint(): void {
     years = look.years;
     stage.apply(look);
     stage.render();
-    notes!.draw(here.id, inside, now[here.id] ?? 0);
+    if (stage.graph) notes!.draw(here.id, inside, now[here.id] ?? 0);
     explorer!.after(now.explore ?? 0);
     if ((now.sky ?? 0) > 0.05) sky!.draw(years);
     colour(look);
   }
   if (here.id === "moon") steps(inside);
-  if (here.id === "pinslot") swing(years);
+  if (here.id === "pinslot" && stage.graph) swing(years);
   if (here.id === "saros") eclipse(years);
   readout(years);
 }
@@ -177,34 +181,34 @@ function colour(l: Look): void {
   r.setProperty("--bar-ground", g); r.setProperty("--bar-ink", ink);
 }
 
-// ---------------------------------------------------------------- the crank in the corner
-const crank = $<HTMLButtonElement>("#crank"), arm = $("#arm");
+// ---------------------------------------------------------------- the date in the corner: a ring that is one year
+const when = $<HTMLButtonElement>("#when"), arm = $("#arm");
+$("#when .months").setAttribute("d", Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, q = (r: number) => `${(32 + r * Math.sin(a)).toFixed(1)} ${(32 - r * Math.cos(a)).toFixed(1)}`; return `M${q(17)}L${q(20)}`; }).join(""));
 let shown = "";
 function readout(years: number): void {
-  const turns = years * CRANK_PER_YEAR;
-  arm.setAttribute("transform", `rotate(${((turns * 360) % 360).toFixed(1)} 32 32)`);
+  arm.setAttribute("transform", `rotate(${((years * 360) % 360).toFixed(1)} 32 32)`);
   const text = formatJd(EPOCH.jdn + years * TROPICAL_YEAR);
-  const count = turns < 100 ? turns.toFixed(1) : Math.round(turns).toLocaleString("en-US");
-  if (text + count !== shown) { shown = text + count; $("#date").textContent = text; $("#turns").textContent = `${count} turns of the crank`; }
-  if ((now.close ?? 0) > 0.1) $("#tally").textContent = `You turned the crank ${Math.round(turns)} times and moved the sky ${years.toFixed(1)} years. Two thousand years ago you would have done it by hand.`;
+  if (text !== shown) { shown = text; $("#date").textContent = text; }
+  if ((now.close ?? 0) > 0.1) $("#tally").textContent = `You just moved its sky ${years.toFixed(1)} years, with every wheel in step.`;
 }
 {
   let from: number | null = null;
-  const angle = (e: PointerEvent) => { const r = crank.querySelector("svg")!.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY); };
-  crank.addEventListener("pointerdown", (e) => { stopAuto(); from = angle(e); crank.setPointerCapture(e.pointerId); e.preventDefault(); crank.focus({ preventScroll: true }); });
-  crank.addEventListener("pointermove", (e) => {
+  const angle = (e: PointerEvent) => { const r = when.querySelector("svg")!.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY); };
+  when.addEventListener("pointerdown", (e) => { stopAuto(); from = angle(e); when.setPointerCapture(e.pointerId); e.preventDefault(); when.focus({ preventScroll: true }); });
+  when.addEventListener("pointermove", (e) => {
     if (from === null) return;
     const a = angle(e);
     let d = a - from; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     from = a;
-    if (sky && (now.sky ?? 0) > 0.6) { sky.nudge(d / (Math.PI * 2) / CRANK_PER_YEAR); return; }
-    // the scroll that turns the machine this far, where the story is now; a slow stretch still moves at a hand's pace
+    const years = d / (Math.PI * 2);
+    if (sky && (now.sky ?? 0) > 0.6) { sky.nudge(years); return; }
+    // the scroll that moves the date this far, where the story is now; a slow stretch still moves at a hand's pace
     const slope = (lookYears(p + 0.02) - lookYears(p)) / 0.02;
-    scrollBy({ top: clamp((d / (Math.PI * 2) / CRANK_PER_YEAR) / Math.max(slope, 0.03), -0.4, 0.4) * view, behavior: "instant" as ScrollBehavior });
+    scrollBy({ top: clamp(years / Math.max(slope, 0.03), -0.4, 0.4) * view, behavior: "instant" as ScrollBehavior });
   });
   const end = () => { from = null; };
-  crank.addEventListener("pointerup", end); crank.addEventListener("pointercancel", end);
-  crank.addEventListener("keydown", (e) => {
+  when.addEventListener("pointerup", end); when.addEventListener("pointercancel", end);
+  when.addEventListener("keydown", (e) => {
     const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
     if (d) { e.preventDefault(); scrollBy({ top: d * view * 0.12 }); }
   });
@@ -284,13 +288,22 @@ addEventListener("scroll", () => {
 }, { passive: true });
 
 // ---------------------------------------------------------------- go
-startLab(); startProblems(); startSources();
+startMend((id) => {
+  const b = beats.find((x) => x.id === "explore")!;
+  if (!stage) { b.el.scrollIntoView(); return; }
+  explorer!.choose(id);
+  scrollTo({ top: (b.from + (b.to - b.from) * 0.5) * view, behavior: CALM.matches ? ("instant" as ScrollBehavior) : "smooth" });
+});
+startProblems(); startSources();
 measureView(); p = wanted();
 const pause = () => new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: 200 }) : setTimeout(r, 16)));
 async function begin(): Promise<void> {
   const label = $("#loading");
   if (!stage) { label.textContent = "This browser can't show the 3D machine. Everything below still works."; paint(); return; }
   stage.sets = sets(FOUND);
+  stage.resize();
+  // the lump first: it is the opening picture, and the smaller file
+  const lump = stage.loadScan(scanUrl, pause).then(() => { document.body.classList.add("ready"); touch(); }, () => undefined);
   try {
     await stage.load(machineUrl, (f) => { label.textContent = f > 0.02 && f < 1 ? `Fetching sixty-nine gears, ${Math.round(f * 100)}%` : "Fetching sixty-nine gears"; });
   } catch {
@@ -303,11 +316,11 @@ async function begin(): Promise<void> {
   stage.scene.updateMatrixWorld(true);
   notes!.measured();
   explorer!.ready(); sky!.ready();
-  label.hidden = true;
+  stage.warm({ ...FIRST, scan: 0, machine: 1 });
   document.body.classList.add("ready");
   started = true; touch();
-  void stage.loadScan(scanUrl, pause).then(touch, () => undefined);
   await stage.drawLines(pause);
+  await lump;
   touch();
 }
 requestAnimationFrame(frame);

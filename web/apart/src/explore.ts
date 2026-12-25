@@ -45,6 +45,9 @@ export class Explorer {
     });
     c.addEventListener("pointercancel", () => { this.drag = null; });
   }
+  private wants: string | null = null;
+  /** Pick a wheel from elsewhere on the page: it lights up once the machine is in view. */
+  choose(id: string): void { this.wants = id; this.touch(); }
   private zoom(k: number): void { this.stage.hand.zoom = Math.max(0.7, Math.min(6, this.stage.hand.zoom * k)); this.touch(); }
 
   ready(): void { this.describe(null); }
@@ -97,6 +100,7 @@ export class Explorer {
     this.on = on;
     this.stage.canvas.classList.toggle("live", on > 0.5);
     if (on < 0.5 && this.stage.picked) { this.stage.picked = null; this.describe(null); }
+    if (on > 0.6 && this.wants) { const p = this.stage.parts.get(this.wants); this.wants = null; if (p) this.describe(p); }
     if (on <= 0) return;
     const k = this.pull, mix = (a: number, b: number) => a + (b - a) * on;
     l.apart = mix(l.apart, l.apart * k); l.open = mix(l.open, ease(Math.min(1, k * 1.4)));

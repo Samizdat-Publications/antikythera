@@ -17,29 +17,31 @@ const UP: Region = [0.04, 0.08, 0.96, 0.52];
 const WIDE: Region = [0.03, 0.1, 0.97, 0.7];
 
 export const FIRST: Look = {
-  years: 0, target: [6, -10, 0], yaw: 34, pitch: 13, fit: [270, 372], fov: 24,
+  years: 0, target: [-10, -8, 0], yaw: 2, pitch: 9, fit: [215, 200], fov: 24,
   region: RIGHT, regionNarrow: UP,
-  apart: 0, open: 0, shell: 1, faces: 1, draft: 0, scan: 0, machine: 1,
-  focus: "", fade: 0, trace: 0.5, ...PATINA, light: 1.35,
+  apart: 0, open: 0, shell: 1, faces: 1, draft: 0, scan: 1, machine: 0,
+  focus: "", fade: 0, trace: 0.5, ...SEA, light: 1,
 };
 
 export interface Key extends Partial<Look> { beat: string; at: number; follow?: string }
 
 export const LENGTH: Record<string, number> = {
-  top: 1, wreck: 1.7, xray: 1.6, found: 1.9, front: 2.6, open: 1.1, apart: 2.4, power: 2,
+  top: 1, wreck: 1.8, xray: 1.6, found: 2, whole: 1.4, front: 2.6, open: 1.1, apart: 2.4, power: 2,
   moon: 4, pinslot: 2.8, saros: 2.8, drawing: 2.6, explore: 2.4, sky: 2.8, close: 1.2,
 };
 
 export const KEYS: Key[] = [
   { beat: "top", at: 0 },
-  { beat: "top", at: 0.85, years: 0.05, yaw: 24 },
-  { beat: "wreck", at: 0.3, years: 0.09, ...SEA, machine: 0, scan: 1, light: 0.9, yaw: -14, pitch: 6, fit: [215, 200], target: [-10, -8, 0], regionNarrow: UP },
-  { beat: "wreck", at: 0.95, years: 0.12, yaw: 16 },
+  { beat: "top", at: 0.85, years: 0.05, yaw: 8 },
+  { beat: "wreck", at: 0.3, years: 0.09, yaw: 13, fit: [225, 210] },
+  { beat: "wreck", at: 0.95, years: 0.12, yaw: 28 },
   { beat: "xray", at: 0.35, years: 0.14, ...FILM, scan: 0.2, machine: 1, shell: 0, faces: 0, focus: "found", fade: 1, trace: 0, yaw: 34, pitch: 12, fit: [200, 200], target: [0, -14, 0], light: 1.25 },
   { beat: "xray", at: 0.95, years: 0.17, yaw: 46 },
   { beat: "found", at: 0.3, years: 0.19, ...PATINA, scan: 0, trace: 0.6, light: 1.35, apart: 0.3, yaw: 56, pitch: 14, fit: [262, 216], target: [0, -12, 4] },
   { beat: "found", at: 0.95, years: 0.22, yaw: 42 },
-  { beat: "front", at: 0.22, years: 0.26, fade: 0, shell: 1, faces: 1, apart: 0, yaw: 0, pitch: 0, fit: [206, 206], target: [0, 0, 30] },
+  { beat: "whole", at: 0.36, years: 0.235, fade: 0, shell: 1, faces: 1, apart: 0, yaw: 36, pitch: 13, fit: [270, 372], target: [6, -10, 0] },
+  { beat: "whole", at: 0.95, years: 0.25, yaw: 24 },
+  { beat: "front", at: 0.22, years: 0.26, yaw: 0, pitch: 0, fit: [206, 206], target: [0, 0, 30] },
   { beat: "front", at: 0.97, years: 0.62 },
   { beat: "open", at: 0.25, years: 0.63, focus: "", yaw: -40, pitch: 14, fit: [280, 390], target: [0, -10, 0] },
   { beat: "open", at: 0.95, years: 0.64, open: 0.75, yaw: -48, fit: [380, 500] },
@@ -77,7 +79,7 @@ export function sets(found: string[]): Record<string, Set<string>> {
   const moon = [...train("Sidereal Moon"), ...train("Lunar anomaly")];
   return {
     found: new Set(found),
-    power: new Set(["a1", "b1"]),
+    power: new Set(["b1"]),
     moon1: new Set(["b2", "c1"]),
     moon2: new Set(["b2", "c1", "c2", "d1"]),
     moon3: new Set(["b2", "c1", "c2", "d1", "d2", "e2"]),

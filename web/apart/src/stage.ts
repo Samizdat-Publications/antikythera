@@ -109,6 +109,21 @@ function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material
   return m;
 }
 
+/** An X-ray scan has no colour. This gives it that of bronze after two thousand years in the sea: green, with earth and pale lime. */
+function corrode(g: THREE.BufferGeometry): void {
+  const p = g.attributes.position, n = g.attributes.normal, out = new Float32Array(p.count * 3);
+  g.computeBoundingSphere();
+  const k = 11 / (g.boundingSphere?.radius || 1);
+  const [green, deep, earth, lime] = [0x6f9c88, 0x2f5a50, 0x6b4c33, 0xb7c6ae].map((c) => new THREE.Color(c)), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) * k, y = p.getY(i) * k, z = p.getZ(i) * k, w = Math.sin(x * 0.9 + Math.sin(z * 1.3)) + Math.sin(y * 1.1 + Math.sin(x * 0.7) * 1.4) + Math.sin(z * 0.8 + y * 0.5);
+    const fine = Math.sin(x * 7.1 + y * 3.3) * Math.sin(y * 8.3 - z * 5.7) * Math.sin(z * 6.9 + x * 2.9);
+    c.copy(green).lerp(deep, clamp(0.35 - w * 0.22 + fine * 0.5)).lerp(earth, clamp((w - 0.9) * 0.6 + fine * 0.4) * 0.85).lerp(lime, clamp((fine - 0.25) * 1.6 + (n ? Math.abs(n.getZ(i)) - 0.85 : 0)) * 0.7);
+    out.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(out, 3));
+}
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -294,6 +309,16 @@ export class Stage {
     this.renderer.shadowMap.autoUpdate = auto;
     this.warmScene.clear(); mat.dispose();
   }
+  /** Draw the whole machine once where nobody sees it, so its textures are on the card before the story brings it in. */
+  warm(l: Look): void {
+    const mix = this.mix; this.mix = null;
+    this.apply(l);
+    this.renderer.setRenderTarget(this.warmTarget);
+    this.render();
+    this.renderer.setRenderTarget(null);
+    this.mix = mix;
+  }
+  get lump(): boolean { return !!this.scan; }
   /** Build every shader the story will need, with the shadow and without it, before a scene asks for one. */
   private async compile(): Promise<void> {
     const on = this.key.castShadow, jobs: Promise<unknown>[] = [];
@@ -311,7 +336,8 @@ export class Stage {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       const s = (m.material as THREE.MeshStandardMaterial).clone();
-      s.roughness = 0.9; s.metalness = 0.1; s.envMapIntensity = 0.8;
+      s.roughness = 0.88; s.metalness = 0.12; s.envMapIntensity = 0.75;
+      corrode(m.geometry); s.vertexColors = true; s.color.set(0xffffff); s.map = null;
       for (const t of [s.map, s.normalMap, s.roughnessMap, s.metalnessMap, s.aoMap]) if (t) maps.add(t);
       shapes.push(m.geometry);
       m.material = dress(s, this.scanU, false);
@@ -340,7 +366,7 @@ export class Stage {
   /** Put the picture where the Look says. */
   apply(l: Look): void {
     this.look = l;
-    this.graph.setYears(l.years);
+    this.graph?.setYears(l.years);
     shared.uPaper.value.setRGB(...l.ground); shared.uInk.value.setRGB(...l.ink);       // display values, used after tone mapping
     AO.strength.value = 0.75 * (1 - 0.8 * Math.max(l.apart, l.open));                   // the baked shade is the closed box's: parts out in the open lose it
     this.placeParts(l);
