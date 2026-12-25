@@ -787,9 +787,10 @@ export class Viewer {
   /**
    * Show the given gear ids in bronze and ghost every other gear at 13 % so the train reads
    * in context; an empty list (or the same list again) brings everything back. Isolating
-   * implies looking inside, so the plates lift away.
+   * implies looking inside, so the plates lift away. `foundOnly` ghosts the proposed supports too
+   * (`am_found` 0 in the model): a bar nobody has found can stand on a wheel that was.
    */
-  isolate(ids: string[]): void {
+  isolate(ids: string[], foundOnly = false): void {
     if (!this.root || !this.graph) return;
     for (const [m, mat] of this.ghosted) { m.material = mat; m.castShadow = true; }
     this.ghosted.length = 0;
@@ -814,6 +815,7 @@ export class Viewer {
       for (const c of o.children) ghost(c, rootNode);
     };
     for (const n of this.graph.nodes.values()) if (!keep.has(n.id)) ghost(n.object, n.object);
+    if (foundOnly) this.root.traverse((o) => { if (o.userData.am_found === 0 && (o as THREE.Mesh).material !== this.ghostMat) ghost(o, o); });
   }
   private isolated = false;
   private isolatedIds: string[] = [];

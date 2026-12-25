@@ -16,6 +16,24 @@ import mathutils
 
 TAU = 2 * math.pi
 
+# What there is something left of in the fragments, by the start of its name; every other support is proposed. The sites
+# read it as `am_found` when they show only what survives (2021 SI 5.2 and 5.3 for Fragments A and D).
+FOUND = ("pillar_", "b1_disc", "mean_sun_block", "bracket_foot", "fixed_tube", "main_plate", "d_plate", "arbor_ve3", "disk_venus",
+         "arbor_c", "arbor_d", "arbor_l", "arbor_m", "arbor_n", "arbor_o", "arbor_p", "arbor_f", "arbor_g", "arbor_h", "arbor_i",
+         "arbor_e", "pipe_e", "collar_e", "stud_k", "pipe_b")
+NOT_FOUND = ("arbor_cal", "arbor_me", "arbor_nodes")
+
+
+def found(name):
+    return name.startswith(FOUND) and not name.startswith(NOT_FOUND)
+
+
+def mark(objects):
+    """Say of every support, and of the followers and disks built with the wheels, whether any of it was found."""
+    for ob in objects:
+        if ob.get("am_role") in ("arbor", "frame_b1", "plate_b1", "plate") or ob.name.startswith(("disk_", "arbor_")) or ob.name.endswith(("_ptr_rod", "_ptr_pin")):
+            ob["am_found"] = 1 if found(ob.name) or ob.name in ("front_plate", "back_plate") else 0
+
 
 def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     obj, flat, circle, cyl, box, merge = (H[k] for k in ("obj_from_bmesh", "flat_bm", "circle", "cylinder_bm", "box_bm", "merge"))

@@ -48,19 +48,24 @@ cd web && npx gltf-transform meshopt public/models/antikythera.glb public/models
 Cloudflare caps each static asset at 25 MiB, so the WebP step is not optional.
 Hero renders: `python tools/bl.py blender/hero_render.py 1800` -> docs/renders/*.jpg.
 
-Deploy (exhibit and landing together, Cloudflare Pages project `antikythera`):
-`cd web && npm run build && cd .. && node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`
+Deploy (main page, exhibit and landing together, Cloudflare Pages project `antikythera`; ask Stewart first):
+`cd web && npm run build && npm run apart:build && cd .. && node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`
 Before deploying a changed GLB, put the start of its SHA-1 in the model's address in `web/src/main.ts` and
 `web/public/sw.js` (`tools/build-pages.mjs` refuses to run until both match, and prints the address) and bump `CACHE` in
 `sw.js`. The new address is what gets a returning visitor the new machine on their first visit; the bump clears the old copy.
 URL switches: `?theme=manuscript`, `?view=&years=&epoch=&inside=1&apart=1&sky=1&expose=1&lib=1` (Share writes them),
 `?fps=1`, `?quality=low|medium|high`, `?trails=0`, `?hdri=0`, `?webgl=0` (the no-WebGL still).
-→ https://antikytheraexhibit.com (since 2026-10-30): the exhibit at `/`, the landing page at `/landing`, both from
-the Pages project `antikythera`, assembled into the gitignored `site-dist/` by `tools/build-pages.mjs` (web/dist at the
-root, site/index.html as landing.html). `functions/_middleware.js` forwards www, antikytherexhibit.com and
-antikythera-5fq.pages.dev to the domain and /about, /landing/ and ?landing to /landing; `functions/media` and
-`functions/audio` answer byte ranges (Safari). The old address antikythera.stewartgregerson.workers.dev is a Worker
-(`worker/redirect.js`, `npx wrangler deploy`) that forwards there, path and query kept. Landing clips carry `?v=`;
+→ https://antikytheraexhibit.com, the Pages project `antikythera`, assembled into the gitignored `site-dist/` by
+`tools/build-pages.mjs`: the main page (`web/apart/dist`) at `/`, the exhibit (`web/dist`) at `/exhibit/`, the landing page
+(`site/index.html`) at `/landing`, and `site/root/` for what must stand at the top (robots, sitemap, 404, the `sw.js` that
+retires the old root worker). **Until Stewart approves the release on `taken-apart-v2`, the live domain still has the exhibit
+at `/`.** `functions/_middleware.js` forwards www, antikytherexhibit.com and antikythera-5fq.pages.dev to the domain,
+/about, /landing/ and ?landing to /landing, and `/` with any of the exhibit's own query names (its old shared links) to
+/exhibit/, so the main page must never use one of those names. `functions/media` and `functions/exhibit/audio` answer byte
+ranges (Safari); `functions/exhibit/models` and its re-exports keep the heavy files in the edge cache.
+Check a build: `npx wrangler@4 pages dev site-dist --port 8790` with `node tools/check-pages.mjs` beside it; after a deploy,
+`node tools/check-pages.mjs https://antikytheraexhibit.com`. The old address antikythera.stewartgregerson.workers.dev is a
+Worker (`worker/redirect.js`, `npx wrangler deploy`) that forwards there, path and query kept. Landing clips carry `?v=`;
 bump it when a clip changes (browsers keep /media/ a week). The Samizdat hub links to /landing.
 Source: github.com/Samizdat-Publications/antikythera (public since 2026-09-18).
 The older project page address https://samizdat-publications.github.io/antikythera/ (GitHub Pages, `main` `/docs`)

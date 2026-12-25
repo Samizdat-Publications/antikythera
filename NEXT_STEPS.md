@@ -1,6 +1,6 @@
 # Where things stand, and how to keep it
 
-_Updated 2026-12-21. Version 1.0 is finished, deployed and written up. Read this first in a new
+_Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this first in a new
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
@@ -80,12 +80,18 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
   approved it. Then the looks and the phone layout, then the student extras, then the release checks (Safari,
   iPhone, a school laptop, accessibility).
 
-## The second site, "Antikythera, taken apart" (built 2026-12-25, not deployed)
+## The next release, on branch `taken-apart-v2` (2026-12-25): built, NOT deployed, waiting for Stewart's yes
 
-`web/apart/` is a standalone scroll-driven page for students: it takes the machine apart, then hands it over. It shares the
-exhibit's gear code and changes nothing in it. It has no address yet; Stewart decides where it goes.
-Two versions: branch `taken-apart` (opens on the crank, has the gear bench) and `taken-apart-v2` (opens on the wreck and
-Freeth's team, has the broken wheel). Stewart means to send version two to Tony Freeth as a short demonstration.
+* **`web/apart/`, "Antikythera, taken apart", becomes the main page** at antikytheraexhibit.com. It is a scroll-driven page for
+  students: it takes the machine apart, then hands it over. It shares the exhibit's gear code. An older version is on branch
+  `taken-apart`. Stewart means to send it to Tony Freeth as a short demonstration.
+* **The exhibit moves to `/exhibit/`**, with every old shared link forwarded there. The landing page stays at `/landing`.
+* **The layout in front of b1 is rebuilt from the 2021 supplement** (`docs/ACCURACY-2026-12-25.md`), for both sites at once.
+
+To launch, after his yes: `npm run build` and `npm run apart:build` in `web/`, `node tools/build-pages.mjs`,
+`npx wrangler@4 pages dev site-dist --port 8790` with `node tools/check-pages.mjs` beside it, then the deploy command in
+CLAUDE.md, then `node tools/check-pages.mjs https://antikytheraexhibit.com`. Merge to `main` the same day: the README already
+links to `/exhibit/`.
 
 ```
 cd web && npm run apart          # http://localhost:5181 (or the preview "antikythera-apart")
@@ -117,7 +123,7 @@ says; its clips are filmed with `tools/landing/` (NOTES.md, 2026-10-23). `docs/i
 recipe, with the capture harness, is `docs/plans/2026-09-24-landing.md`; `tools/landing_clips.py`
 turns the captured frames into the WebP clips and posters.
 
-**Deploy.** The exhibit and the landing page go out together to Cloudflare Pages: `cd web && npm run build && cd ..
+**Deploy.** The three sites go out together to Cloudflare Pages: `cd web && npm run build && npm run apart:build && cd ..
 && node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`,
 then push. If the GLB or any texture changed, bump `CACHE` in `web/public/sw.js` first. Do not run
 `wrangler deploy --assets web/dist`, the command this guide used to give: since 2026-10-30 the Worker only forwards

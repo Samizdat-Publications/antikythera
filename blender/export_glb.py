@@ -6,8 +6,10 @@ needs. Run after build_all.py in the same session:
 Writes dist/antikythera.glb (mm, Z-up, custom properties as extras) and dist/gears.json.
 No animation is baked: the web app drives every node from the same numbers.
 """
+import importlib
 import json
 import os
+import sys
 
 import bpy
 
@@ -25,6 +27,12 @@ for img in bpy.data.images:
             reloaded.append(img.name)
         except RuntimeError:
             pass
+
+if REPO + "\\blender" not in sys.path:
+    sys.path.insert(0, REPO + "\\blender")
+import structure  # noqa: E402
+importlib.reload(structure)
+structure.mark(bpy.data.objects)                                    # which supports were found, for "only what survives"
 
 master = bpy.data.objects["MASTER"]
 master["years"] = 0.0

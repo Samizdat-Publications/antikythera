@@ -683,7 +683,8 @@ function showFragment(a: number): void {
 }
 $<HTMLInputElement>("#fragment").addEventListener("input", (e) => showFragment(parseInt((e.target as HTMLInputElement).value, 10) / 100));
 $("#case").addEventListener("change", applyVisibility);
-// only what survives: the thirty gears found in the fragments, the reconstructed thirty-nine as ghosts.
+// only what survives: the thirty gears found in the fragments, the reconstructed thirty-nine as ghosts, and
+// with them the supports nobody has found (the pillars, the Main Plate and some of the arbors were).
 // The same array goes to isolate each time, so onIsolate can tell this set from a train a visitor clicked.
 let surviving: string[] = [];
 function setSurvives(on: boolean): void {
@@ -691,7 +692,7 @@ function setSurvives(on: boolean): void {
   if (!g) return;
   if (!surviving.length) surviving = [...g.nodes.values()].filter((n) => n.status === "surviving").map((n) => n.id);
   const shown = viewer.isolatedTrain === surviving;
-  if (on !== shown) viewer.isolate(on ? surviving : []);
+  if (on !== shown) viewer.isolate(on ? surviving : [], on);
   $<HTMLInputElement>("#survives").checked = on;
   caption();
   writeUrl();
