@@ -1012,3 +1012,32 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **Cloudflare marks the tag of a file it compressed with `W/`**, and `functions/exhibit/models/[[path]].js` compared tags to the letter, so a
   returning browser fetched `gears.json` again every time. It compares them without the mark now. This only shows on the real domain.
 * Cloudflare also adds a bot-check script to every page on the domain. `tools/check-pages.mjs` leaves it out before it compares.
+
+## 2026-12-25, sixth round: the measurements read against the papers a part at a time
+
+* **`review/MEASUREMENTS.md` is written by `review/make_checklist.py`** from the data the model is built from. Change a source note in the
+  script, never in the list. Findings are checked at the figure by hand before anything moves; four of the first twenty-four were wrong.
+* **Five layers between the Strap and the Circular Plate** (21.9, 23.4, 24.9, 26.4 and 27.9 mm), held by a test. The follower of the
+  true Sun stays behind them at 19.85.
+* `structure.cp_arbors` and `structure.mercury_arbors` in `data/gears.json` hold the new arbor sizes. `BORE_R` in `build_all.py` must
+  follow them: a wheel with no entry gets a 0.98 mm bore, which is how the 56 of the true Sun came to have an arbor through its metal.
+* **`check_fit.py` does not compare a wheel with an arbor that is fixed to it**, so a wrong bore passes. Look at the bore by eye, or run the
+  CAD copy, which does compare them.
+* **`check_fit.py` needs the finished machine.** `dials.py` does not save: run it with `--python-expr` and save a copy, then check that.
+* **`ownTurn(n)` in `web/src/mech/gearGraph.ts`** is what a wheel card says about a wheel's turning: a wheel carried by b1 on its own
+  arbor, a wheel of the case against the case. Both sites use it.
+* **Opening the exhibit's box** (`setInside` in `viewer.ts`): only the outer plates, the dials and the boards travel. The inner plates fade
+  where they stand. Sent out with the front plate, the Sub-Plate swept its arms through the rings.
+* **The film for samizdatpublications.com is the closed box coming apart again** (`showcase_story.json`), filmed from the corrected machine
+  with the camera nearer while the wheels are out. Write the shot scripts into `.playwright-mcp/shots/` with the frames split in two
+  (`only`), a last one with `pristine`, and one with `png` for frame 0. Two browsers at once and no more: each takes 2.5 GB.
+* **The CAD copy** is made by `.playwright-mcp/cadgen/gen.py` from the same data and passes the solid check at five positions of the crank:
+  225 parts. Its figures go to `web/apart/assets/cad-parts.json`, its two files to `web/apart/public/`.
+* **The Sky view's true positions ran behind the machine.** `Cosmos.tick` refreshed them every 120 ms to save time it did not need to save
+  (a tenth of a millisecond each). With the crank at a year a second that is up to six weeks: the ring drew a false error, and kept it if the crank stopped
+  in between. It reads the sky at every tick now, with a test (`cosmos.test.ts`). The main page's own sky always did.
+* **Four landing clips had been missed when the scan was turned the right way round:** `fragment` and `xray` still showed Fragment A mirrored,
+  and `sky` and `scrub` were as old. All are filmed again, with `apart`, `crank`, `pinslot` and `cosmos`. Before saying every clip is new, list the
+  files by the date of their last commit.
+* **The two dev servers need a cache each** (`cacheDir` in `web/apart/vite.config.ts`). On one cache the second to start threw out the
+  exhibit's chart library, and its accuracy chart stayed blank. The built site was never affected.

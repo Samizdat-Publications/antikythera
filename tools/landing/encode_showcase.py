@@ -1,7 +1,7 @@
 """Encode the samizdatpublications.com showcase film and poster from captured frames.
 
-    python tools/landing/encode_showcase.py showcase_page    # three scenes from the main page, hard cuts, the one in use
-    python tools/landing/encode_showcase.py                  # the story cut of the exhibit (showcase_story.json)
+    python tools/landing/encode_showcase.py showcase_page    # three scenes from the main page, hard cuts
+    python tools/landing/encode_showcase.py                  # the story cut of the exhibit (showcase_story.json), the one in use
     python tools/landing/encode_showcase.py showcase_shot    # the turntable orbit of the machine taken apart
 
 Story cut (showcase_story_tpl.js): frames 0..N-1 run box, open, apart, turn, home, closed. For the last `fade`
@@ -61,7 +61,7 @@ else:                                                   # orbit
 
 img(f"f_{poster:04d}.png").save(os.path.join(OUT, "poster.png"), optimize=True)
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                       "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+                       "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", str(P.get("crf", 18)), "-pix_fmt", "yuv420p",
                        "-profile:v", "high", "-movflags", "+faststart", "-an", os.path.join(OUT, "film.mp4")],
                       stdin=subprocess.PIPE)
 for im in frames():
