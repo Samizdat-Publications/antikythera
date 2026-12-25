@@ -1,0 +1,172 @@
+/** What is written over the 3D picture: names, tooth counts, dimensions and a scale bar, drawn as SVG each frame. */
+import * as THREE from "three";
+import type { Stage } from "./stage";
+import { gear } from "./data";
+
+type P = [number, number];
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const f = (n: number) => n.toFixed(1);
+
+export class Notes {
+  private box = new THREE.Box3();
+  constructor(private stage: Stage, private svg: SVGSVGElement) {}
+
+  measured(): void {
+    this.box.makeEmpty();
+    for (const p of this.stage.parts.values()) if (p.kind === "case" && p.id !== "case_crank_collar") this.box.expandByObject(p.node);
+  }
+  get size(): THREE.Vector3 { return this.box.getSize(new THREE.Vector3()); }
+
+  draw(beat: string, t: number, alpha: number): void {
+    let out = "";
+    const s = this.stage;
+    if (s.graph && alpha > 0.02) {
+      if (beat === "front") out = this.dial();
+      else if (beat === "apart") out = this.layers(t > 0.3 ? 1 : 0);
+      else if (beat === "power") out = this.teeth(["a1", "b1"]) + this.at("crank_knob", "crank", 0, -16);
+      else if (beat === "moon") out = this.teeth(this.moonStep(t));
+      else if (beat === "pinslot") out = this.pin();
+      else if (beat === "saros") out = this.cell();
+      else if (beat === "drawing") out = t < 0.6 ? this.elevation() + this.scale() : this.layers(t > 0.76 ? 1 : 0) + this.scale();
+    }
+    this.svg.style.opacity = String(alpha);
+    this.svg.innerHTML = out;
+  }
+
+  private moonStep(t: number): string[] {
+    if (t < 0.1) return [];
+    if (t < 0.3) return ["b2", "c1"];
+    if (t < 0.52) return ["b2", "c1", "c2", "d1"];
+    if (t < 0.74) return ["b2", "c1", "c2", "d1", "d2", "e2"];
+    return [];
+  }
+  private text(x: number, y: number, s: string, anchor = "middle", cls = ""): string {
+    return `<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
+  }
+  private line(a: P, b: P, cls = ""): string { return `<path class="${cls}" d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}"/>`; }
+
+  private pen = document.createElement("canvas").getContext("2d")!;
+  /** A name on a plate of the ground colour, so it reads over bronze and paper alike. `anchor` is which edge sits at x. */
+  private tag(x: number, y: number, s: string, anchor: "start" | "middle" | "end" = "middle", size = this.stage.narrow ? 12 : 14, weight = 650): string {
+    this.pen.font = `${weight} ${size}px Commissioner, "Segoe UI", sans-serif`;
+    const w = this.pen.measureText(s).width + size * 0.9, h = size * 1.5;
+    const left = Math.max(4, Math.min(this.stage.canvas.clientWidth - w - 4, anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2));
+    return `<rect x="${f(left)}" y="${f(y - h / 2)}" width="${f(w)}" height="${f(h)}" rx="3"/><text x="${f(left + w / 2)}" y="${f(y + size * 0.35)}" text-anchor="middle" style="font-size:${size}px;font-weight:${weight}">${esc(s)}</text>`;
+  }
+
+  private at(id: string, s: string, dx: number, dy: number): string {
+    const w = this.stage.where(id);
+    if (!w) return "";
+    const [x, y] = this.stage.project(w);
+    return this.tag(x + dx, y + dy, s);
+  }
+
+  /** Each wheel's tooth count beside it: drivers on the left, the wheels they drive on the right. */
+  private teeth(ids: string[]): string {
+    const st = this.stage, size = st.narrow ? 15 : 20;
+    return ids.map((id, i) => {
+      const g = gear(id), w = st.where(id);
+      if (!g || !w) return "";
+      const r = (g.module * g.teeth) / 2;
+      if (id === "a1" || id === "b1") { const [x, y] = st.project(V(w.x, w.y + r, w.z)); return this.tag(x, y - size, String(g.teeth), "middle", size, 800); }
+      const [x, y] = st.project(w), side = i % 2 ? 1 : -1, px = r / st.mmPerPx;
+      return this.line([x + side * px, y], [x + side * (px + 16), y]) + this.tag(x + side * (px + 16), y, String(g.teeth), side > 0 ? "start" : "end", size, 800);
+    }).join("");
+  }
+
+  /** The hands of the front dial, each named beside the rim where it points. */
+  private dial(): string {
+    const st = this.stage, [cx, cy] = st.project(V(0, 0, 40));
+    const px = 1 / st.mmPerPx;
+    const hands: [string, string][] = [["ptr_moon", "Moon"], ["ring_true_sun", "Sun"], ["ring_mercury", "Mercury"], ["ring_venus", "Venus"], ["ring_mars", "Mars"], ["ring_jupiter", "Jupiter"], ["ring_saturn", "Saturn"]];
+    const reach: Record<string, number> = { ptr_moon: 64, ring_true_sun: 64, ring_mercury: 36, ring_venus: 41, ring_mars: 52, ring_jupiter: 57, ring_saturn: 62 };
+    const pts = hands.map(([id, name]) => {
+      const w = st.where(id, [40, 0, 0]);
+      if (!w) return null;
+      const a = Math.atan2(w.y, w.x);
+      return { id, name, a, want: a };
+    }).filter((p) => p !== null).sort((p, q) => p.a - q.a);
+    for (let k = 0; k < 24; k++) for (let i = 0; i < pts.length; i++) {        // push crowded names apart round the rim
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      let gap = q.want - p.want; if (i === pts.length - 1) gap += Math.PI * 2;
+      const need = (this.stage.narrow ? 0.27 : 0.17) - gap;
+      if (need > 0) { p.want -= need / 2; q.want += need / 2; }
+    }
+    const R = 89;
+    return pts.map((p) => {
+      const from: P = [cx + Math.cos(p.a) * (reach[p.id] + 3) * px, cy - Math.sin(p.a) * (reach[p.id] + 3) * px];
+      const mid: P = [cx + Math.cos(p.want) * R * px, cy - Math.sin(p.want) * R * px];
+      const c = Math.cos(p.want), x = cx + c * R * px, y = cy - Math.sin(p.want) * R * px;
+      return this.line(from, mid, "halo") + this.line(from, mid) + this.tag(x, y, p.name, c > 0.35 ? "start" : c < -0.35 ? "end" : "middle");
+    }).join("");
+  }
+
+  /** The layers of the machine pulled apart, named from above and below in turn. */
+  private layers(on: number): string {
+    if (!on || this.stage.canvas.clientHeight < 480) return "";
+    const st = this.stage;
+    const names: [string, string, number, 1 | -1][] = [
+      ["front_plate", "front dial", 76, 1], ["ring_jupiter", "planet rings", 57, -1], ["ju64", "planet gears", 34, 1], ["b1", "main wheel, 223", 64, -1],
+      ["d2", "the 127", 31, 1], ["e3", "turntable for pin and slot", 52, -1], ["g1", "eclipse train", 14, 1], ["back_lower_dial", "back dials", 70, -1],
+    ];
+    const rows = { up: [] as number[], down: [] as number[] };
+    const top = st.project(V(0, 122, 0))[1], bottom = st.project(V(0, -152, 0))[1];
+    return names.map(([id, name, r, side]) => {
+      const w = st.where(id);
+      if (!w || (st.narrow && /^(g1|ju64|ring_jupiter|e3)$/.test(id))) return "";
+      const c = id === "front_plate" || id === "back_lower_dial" ? 0 : w.y;
+      const [x, y] = st.project(V(w.x, c + side * r, w.z));
+      const row = side > 0 ? rows.up : rows.down;
+      const crowd = row.filter((q) => Math.abs(q - x) < (st.narrow ? 110 : 150)).length;
+      row.push(x);
+      const ly = side > 0 ? top - crowd * 24 : bottom + 8 + crowd * 24;
+      return this.line([x, y], [x, ly]) + this.tag(x, ly, name);
+    }).join("");
+  }
+
+  private pin(): string {
+    const st = this.stage, a = st.where("k1"), b = st.where("k2"), pin = st.where("slotpin_k1");
+    if (!a || !b || !pin) return "";
+    const pa = st.project(a), pb = st.project(b), pp = st.project(pin);
+    const cross = (p: [number, number, boolean], cls: string) => `<path class="${cls}" d="M${f(p[0] - 9)} ${f(p[1])}h18M${f(p[0])} ${f(p[1] - 9)}v18"/>`;
+    const px = 1 / st.mmPerPx, away = pp[0] >= pa[0] || (!st.narrow && pp[0] - 17 * px < st.canvas.clientWidth * 0.43) ? 1 : -1;
+    return `<circle class="pin" cx="${f(pp[0])}" cy="${f(pp[1])}" r="${f(0.8 * px)}"/>` + cross(pa, "ax1") + cross(pb, "ax2")
+      + this.line([pp[0] + away * px, pp[1] - 0.4 * px], [pp[0] + away * 10 * px, pp[1] - 4 * px], "strong") + this.tag(pp[0] + away * 10 * px, pp[1] - 4 * px, "pin, in its slot", away > 0 ? "start" : "end")
+      + this.line([pa[0], pa[1] + 10], [pa[0], pa[1] + 4.6 * px]) + this.tag(pa[0], pa[1] + 5 * px, "two centers, 1.1 mm apart");
+  }
+
+  /** A ring round the cell the eclipse hand's pin is in. */
+  private cell(): string {
+    const w = this.stage.where("pin_saros001");
+    if (!w) return "";
+    const [x, y] = this.stage.project(w);
+    return `<circle cx="${f(x)}" cy="${f(y)}" r="${this.stage.narrow ? 11 : 17}"/>`;
+  }
+
+  /** A dimension: two extension lines, a measure between them, the figure on it. */
+  private dim(a: THREE.Vector3, b: THREE.Vector3, off: P, label: string): string {
+    const p = this.stage.project(a), q = this.stage.project(b);
+    const p2: P = [p[0] + off[0], p[1] + off[1]], q2: P = [q[0] + off[0], q[1] + off[1]];
+    const ang = Math.atan2(q2[1] - p2[1], q2[0] - p2[0]);
+    const tick = (c: P, dir: number) => { const u = ang + (dir > 0 ? 0 : Math.PI), l = 9; return `<path class="fill" d="M${f(c[0])} ${f(c[1])}L${f(c[0] + l * Math.cos(u + 0.3))} ${f(c[1] + l * Math.sin(u + 0.3))}L${f(c[0] + l * Math.cos(u - 0.3))} ${f(c[1] + l * Math.sin(u - 0.3))}Z"/>`; };
+    const mid: P = [(p2[0] + q2[0]) / 2, (p2[1] + q2[1]) / 2];
+    const vertical = Math.abs(Math.sin(ang)) > 0.7;
+    const t = vertical ? `<g transform="translate(${f(mid[0])} ${f(mid[1])}) rotate(-90)">${this.tag(0, 0, label)}</g>` : this.tag(mid[0], mid[1], label);
+    const k = (v: number) => Math.sign(v) * 6;
+    return this.line([p[0] + k(off[0]), p[1] + k(off[1])], [p2[0] + k(off[0]), p2[1] + k(off[1])], "thin") + this.line([q[0] + k(off[0]), q[1] + k(off[1])], [q2[0] + k(off[0]), q2[1] + k(off[1])], "thin")
+      + this.line(p2, q2) + tick(p2, 1) + tick(q2, -1) + t;
+  }
+  private elevation(): string {
+    const { min, max } = this.box, z = max.z, s = this.size;
+    const k = this.stage.narrow ? 0.55 : 1;
+    return this.dim(V(min.x, min.y, z), V(max.x, min.y, z), [0, 34 * k], `${s.x.toFixed(0)} mm`)
+      + this.dim(V(min.x, min.y, z), V(min.x, max.y, z), [-38 * k, 0], `${s.y.toFixed(0)} mm`)
+      + this.dim(V(-73.5, 73.5, z), V(73.5, 73.5, z), [0, this.stage.narrow ? -10 : -18], "147 mm dial plate");
+  }
+  private scale(): string {
+    const px = 50 / this.stage.mmPerPx, h = this.stage.canvas.clientHeight, w = this.stage.canvas.clientWidth;
+    const y = this.stage.narrow ? h * 0.55 : h - 40, x = this.stage.narrow ? w - px - 24 : w * 0.7 - px / 2;
+    return this.line([x, y], [x + px, y], "strong") + this.line([x, y - 5], [x, y + 5], "strong") + this.line([x + px, y - 5], [x + px, y + 5], "strong") + this.text(x + px / 2, y - 8, "50 mm");
+  }
+}

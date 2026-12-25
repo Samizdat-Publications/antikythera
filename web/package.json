@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "apart": "vite apart",
+    "apart:build": "tsc -p apart && vite build apart",
+    "apart:test": "vitest run --root apart",
+    "apart:model": "node apart/make-model.mjs"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",

@@ -80,6 +80,22 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
   approved it. Then the looks and the phone layout, then the student extras, then the release checks (Safari,
   iPhone, a school laptop, accessibility).
 
+## The second site, "Antikythera, taken apart" (built 2026-12-25, not deployed)
+
+`web/apart/` is a standalone scroll-driven page for students: it takes the machine apart, then hands it over. It shares the
+exhibit's gear code and changes nothing in it. It has no address yet; Stewart decides where it goes.
+
+```
+cd web && npm run apart          # http://localhost:5181 (or the preview "antikythera-apart")
+cd web && npm run apart:test     # 13 tests
+cd web && npm run apart:build    # type check, then web/apart/dist, plain files with relative paths: any host, any folder
+cd web && npm run apart:model    # after a new antikythera.glb: remakes assets/machine.glb
+```
+
+The scenes are the rows of `web/apart/src/story.ts`; the words are in `web/apart/index.html`. `window.__apart.go("apart", 0.6)`
+in the console jumps to a scene. If a gear changes, `assets/cad-parts.json` (diameter, thickness, weight from the CAD copy)
+has to be remade too; `apart.test.ts` checks that it still covers all 69 wheels.
+
 ## Maintenance guide (for sessions at any effort level)
 
 **Change copy or a panel.** Edit `web/index.html` (the page), `web/src/ui/onboarding.ts` (the

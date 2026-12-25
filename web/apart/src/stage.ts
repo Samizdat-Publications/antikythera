@@ -1,0 +1,433 @@
+/**
+ * The stage: one WebGL canvas, one machine, and a `Look` that says everything about the picture. The
+ * story hands it a Look for where the scroll is; nothing here keeps state of its own between Looks, so
+ * jumping to a place and scrolling to it give the same picture.
+ *
+ * Coordinates are the model's: millimetres, +Z out of the front dial, +Y up.
+ */
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GearGraph } from "../../src/mech/gearGraph";
+import { restorePointerPivots } from "../../src/mech/pivots";
+import { dressMaterials } from "../../src/scene/materials";
+import { AO } from "../../src/scene/shaders";
+import { studioEnvironment } from "../../src/scene/room";
+
+export type RGB = [number, number, number];
+/** [x0, y0, x1, y1] as fractions of the stage: the space the machine is fitted into. */
+export type Region = [number, number, number, number];
+
+export interface Look {
+  years: number;
+  /** point looked at, mm */
+  target: [number, number, number];
+  /** degrees: 0 faces the front dial, 180 the back; positive yaw walks round to the machine's right */
+  yaw: number; pitch: number;
+  /** what must fit in the region, mm */
+  fit: [number, number];
+  /** degrees; near 0 the picture is a drawing without perspective */
+  fov: number;
+  region: Region; regionNarrow: Region;
+  /** 0 closed, 1 every wheel slid out along its arbor */
+  apart: number;
+  /** 0 in place, 1 the case and the two faces lifted clear */
+  open: number;
+  /** how solid the case is, and the faces (plates and dials) */
+  shell: number; faces: number;
+  /** 0 bronze, 1 a line drawing on the ground colour */
+  draft: number;
+  /** the CT scan of Fragment A, and the machine itself */
+  scan: number; machine: number;
+  /** named set of parts kept solid, and how far the rest fade to outline (0 not at all) */
+  focus: string; fade: number;
+  /** strength of the faded parts' outlines */
+  trace: number;
+  ground: RGB; ink: RGB;
+  light: number;
+}
+
+export interface Part {
+  id: string;
+  kind: "gear" | "pointer" | "face" | "case" | "other";
+  /** the wheel a pointer is fixed to, else its own id */
+  owner: string;
+  node: THREE.Object3D;
+  meshes: THREE.Mesh[];
+  mats: THREE.Material[];
+  u: { uSolid: { value: number }; uPaint: { value: number } };
+  lines: THREE.LineSegments[];
+  lineMat: THREE.LineBasicMaterial;
+  solid: number; line: number;
+}
+
+interface Mover { node: THREE.Object3D; part: Part; z0: number; world: THREE.Vector3; local: THREE.Vector3; parent: Mover | null; side: -1 | 0 | 1; push: [number, number]; lift: number; lx: number; ly: number }
+
+const DEG = Math.PI / 180;
+const NARROW = matchMedia("(max-width: 1100px) and (max-aspect-ratio: 1/1)");            // the same test as the stylesheet's
+const shared = { uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() } };
+const LINE_ANGLE = 24;
+const FRAME = /^(circular_plate|strap|pillar_)/;
+/** Things fixed to a wheel that are not the wheel: nobody has found them, so they never count as found with it. */
+const EXTRA = /^(earth_dome|moon_ball|phase_axle|crank_|venus_ptr_pin)/;
+const isPointer = (n: string) => /^(ptr_|ring_)/.test(n);
+const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+/** Adds the fade (a fine screen, so nothing needs sorting) and the change from bronze to drawn paper. */
+function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material {
+  const m = src.clone();
+  const before = src.onBeforeCompile, key = src.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    before.call(src, sh, r);
+    Object.assign(sh.uniforms, u, shared);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>
+        uniform float uSolid; uniform float uPaint; uniform vec3 uPaper; uniform vec3 uInk;`)
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+        if ( uSolid < 0.999 ) {
+          float screen = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) );
+          if ( screen >= uSolid ) discard;
+        }`)
+      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+        {
+          vec3 drawn = uPaper;
+          ${dial ? `
+          #ifdef USE_MAP
+            // engraving is darker than the metal round it, whatever shade that metal is
+            vec3 lum = vec3( 0.3, 0.59, 0.11 );
+            float cut = dot( texture2D( map, vMapUv ).rgb, lum ) / max( 0.004, dot( texture2D( map, vMapUv, 5.0 ).rgb, lum ) );
+            drawn = mix( uInk, uPaper, smoothstep( 0.58, 0.9, cut ) );
+          #endif
+` : ""}
+          gl_FragColor.rgb = mix( gl_FragColor.rgb, drawn, uPaint );
+        }`);
+  };
+  m.customProgramCacheKey = () => key + (dial ? "|dial" : "|part");
+  (m as THREE.MeshStandardMaterial).polygonOffset = true;
+  (m as THREE.MeshStandardMaterial).polygonOffsetFactor = 1;
+  (m as THREE.MeshStandardMaterial).polygonOffsetUnits = 1;
+  return m;
+}
+
+export class Stage {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
+  graph!: GearGraph;
+  readonly parts = new Map<string, Part>();
+  /** named sets of parts, filled by the story */
+  sets: Record<string, Set<string>> = {};
+  private movers: Mover[] = [];
+  private zs: number[] = [];
+  private spread: number[] = [];
+  private key = new THREE.DirectionalLight(0xfff0dc, 2.4);
+  private fill = new THREE.DirectionalLight(0xcfe3e6, 0.7);
+  private scan: THREE.Object3D | null = null;
+  private scanU = { uSolid: { value: 0 }, uPaint: { value: 0 } };
+  private axes: { line: THREE.Line; z: [number, number] }[] = [];
+  private axisMat = new THREE.LineDashedMaterial({ color: 0xffffff, transparent: true, opacity: 0, dashSize: 9, gapSize: 3.5 });
+  private raycaster = new THREE.Raycaster();
+  private w = 1; private h = 1;
+  narrow = false;
+  /** mm across one CSS pixel at the target, for the scale bar */
+  mmPerPx = 1;
+  look!: Look;
+  /** extra turn given by a hand on the machine, degrees, and a closer view */
+  hand = { yaw: 0, pitch: 0, zoom: 1 };
+  picked: string | null = null;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
+    pmrem.dispose();
+    const c = this.key.shadow.camera;
+    c.left = c.bottom = -430; c.right = c.top = 430; c.near = 100; c.far = 2600;
+    this.key.castShadow = true;
+    this.key.shadow.bias = -0.0004; this.key.shadow.normalBias = 0.7; this.key.shadow.radius = 3;
+    this.scene.add(this.key, this.key.target, this.fill, this.fill.target);
+    AO.strength.value = 0.75;
+  }
+
+  async load(url: string, progress: (f: number) => void): Promise<void> {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.loadAsync(url, (e) => progress(e.total ? e.loaded / e.total : 0));
+    const root = gltf.scene;
+    restorePointerPivots(root);
+    dressMaterials(root, "manuscript");
+    this.graph = new GearGraph(root);
+    this.scene.add(root);
+    root.updateMatrixWorld(true);
+    this.collect(root);
+    this.layOut();
+  }
+
+  /** Split the tree into parts: every wheel, every pointer or ring, every plate, dial and board. */
+  private collect(root: THREE.Object3D): void {
+    const ids = new Map<THREE.Object3D, string>();
+    for (const n of this.graph.nodes.values()) if (n.teeth || /_ptr$/.test(n.id)) ids.set(n.object, n.id);
+    const make = (o: THREE.Object3D, id: string, kind: Part["kind"], owner: string): Part => {
+      const p: Part = {
+        id, kind, owner, node: o, meshes: [], mats: [], lines: [], solid: 1, line: 0,
+        u: { uSolid: { value: 1 }, uPaint: { value: 0 } },
+        lineMat: new THREE.LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      };
+      this.parts.set(id, p);
+      return p;
+    };
+    const walk = (o: THREE.Object3D, part: Part | null, mover: Mover | null) => {
+      const role = String(o.userData.am_role ?? "");
+      let id = ids.get(o), kind: Part["kind"] = "gear";
+      if (!id && isPointer(o.name) && o.userData.am_pointer) { id = o.name; kind = "pointer"; }
+      else if (!id && (role === "plate" || role === "dial")) { id = o.name; kind = "face"; }
+      else if (!id && role === "case") { id = o.name; kind = "case"; }
+      let here = part, mv = mover;
+      if (id && !this.parts.has(id)) {
+        here = make(o, id, kind, kind === "pointer" ? part?.owner ?? id : id);
+        const world = o.getWorldPosition(new THREE.Vector3());
+        const side = kind === "face" || kind === "pointer" ? (world.z > 0 ? 1 : -1) : 0;
+        const push: [number, number] = [0, 0];
+        if (/^case_(right|crank)/.test(id)) push[0] = 1; else if (/^case_left/.test(id)) push[0] = -1;
+        else if (id === "case_top") push[1] = 1; else if (id === "case_bottom") push[1] = -1;
+        mv = { node: o, part: here, z0: world.z, world, local: o.position.clone(), parent: mover, side: /^case_rail/.test(id) ? -1 : side as -1 | 0 | 1, push, lift: 0, lx: 0, ly: 0 };
+        this.movers.push(mv);
+      }
+      if ((o as THREE.Mesh).isMesh) {                               // the bearing plate on its pillars rides on the main wheel but is a part of its own, and a proposed one
+        const bearing = FRAME.test(o.name) || !here;
+        const extra = here && EXTRA.test(o.name) ? here.owner + "+" : "";
+        (extra ? this.parts.get(extra) ?? make(o, extra, "other", here!.owner) : bearing ? this.parts.get("frame") ?? make(o, "frame", "other", "frame") : here!).meshes.push(o as THREE.Mesh);
+      }
+      for (const c of [...o.children]) walk(c, here, mv);
+    };
+    walk(root, null, null);
+    for (const p of this.parts.values()) {
+      const made = new Map<THREE.Material, THREE.Material>();
+      for (const m of p.meshes) {
+        const swap = (src: THREE.Material) => {
+          let d = made.get(src);
+          if (!d) { d = dress(src, p.u, p.kind === "face" && !/Bronze/.test(src.name)); made.set(src, d); p.mats.push(d); }
+          return d;
+        };
+        m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
+        m.userData.part = p.id;
+      }
+    }
+  }
+
+  /**
+   * How far each layer travels when the machine comes apart. The layers keep their order; every gap
+   * between neighbours is stretched and given a little extra, so wheels a millimetre apart part cleanly.
+   */
+  private layOut(): void {
+    const zs = [...new Set(this.movers.filter((m) => m.part.kind !== "case").map((m) => Math.round(m.z0 * 2) / 2))].sort((a, b) => a - b);
+    const out: number[] = [];
+    zs.forEach((z, i) => out.push(i ? out[i - 1] + (z - zs[i - 1]) * 2 + 6.2 : 0));
+    const zero = zs.reduce((best, z, i) => (Math.abs(z) < Math.abs(zs[best]) ? i : best), 0);
+    const shift = out[zero];
+    this.zs = zs; this.spread = out.map((v) => v - shift);
+    const arbors = new Map<string, [number, number, number, number]>();
+    for (const m of this.movers) {
+      if (m.parent || m.part.kind !== "gear" || m.part.id === "a1") continue;
+      const k = `${m.world.x.toFixed(1)},${m.world.y.toFixed(1)}`;
+      const a = arbors.get(k) ?? [m.world.x, m.world.y, Infinity, -Infinity];
+      a[2] = Math.min(a[2], m.z0); a[3] = Math.max(a[3], m.z0);
+      arbors.set(k, a);
+    }
+    for (const [x, y, z0, z1] of arbors.values()) {
+      const centre = Math.hypot(x, y) < 1;
+      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y, 0), new THREE.Vector3(x, y, 1)]);
+      const line = new THREE.Line(g, this.axisMat);
+      line.visible = false;
+      this.scene.add(line);
+      this.axes.push({ line, z: centre ? [zs[0], zs[zs.length - 1]] : [z0, z1] });
+    }
+  }
+  private spreadAt(z: number): number {
+    const { zs, spread } = this;
+    let i = 0;
+    while (i < zs.length - 1 && zs[i + 1] < z) i++;
+    const j = Math.min(i + 1, zs.length - 1);
+    const t = zs[j] === zs[i] ? 0 : clamp((z - zs[i]) / (zs[j] - zs[i]));
+    return spread[i] + (spread[j] - spread[i]) * t;
+  }
+
+  /** The drawn lines: made a few meshes at a time once the picture is up, since it takes a moment. */
+  async drawLines(step: () => Promise<void>): Promise<void> {
+    let n = 0;
+    for (const p of this.parts.values()) for (const m of p.meshes) {
+      const tris = (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3;
+      const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, LINE_ANGLE), p.lineMat);
+      l.raycast = () => undefined;
+      l.visible = false;
+      m.add(l);
+      p.lines.push(l);
+      if ((n += tris) > 9000) { n = 0; await step(); }
+    }
+  }
+
+  async loadScan(url: string): Promise<void> {
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+    const g = gltf.scene;
+    g.rotation.set(0, Math.PI / 2, -Math.PI / 4);                 // turned by eye so its four spokes lie on the main wheel's cross
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const s = (m.material as THREE.MeshStandardMaterial).clone();
+      s.roughness = 0.9; s.metalness = 0.1; s.envMapIntensity = 0.8;
+      m.material = dress(s, this.scanU, false);
+      m.castShadow = m.receiveShadow = true;
+    });
+    g.visible = false;
+    this.scan = g;
+    this.scene.add(g);
+  }
+
+  resize(): boolean {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const dpr = Math.min(devicePixelRatio || 1, w < 800 ? 2 : 1.75);
+    if (w === this.w && h === this.h && this.renderer.getPixelRatio() === dpr) return false;
+    this.w = w; this.h = h; this.narrow = NARROW.matches;
+    const side = w < 820 ? 1024 : 2048;
+    if (this.key.shadow.mapSize.x !== side) { this.key.shadow.mapSize.set(side, side); this.key.shadow.map?.dispose(); this.key.shadow.map = null; }
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h, false);
+    return true;
+  }
+
+  /** Put the picture where the Look says. */
+  apply(l: Look): void {
+    this.look = l;
+    this.graph.setYears(l.years);
+    shared.uPaper.value.setRGB(...l.ground); shared.uInk.value.setRGB(...l.ink);       // display values, used after tone mapping
+    AO.strength.value = 0.75 * (1 - 0.8 * Math.max(l.apart, l.open));                   // the baked shade is the closed box's: parts out in the open lose it
+    this.placeParts(l);
+    this.placeCamera(l);
+    this.shade(l);
+  }
+
+  private placeParts(l: Look): void {
+    for (const m of this.movers) {
+      const p = m.part;
+      let lift = l.apart * (this.spreadAt(m.z0) - m.z0), x = 0, y = 0;
+      if (p.kind === "case") { x = m.push[0] * l.open * 130; y = m.push[1] * l.open * 90; lift = m.side * l.open * 60 + (m.side ? l.apart * -70 : 0); }
+      else if (m.side) lift += m.side * l.open * 34;
+      if (p.id === "a1") x = l.apart * 118;
+      const up = m.parent;
+      m.lift = lift;
+      m.lx = x; m.ly = y;
+      m.node.position.z = m.local.z + (m.lift - (up?.lift ?? 0)) / this.scaleOf(m.node.parent);
+      if (x || p.kind === "case" || p.id === "a1") { m.node.position.x = m.local.x + x; m.node.position.y = m.local.y + y; }
+    }
+    const o = l.apart * l.machine * (1 - l.fade * 0.8);
+    this.axisMat.opacity = o * 0.7;
+    this.axisMat.color.setRGB(...l.ink, THREE.SRGBColorSpace);
+    for (const a of this.axes) {
+      a.line.visible = o > 0.02;
+      if (!a.line.visible) continue;
+      const pos = a.line.geometry.attributes.position as THREE.BufferAttribute;
+      const at = (z: number, s: number) => z + l.apart * (this.spreadAt(z) - z) + s * 14;
+      pos.setZ(0, at(a.z[0], -1)); pos.setZ(1, at(a.z[1], 1)); pos.needsUpdate = true;
+      a.line.computeLineDistances();
+      a.line.geometry.computeBoundingSphere();
+    }
+  }
+  private scaleOf(o: THREE.Object3D | null): number { return o ? o.scale.z || 1 : 1; }
+
+  private placeCamera(l: Look): void {
+    const r = this.narrow ? l.regionNarrow : l.region;
+    const { w, h } = this;
+    const rw = (r[2] - r[0]) * w, rh = (r[3] - r[1]) * h;
+    const cx = ((r[0] + r[2]) / 2) * w, cy = ((r[1] + r[3]) / 2) * h;
+    this.mmPerPx = Math.max(l.fit[0] / rw, l.fit[1] / rh) / this.hand.zoom;
+    const dist = (this.mmPerPx * h) / 2 / Math.tan((l.fov * DEG) / 2);
+    const yaw = (l.yaw + this.hand.yaw) * DEG, pitch = clamp(l.pitch + this.hand.pitch, -85, 85) * DEG;
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const c = this.camera, t = new THREE.Vector3(...l.target);
+    c.fov = l.fov; c.aspect = w / h;
+    c.near = Math.max(1, dist - 900); c.far = dist + 900;
+    c.position.copy(t).addScaledVector(dir, dist);
+    c.up.set(0, 1, 0);
+    c.lookAt(t);
+    c.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h);
+    c.updateMatrixWorld();
+    // the light goes round with the viewer, high on the left, so both faces are lit alike
+    const ly = yaw - 0.72, lp = 0.78;
+    this.key.position.set(Math.sin(ly) * Math.cos(lp), Math.sin(lp), Math.cos(ly) * Math.cos(lp)).multiplyScalar(1300).add(t);
+    this.key.target.position.copy(t);
+    this.fill.position.set(Math.sin(yaw + 1.1), 0.1, Math.cos(yaw + 1.1)).multiplyScalar(900).add(t);
+    this.fill.target.position.copy(t);
+    this.key.intensity = 2.5 * l.light; this.fill.intensity = 0.75 * l.light;
+    this.scene.environmentIntensity = 0.62 * l.light;
+    this.scene.environmentRotation.set(0, yaw, 0);
+  }
+
+  /** How solid and how outlined each part is, for a Look; also used to blend two Looks with different focus. */
+  weights(l: Look, out: Map<string, [number, number]>): void {
+    const set = this.sets[l.focus];
+    const kept = (p: Part) => set.has(p.id) || (p.id.endsWith("+") && l.focus !== "found" && set.has(p.owner));
+    for (const p of this.parts.values()) {
+      let solid = 1, line = 0;
+      if (p.kind === "case") solid = l.shell; else if (p.kind === "face") solid = l.faces * (/^(parapegma|sub_plate|back_|thumb)/.test(p.id) ? Math.max(l.shell, clamp((l.apart + l.open) * 6)) : 1);
+      else if (p.kind === "pointer") solid = Math.max(l.faces, set && kept(p) ? 1 : 0);
+      if (set && !kept(p) && p.kind !== "case" && p.kind !== "face") {
+        const s = p.kind === "gear" || p.kind === "other" ? 1 : l.faces;
+        solid = s * (1 - l.fade);
+        line = s * l.fade * l.trace;
+      }
+      if (l.focus === "pin" && set?.has(p.id)) line = l.fade * 0.85;      // bronze on bronze: the slot only shows with its edges drawn
+      out.set(p.id, [solid * l.machine, line * l.machine]);
+    }
+  }
+
+  private blendA = new Map<string, [number, number]>();
+  private blendB = new Map<string, [number, number]>();
+  /** Set by the story when two Looks with different focus are being mixed. */
+  mix: { a: Look; b: Look; t: number } | null = null;
+
+  private shade(l: Look): void {
+    let get: (id: string) => [number, number];
+    if (this.mix) {
+      const { a, b, t } = this.mix;
+      this.weights(a, this.blendA); this.weights(b, this.blendB);
+      get = (id) => { const p = this.blendA.get(id)!, q = this.blendB.get(id)!; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+    } else { this.weights(l, this.blendA); get = (id) => this.blendA.get(id)!; }
+    for (const p of this.parts.values()) {
+      let [solid, line] = get(p.id);
+      line = Math.max(line, solid * l.draft);
+      p.solid = solid; p.line = line;
+      p.u.uSolid.value = solid; p.u.uPaint.value = l.draft;
+      const hot = p.id === this.picked || (this.picked !== null && p.owner === this.picked);
+      p.lineMat.opacity = hot ? 1 : line; p.lineMat.color.setRGB(...l.ink, THREE.SRGBColorSpace);
+      for (const m of p.mats) { m.visible = solid > 0.01; if ("emissive" in m) (m as THREE.MeshStandardMaterial).emissive.setHex(hot && l.draft < 0.5 ? 0x3a2408 : 0); }
+      for (const m of p.meshes) m.castShadow = solid > 0.5 && l.draft < 0.5;
+      for (const s of p.lines) s.visible = line > 0.015 || hot;
+    }
+    this.key.castShadow = l.draft < 0.98 && l.machine + l.scan > 0.2;
+    if (this.scan) { this.scan.visible = l.scan > 0.01; this.scanU.uSolid.value = l.scan; }
+  }
+
+  render(): void { this.renderer.render(this.scene, this.camera); }
+
+  /** Stage pixels of a point in the model. */
+  project(v: THREE.Vector3): [number, number, boolean] {
+    const q = v.clone().project(this.camera);
+    return [((q.x + 1) / 2) * this.w, ((1 - q.y) / 2) * this.h, q.z < 1];
+  }
+  where(id: string, off: [number, number, number] = [0, 0, 0]): THREE.Vector3 | null {
+    const o = this.parts.get(id)?.node ?? this.scene.getObjectByName(id);
+    return o ? o.localToWorld(new THREE.Vector3(...off)) : null;
+  }
+
+  /** The part under a point of the stage: the first one solid or outlined enough to be seen. */
+  pick(x: number, y: number): Part | null {
+    this.raycaster.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.camera);
+    const seen = [...this.parts.values()].filter((p) => p.solid > 0.4).flatMap((p) => p.meshes);
+    const hit = this.raycaster.intersectObjects(seen, false)[0];
+    return hit ? this.parts.get(hit.object.userData.part as string) ?? null : null;
+  }
+}

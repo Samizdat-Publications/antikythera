@@ -37,3 +37,7 @@ shot_*.png
 site-dist/
 # written by tools/build-pages.mjs on every build
 functions/build.json
+
+# the scroll-driven site, built from web/apart
+web/apart/dist/
+web/apart/node_modules/

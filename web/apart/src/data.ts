@@ -1,0 +1,43 @@
+/** The gear table, with what each wheel does in plain words and its size and weight taken off the solid model. */
+import table from "../../public/data/gears.json";
+import kernel from "../assets/cad-parts.json";
+import { TRAINS } from "../../src/ui/inspector";
+
+export interface Gear { id: string; teeth: number; arbor: string; module: number; z: number; thick: number; status: string }
+export const GEARS = table.gears as unknown as Gear[];
+export const MESHES = table.meshes as [string, string][];
+export const gear = (id: string) => GEARS.find((g) => g.id === id);
+export const FOUND = GEARS.filter((g) => g.status === "surviving").map((g) => g.id);
+
+/** Outside diameter and thickness in mm and weight in grams, from the solid (CAD) copy of the machine; bronze taken at 8.8 g/cm3. */
+export const size = (id: string): { grams: number; across: number; thick: number } | undefined => (kernel as Record<string, { grams: number; across: number; thick: number }>)[id];
+
+const JOB: Record<string, string> = {
+  "Input": "Takes the crank's turn to the main wheel.",
+  "Sidereal Moon": "Carries the Moon round the zodiac 254 times in 19 years.",
+  "Lunar anomaly": "Makes the Moon speed up and slow down through the month.",
+  "Apsides carrier": "Turns the Moon's fast spot slowly round the zodiac, once in 8.88 years.",
+  "Metonic": "Drives the 19-year calendar on the upper back dial.",
+  "Games": "Counts the four-year cycle of the games, Olympia among them.",
+  "Callippic": "Counts four 19-year cycles, 76 years.",
+  "Saros": "Drives the 223-month eclipse spiral.",
+  "Exeligmos": "Counts three eclipse cycles, to fix the hour.",
+  "Phase ball": "Turns the little half-black ball that shows the Moon's phase.",
+  "Nodes (Dragon hand)": "Turns the hand that shows where eclipses can happen.",
+  "Mercury": "Moves Mercury, loops included.",
+  "Venus": "Moves Venus, loops included.",
+  "True Sun": "Gives the Sun its slightly uneven year.",
+  "Mars": "Moves Mars, loops included.",
+  "Jupiter": "Moves Jupiter, loops included.",
+  "Saturn": "Moves Saturn, loops included.",
+};
+export const TRAIN_NAMES: Record<string, string> = {
+  "Input": "Crank and main wheel", "Sidereal Moon": "The Moon's month", "Lunar anomaly": "The Moon's pin and slot", "Apsides carrier": "Turntable for the pin and slot",
+  "Metonic": "19-year calendar", "Games": "Games dial", "Callippic": "76-year dial", "Saros": "Eclipse spiral", "Exeligmos": "Eclipse hour dial", "Phase ball": "Moon phase",
+  "Nodes (Dragon hand)": "Eclipse season hand", "Mercury": "Mercury", "Venus": "Venus", "True Sun": "Sun", "Mars": "Mars", "Jupiter": "Jupiter", "Saturn": "Saturn",
+};
+export const job = (train: string): string => JOB[train];
+export const jobs = (id: string): string[] => TRAINS.filter((t) => t.gears.includes(id)).map((t) => JOB[t.name]);
+
+const FOLLOWERS: Record<string, string> = { mercury_ptr: "Mercury's arm", venus_ptr: "Venus's arm", true_sun_ptr: "The Sun's arm" };
+export const partName = (id: string): string => FOLLOWERS[id] ?? id;

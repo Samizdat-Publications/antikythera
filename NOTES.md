@@ -867,3 +867,31 @@ Freeth's second set of corrections, all in; the ledger is `docs/ACCURACY-2026-12
 * `tools/gen_dial_textures.py` draws its six faces two at a time (106 s one after another; six at once ran out of memory).
 * The word "handle" on the landing page became "small crank"; the narration was not re-recorded, since nothing it says is
   wrong for the new parts.
+
+## 2026-12-25: a second site, "Antikythera, taken apart" (`web/apart/`), and a CAD copy
+
+A standalone page beside the exhibit, not a change to it. One long scroll drives the real model: the box, the wreck, the
+X-ray, what was found, the front, the exploded view, five trains of gears, a blueprint, a part you handle yourself, the sky
+chart, then a workbench, five problems and the sources. It is meant for a college reader with ten minutes.
+
+* **Same machine, same code.** It imports `GearGraph`, the calendar, the sky and the case physics from `web/src`; nothing
+  about the mechanism is written twice. The model is a slimmer copy of the exhibit's GLB (`npm run apart:model`, 4.6 MB):
+  smaller textures, same nodes and extras. The GLB of the exhibit is untouched.
+* **Scroll is the clock.** `story.ts` holds one row per scene (camera, how far apart, how much shell, light, ground color) and
+  `main.ts` interpolates between rows; the crank turns with the scroll, so the date on the page is the date in the gears.
+  Play is a button that scrolls for you at a reading pace. Nothing loops by itself. Reduced motion cuts between scenes.
+* **Every wheel leaves along its own axle**, in the order it sits in the box. Dashed lines keep the axles visible.
+* **Found and proposed are drawn differently**: bronze for the thirty wheels in the fragments, lines for the thirty-nine that
+  are argued for. The crank, the Earth dome and the Moon ball are lines too, since none of them was found.
+* **Mars is worse here than in the exhibit's caption.** The exhibit quotes a worst of 21 degrees, over a cycle and a half on
+  either side of the start. Over fifteen years from day one it reaches 54. The page says which stretch it means.
+* **The eclipse table** is one twenty-year slice of NASA's canon (46 lunar, 46 solar rows). The whole canon is 4 MB and the
+  readout said "no eclipse" while it was still loading.
+* **Sizes and weights come from solids.** The machine was built again as a CAD model (3D Builds): 181 bodies, 69 toothed
+  wheels, 3,955 teeth. Bronze is taken at 8.8 g/cm3; the wheels come to 475 g and the whole machine to 3.4 kg. The CAD
+  diameters agree with the web model's meshes to 0.07 mm and the thicknesses to 0.01 mm, all 69 of them. No clashes at 20
+  crank positions; positions in between are not proven. `assets/cad-parts.json` is what the page reads.
+* a1 and q1 are 1.5 and 1.0 mm thick in `gears.json` but 2.54 and 1.9 mm as built, because crown teeth stand up from the disc.
+* **Layout has two forms, not three**: the machine beside the words, or above them when the window is taller than wide (up to
+  1100 px). The style sheet and `stage.ts` use the same media query, so they cannot disagree. Checked at 1920, 1440, 1280 by
+  640, 1024, 820 by 1180, 390, 360 by 640 and 844 by 390.
