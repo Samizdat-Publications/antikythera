@@ -1,0 +1,11 @@
+# The headers for the whole domain. tools/build-pages.mjs adds the landing page's media rules after
+# these and writes the result to the top of site-dist/, the only place Cloudflare Pages reads it.
+# nosniff and the referrer policy are not listed: Pages puts both on every file it serves.
+#
+# Vite names every bundle after a hash of its contents, so a bundle never changes under its name
+# and a browser may keep it a year without asking. Everything else keeps Cloudflare's default
+# (revalidate each time against the ETag), and the service worker's shelf does the rest.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/exhibit/assets/*
+  Cache-Control: public, max-age=31536000, immutable

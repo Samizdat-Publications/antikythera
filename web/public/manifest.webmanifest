@@ -2,6 +2,7 @@
   "name": "Antikythera Cosmos",
   "short_name": "Antikythera",
   "description": "A working 3D reconstruction of the Antikythera mechanism: all 69 gears of the 2021 Freeth model, driven date by date and checked against the real sky.",
+  "id": "/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /exhibit/
+Allow: /landing
 
 Sitemap: https://antikytheraexhibit.com/sitemap.xml

@@ -5,13 +5,14 @@
 **The oldest geared computer in the world, rebuilt from its tooth counts and turned by one crank in
 your browser.**
 
-[**Open the exhibit**](https://antikytheraexhibit.com) ·
+[**Antikythera, taken apart**](https://antikytheraexhibit.com) ·
+[**Open the exhibit**](https://antikytheraexhibit.com/exhibit/) ·
 [Landing page](https://antikytheraexhibit.com/landing) ·
 [How it is built](#how-it-is-built) ·
 [How the numbers are checked](#how-the-numbers-are-checked)
 
 <p align="center">
-  <a href="https://antikytheraexhibit.com/?inside=1">
+  <a href="https://antikytheraexhibit.com/exhibit/?inside=1">
     <img src="docs/media/hero.gif" width="640" alt="The reconstruction with its case and plates lifted away, every gear turning through one year of the crank" />
   </a>
 </p>
@@ -55,9 +56,9 @@ running page; each opens the exhibit in that view.
 
 | | |
 |---|---|
-| [![The front dial](docs/landing/clips/view-front.webp)](https://antikytheraexhibit.com/?view=front) **The front dial.** The zodiac, the Egyptian calendar (365 days, as the 2021 model has it), and the 2021 model's cosmos: rings for the planets, the true Sun and the date, with their index letters, under the Moon pointer and the Dragon Hand. | [![The back dials](docs/landing/clips/view-back.webp)](https://antikytheraexhibit.com/?view=back) **The back dials.** The Metonic and Saros spirals, cut as slots for the pointers' pins to ride in, with the games, Callippic and Exeligmos dials. |
-| [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/?apart=1) **Taken apart.** Every wheel slides out along its arbor and keeps turning, so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
-| [![The sky it tracks](docs/landing/clips/view-sky.webp)](https://antikytheraexhibit.com/?sky=1) **The sky it tracks.** The machine's cosmos drawn from its own gears; bronze is what the machine shows, verdigris the real sky. | [![The manuscript](docs/landing/clips/view-manuscript.webp)](https://antikytheraexhibit.com/?theme=manuscript&view=front) **The manuscript.** The same exhibit as a scholar's copy of Ptolemy: parchment, iron-gall ink, red ochre, gold leaf for the Sun. |
+| [![The front dial](docs/landing/clips/view-front.webp)](https://antikytheraexhibit.com/exhibit/?view=front) **The front dial.** The zodiac, the Egyptian calendar (365 days, as the 2021 model has it), and the 2021 model's cosmos: rings for the planets, the true Sun and the date, with their index letters, under the Moon pointer and the Dragon Hand. | [![The back dials](docs/landing/clips/view-back.webp)](https://antikytheraexhibit.com/exhibit/?view=back) **The back dials.** The Metonic and Saros spirals, cut as slots for the pointers' pins to ride in, with the games, Callippic and Exeligmos dials. |
+| [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/exhibit/?apart=1) **Taken apart.** Every wheel slides out along its arbor and keeps turning, so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/exhibit/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
+| [![The sky it tracks](docs/landing/clips/view-sky.webp)](https://antikytheraexhibit.com/exhibit/?sky=1) **The sky it tracks.** The machine's cosmos drawn from its own gears; bronze is what the machine shows, verdigris the real sky. | [![The manuscript](docs/landing/clips/view-manuscript.webp)](https://antikytheraexhibit.com/exhibit/?theme=manuscript&view=front) **The manuscript.** The same exhibit as a scholar's copy of Ptolemy: parchment, iron-gall ink, red ochre, gold leaf for the Sun. |
 
 ## What a visitor can do
 
@@ -109,6 +110,7 @@ blender/dials.py         plates, dials, pointers, rings, tubes, case, crank
 blender/surface.py       UVs, textured bronze, baked ambient occlusion
 blender/export_glb.py    static GLB with the driver rules as node extras
 web/                     Vite + TypeScript + three.js exhibit
+web/apart/               the main page of the site: the machine taken apart as you scroll
 site/                    the landing page: a museum exhibit in five rooms (Cloudflare Pages)
 docs/                    the older project page, renders, screenshots, clips, plans and research digests
 ```
@@ -124,10 +126,11 @@ Time is Julian Day throughout, on the proleptic Julian calendar for BC dates and
 
 ## Running
 
-The exhibit alone needs nothing but Node:
+The exhibit and the main page need nothing but Node:
 
 ```
-cd web && npm install && npm run dev        # http://localhost:5177
+cd web && npm install && npm run dev        # the exhibit, http://localhost:5177
+cd web && npm run apart                     # the main page
 ```
 
 The machine rebuilds headless with Blender 5.1 closed, in two invocations:
@@ -145,9 +148,13 @@ cd web && npx gltf-transform meshopt public/models/antikythera.glb public/models
 Hero renders (Cycles): `blender -b build/antikythera.blend --python blender/hero_render.py` writes
 `docs/renders/*.jpg`; then `python tools/gen_icons.py` refreshes the share image.
 
-Deploy: the exhibit and the landing page go out together to the Cloudflare Pages project `antikythera`
-(https://antikytheraexhibit.com, the exhibit at `/`, the landing page from `site/` at `/landing`):
-`cd web && npm run build && cd .. && node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`.
+Deploy: the main page, the exhibit and the landing page go out together to the Cloudflare Pages project
+`antikythera` (https://antikytheraexhibit.com, the main page from `web/apart/` at `/`, the exhibit at `/exhibit/`,
+the landing page from `site/` at `/landing`):
+`cd web && npm run build && npm run apart:build && cd .. && node tools/build-pages.mjs && npx wrangler@4 pages deploy site-dist --project-name antikythera --branch main`.
+To check the build first, run `npx wrangler@4 pages dev site-dist --port 8790` and, beside it, `node tools/check-pages.mjs`;
+the same check takes the live address: `node tools/check-pages.mjs https://antikytheraexhibit.com`.
+Addresses from when the exhibit stood at `/` still work: its files and its shared views redirect to `/exhibit/`.
 If the GLB or a texture changed, bump `CACHE` in `web/public/sw.js` first so the service worker lets the new copy
 through; if a landing clip changed, bump the `?v=` on its address in `site/index.html`. The first address,
 antikythera.stewartgregerson.workers.dev, is now a Worker (`worker/redirect.js`) that forwards to the domain.

@@ -1,4 +1,4 @@
-// Keeps the exhibit's heavy files in Cloudflare's edge cache.
+// Keeps the heavy files, the exhibit's and the main page's, in Cloudflare's edge cache.
 //
 // Cloudflare caches by file extension, and .glb, .json and .hdr are not on its list, so the model,
 // the eclipse canons and the skies came from the Pages asset store on every request. Read cold, after
@@ -9,15 +9,24 @@
 // The cache key carries the build id (functions/build.json, written by tools/build-pages.mjs on every
 // build), so a new deployment never gets the old model; the visitor's own copy is still revalidated
 // against its ETag as before, and the service worker's shelf works as it did. Routed here for
-// /models/*, /hdri/* and /data/* (see _routes.json); the other two folders re-export this.
+// /exhibit/models/*, /exhibit/hdri/* and /exhibit/data/* (see _routes.json); the other two folders
+// re-export this. The same files' old addresses at the root are redirected here by _redirects.
+//
+// ../../assets/ re-exports it too, for the main page's own models, each routed by name. Vite puts a hash
+// in those names, so a browser keeps them a year without asking, as _headers says of all of /assets/.
+//
+// A range is cut by the function that cuts the videos; the asset store by itself ignores one.
 
-import build from '../build.json';
+import build from '../../build.json';
+import { onRequest as ranged } from '../../media/[[path]].js';
 
 const KEEP = 'public, max-age=31536000';
 
-export async function onRequest({ request, next, waitUntil }) {
-  if (request.method !== 'GET' || request.headers.has('Range')) return next();
+export async function onRequest(context) {
+  const { request, next, waitUntil } = context;
+  if (request.method !== 'GET' || request.headers.has('Range')) return ranged(context);
   const url = new URL(request.url);
+  const forBrowser = url.pathname.startsWith('/assets/') ? `${KEEP}, immutable` : 'public, max-age=0, must-revalidate';
   const key = new Request(`${url.origin}${url.pathname}?build=${build.id}`);
   const cache = caches.default;
   let res = await cache.match(key);
@@ -32,10 +41,10 @@ export async function onRequest({ request, next, waitUntil }) {
   }
   const etag = res.headers.get('ETag');
   if (etag && request.headers.get('If-None-Match') === etag) {
-    return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'public, max-age=0, must-revalidate' } });
+    return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': forBrowser } });
   }
   const out = new Response(res.body, res);
-  out.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  out.headers.set('Cache-Control', forBrowser);
   out.headers.set('X-Edge-Cache', hit ? 'hit' : 'miss');
   return out;
 }

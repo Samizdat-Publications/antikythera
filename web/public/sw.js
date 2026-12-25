@@ -6,20 +6,24 @@
 // The shelf is filled on install rather than as the visitor happens to ask for things, so one
 // visit is enough and the exhibit opens with no network afterwards.
 //
-// The worker assumes the site is served from the root of its origin: the `/assets/` test and the
-// shelved prefixes below are absolute paths, and a deployment under a sub-path would miss them.
+// The exhibit is served from /exhibit/ on its domain, and this worker answers for that folder alone:
+// every address below is measured from wherever this file sits, so it would work at any other too. The
+// main page at the root has no worker. The one the exhibit had there, before it moved, is retired by
+// site/root/sw.js, which also goes through what a returning visitor meets, case by case.
 
-const CACHE = "antikythera-v9";
+const BASE = new URL("./", location.href).pathname;
+
+const CACHE = "antikythera-exhibit-v10";
 
 // the heavy parts of the exhibit: the machine, the room it stands in, the sky it is checked against
-const SHELVED = ["/textures/", "/data/", "/icons/", "/still/"];
+const SHELVED = ["textures/", "data/", "icons/", "still/"];
 
 // the two heaviest, which change only with a deployment that bumps CACHE: answered from the shelf
 // and never fetched again behind the visitor, which cost a returning visitor the ten-megabyte
 // model on every visit. The machine's address carries its fingerprint, because the worker that
 // answers the first visit after a deployment is still the previous one, with the previous machine
 // on its shelf: under one unchanging address a returning visitor got the new page and the old model
-const FIXED = ["/models/", "/hdri/"];
+const FIXED = ["models/", "hdri/"];
 
 // everything the exhibit needs to open with nothing to ask: the page, the machine and the fragment,
 // the gear table, the two eclipse canons, the two skies, the Moon, the still shown without WebGL,
@@ -65,9 +69,13 @@ self.addEventListener("install", (event) => {
   })());
 });
 
+// Caches belong to the whole domain, not to this folder, so only the exhibit's own are cleared: its
+// earlier numbers, and the antikythera-v* shelves from when it lived at the root.
+const MINE = /^antikythera-(exhibit-)?v\d+$/;
+
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+    for (const name of await caches.keys()) if (MINE.test(name) && name !== CACHE) await caches.delete(name);
     await self.clients.claim();
   })());
 });
@@ -76,12 +84,13 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || !url.pathname.startsWith(BASE)) return;
+  const path = url.pathname.slice(BASE.length);
   if (req.mode === "navigate") { event.respondWith(pageFirst(event)); return; }
-  if (url.pathname.startsWith("/assets/")) { event.respondWith(cacheFirst(event)); return; }
-  if (FIXED.some((dir) => url.pathname.startsWith(dir))) { event.respondWith(cacheFirst(event)); return; }
-  if (SHELVED.some((dir) => url.pathname.startsWith(dir))) { event.respondWith(shelfFirst(event)); return; }
-  // everything else is left to the browser, /audio/ above all: a media element asks for byte
+  if (path.startsWith("assets/")) { event.respondWith(cacheFirst(event)); return; }
+  if (FIXED.some((dir) => path.startsWith(dir))) { event.respondWith(cacheFirst(event)); return; }
+  if (SHELVED.some((dir) => path.startsWith(dir))) { event.respondWith(shelfFirst(event)); return; }
+  // everything else is left to the browser, audio/ above all: a media element asks for byte
   // ranges, and a whole response handed back to a range request leaves Safari with silence.
 });
 
