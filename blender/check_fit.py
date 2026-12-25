@@ -101,6 +101,39 @@ for y in YEARS:
                 key = " x ".join(sorted((a.name, b.name)))
                 e = found.setdefault(key, {"faces": 0, "at": []})
                 e["faces"] = max(e["faces"], len(hit)); e["at"].append(y)
+# Rings and hands turn past one another at angles that the viewer sets, not this file. So each display part is also taken as the
+# solid it sweeps when it turns right round, and no two of those may meet
+def display(o):
+    while o and "am_pointer" not in o:
+        o = o.parent
+    return o
+
+
+sweep = {}
+for o in parts:
+    d = display(o)
+    ax = d and d.matrix_world.translation
+    if not d or abs(ax.x) > 0.5 or abs(ax.y) > 0.5:
+        continue
+    s = sweep.setdefault((d["am_pointer"], o.name), {})
+    co = [o.matrix_world @ v.co for v in o.data.vertices]
+    for t in (e.vertices for e in o.data.edges):
+        a, b = co[t[0]], co[t[1]]
+        n = max(1, int((a - b).length / 0.2))
+        for i in range(n + 1):
+            p = a.lerp(b, i / n)
+            k = int(p.xy.length / 0.25)
+            lo, hi = s.get(k, (1e9, -1e9))
+            s[k] = (min(lo, p.z), max(hi, p.z))
+names = sorted(sweep)
+for i, a in enumerate(names):
+    for b in names[i + 1:]:
+        if a[0] == b[0]:
+            continue
+        over = [(k, min(sweep[a][k][1], sweep[b][k][1]) - max(sweep[a][k][0], sweep[b][k][0])) for k in sweep[a].keys() & sweep[b].keys()]
+        bad = [q for q in over if q[1] > 0.01]
+        if bad:
+            found[f"{a[1]} x {b[1]} as they turn"] = {"faces": len(bad), "at": [f"from {min(bad)[0] * 0.25:.1f} to {max(bad)[0] * 0.25:.1f} mm out, {max(q[1] for q in bad):.2f} mm deep"]}
 print(f"CHECK_FIT {len(parts)} parts, dates {YEARS}: {len(found)} pairs touch")
 for k, v in sorted(found.items(), key=lambda kv: -kv[1]["faces"]):
     print("  TOUCH", k, v["faces"], v["at"])

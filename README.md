@@ -176,7 +176,7 @@ order and the conventions that must not drift.
   measurements) and Woan & Bayley 2024 (their statistical analysis). The teeth: Edmunds 2011 (JHA 42) and
   Szigety & Arenas 2025 (a preprint simulating his error estimates).
 * Epochs: Carman & Evans 2014 and Freeth 2014 (12 May 205 BC); Voulgaris, Mouratidis & Vossinakis 2023 (22 Dec 178 BC).
-* Fragment A's CT scan: Ashkan Pakzad, CC BY 4.0. The Moon's face: NASA's CGI Moon Kit (LROC colour
+* Fragment A's CT scan: Ashkan Pakzad, CC BY 4.0, thinned and turned the right way round, without a loose rod. The Moon's face: NASA's CGI Moon Kit (LROC colour
   mosaic), public domain. Rooms: Poly Haven HDRIs `studio_small_09` and `artist_workshop`, CC0.
   Layout reference: Thomas Weibel's CC BY reconstruction (thomasweibel.ch).
 * Narration: ElevenLabs, the library voice "David - Documentary".

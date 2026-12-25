@@ -296,7 +296,7 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
 
     # arbors that go through it, turning
     for k, host, z_in, z_out in (("sa1", "sa52", G["sa61"]["z"], G["sa52"]["z"]), ("ju1", "ju64", G["ma38"]["z"], G["ju64"]["z"])):
-        add("arbor_" + k, merge(merge(rod(1.2, z_in - 0.9, z_out + 0.85), cross_pin(z_in - 0.68, 1.2)), rod(2.3, cp1 + 0.02, z_out - 0.45, 28)), "arbor", OBJ[host])
+        add("arbor_" + k, merge(merge(rod(1.2, z_in - 1.3, z_out + 0.85), cross_pin(z_in - 0.81, 1.2)), rod(2.3, cp1 + 0.02, z_out - 0.45, 28)), "arbor", OBJ[host])
     zs = next(f for f in spec["followers"] if f["id"] == "true_sun_ptr")
     add("arbor_su1", rod(3.0, zs["z"] + zs["thick"] / 2 + 1.5, G["su56"]["z"] + 0.8, 40), "arbor", OBJ["su56"])
     # and studs fixed in its back, on which the idlers and the pairs with a pin and a slot turn. A pair shares a stepped

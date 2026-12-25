@@ -960,3 +960,18 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * The Earth dome is fixed to b3's arbor, so both viewers must send it out with the Moon's cap when the machine comes apart.
 * The exhibit's dev server ignores `web/apart` and `dist`: a file being written there stopped it.
 * `check_fit.py` takes dates after `--`; two runs with half the dates each finish in half the time.
+
+## 2026-12-25, third round: the scan of Fragment A, and hands that crossed
+
+* **The shared CT surface of Fragment A is a mirror image.** Compare any photograph: the straight edge of the case is on the left seen
+  from the front. `tools/register_fragment.py` turns it round, drops the loose rod, and finds the main wheel's rim and arbor and the
+  axes c and e, so `web/public/models/fragment_a.glb` is in the model's own coordinates. No pose in either viewer: if the scan looks
+  wrong, fix the script, never the viewer. This replaces the -45 degree turn "by eye" of 2026-09-13.
+* **`FOUND_YEARS` = 0.0169** (`web/src/scene/fragment.ts`): the time at which b1 stands as it was found. Every scene with the scan and
+  the wheels together stays there. If the epoch's calibration of b1 changes, run the script again; it prints the value.
+* The scan has no texture any more. `corrode()` in the same file paints it for both sites. 200,000 triangles, 1.2 MB.
+* With the scan laid over the wheels the exhibit hides the display and the crank, and walkthrough step 3 shows only the thirty wheels
+  that were found: they are the ones the scan can be compared with.
+* **`check_fit.py` also sweeps every display part right round** and compares what they sweep. The viewer sets the hands' angles, so
+  checking dates alone missed the Sun's hand crossing the Date hand.
+* `fragment_a.glb` carries `?v=` like the machine; `tools/build-pages.mjs` refuses to run until both addresses match.

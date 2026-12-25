@@ -3,12 +3,16 @@
  * driving the scene (camera, crank, x-ray, isolated trains) and pointing at the
  * relevant panel, with optional narration from web/public/audio/tour.json.
  */
+import { FOUND_YEARS } from "../scene/fragment";
+
 export interface StepHooks {
   view(name: string): void;
   setYears(y: number): void;
   play(on: boolean, speedYearsPerSec?: number): void;
   xray(on: boolean): void;
   isolate(ids: string[]): void;
+  /** the thirty wheels found in the fragments, the other thirty-nine as ghosts */
+  survives(on: boolean): void;
   focus(selector: string | null): void;
   jumpNextLunarEclipse(): void;
   setEpoch(id: string): void;
@@ -41,12 +45,12 @@ export const STEPS: Step[] = [
   {
     id: "found", title: "What the divers found", clip: "discovery",
     body: "In 1901 sponge divers working a Roman-era wreck off Antikythera brought up a corroded lump of bronze. It lay unregarded until May 1902, when Spyridon Stais, visiting the museum his cousin Valerios directed, noticed a gearwheel in it. Today it is 82 fragments, about a third of the machine, in the National Archaeological Museum in Athens. This is Fragment A, the largest, from a CT scan of the original: two thousand years of seawater have turned the metal to a crust of corrosion, but the four spokes of the main wheel still show through it.",
-    run: (h) => { h.mood("spot"); h.sky(false); h.isolate([]); h.xray(false); h.play(false); h.setYears(0); h.fragment(1); h.view("front-close"); h.focus(null); },
+    run: (h) => { h.mood("spot"); h.sky(false); h.isolate([]); h.xray(false); h.play(false); h.setYears(FOUND_YEARS); h.fragment(1); h.view("fragment"); h.focus(null); },
   },
   {
     id: "xray", title: "Seeing inside the corrosion", clip: "xray",
     body: "In 2005 an eight-tonne X-ray machine was shipped to Athens and scanned the fragments slice by slice. Inside the crust were the gears, their teeth countable where the rims survive, and thousands of letters of Greek, many of them read for the first time since antiquity. Here the reconstruction is laid inside the scan so the wheels show through the corrosion.",
-    run: (h) => { h.mood("spot"); h.sky(false); h.isolate([]); h.fragment(0.45); h.xray(true); h.play(true, 0.0821918); h.view("front-close"); h.focus(null); },
+    run: (h) => { h.mood("spot"); h.sky(false); h.survives(true); h.play(false); h.setYears(FOUND_YEARS); h.fragment(0.45); h.xray(true); h.view("fragment"); h.focus(null); },
   },
   {
     id: "crank", title: "One crank, one year", clip: "crank",

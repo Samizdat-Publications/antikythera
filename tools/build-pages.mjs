@@ -39,10 +39,12 @@ if (!fs.existsSync(path.join(web, 'index.html'))) throw new Error('web/dist is e
 
 // A returning visitor's first visit after a deployment is answered by the previous service worker, from its own shelf.
 // Only a new address gets them the new machine, so the page and the worker ask for it by the start of its SHA-1.
-const print = createHash('sha1').update(fs.readFileSync(path.join(web, 'models/antikythera.glb'))).digest('hex').slice(0, 8);
 const bundles = fs.readdirSync(path.join(web, 'assets')).filter((n) => n.endsWith('.js')).map((n) => fs.readFileSync(path.join(web, 'assets', n), 'utf8')).join('');
 for (const [where, text] of [['web/src/main.ts', bundles], ['web/public/sw.js', fs.readFileSync(path.join(web, 'sw.js'), 'utf8')]]) {
-  if (!text.includes(`models/antikythera.glb?v=${print}`)) throw new Error(`${where} must ask for models/antikythera.glb?v=${print}: the model has changed`);
+  for (const glb of ['antikythera.glb', 'fragment_a.glb']) {
+    const print = createHash('sha1').update(fs.readFileSync(path.join(web, 'models', glb))).digest('hex').slice(0, 8);
+    if (!text.includes(`models/${glb}?v=${print}`)) throw new Error(`${where} must ask for models/${glb}?v=${print}: the model has changed`);
+  }
 }
 
 /** Every file under a folder, as forward-slash paths from it. */

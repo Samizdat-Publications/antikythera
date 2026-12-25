@@ -69,7 +69,7 @@ try {
   if (new URLSearchParams(location.search).get("webgl") === "0") throw new Error("webgl disabled by ?webgl=0");
   viewer = new Viewer({
     canvas,
-    url: "./models/antikythera.glb?v=7abd2cbc",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
+    url: "./models/antikythera.glb?v=95431c71",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
     onProgress: (loaded, total) => {
       const mb = (n: number) => (n / 1048576).toFixed(1);
       progressLine = `loading the mechanism<span class="sub">${total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`} · 69 gears, 17 trains</span>`;
@@ -268,7 +268,7 @@ function caption(): void {
     return;
   }
   if (viewer.fragmentShown) {
-    el.innerHTML = `${no("VIII")}${viewer.fragmentAlpha >= 0.98 ? "Fragment A, the largest piece the divers brought up, from the CT scan of the original" : "Fragment A from the CT scan, laid over the reconstruction so the wheels show through the corrosion"}`;
+    el.innerHTML = `${no("VIII")}${viewer.fragmentAlpha >= 0.98 ? "Fragment A, the largest piece the divers brought up, from the CT scan of the original" : "Fragment A from the CT scan, laid over the reconstruction by its own main wheel, which stands as it was found six days after the start"}`;
     return;
   }
   const v = PLATES[viewer.currentView];
@@ -342,6 +342,7 @@ const onboarding = new Onboarding({
   play: setPlaying,
   xray: (on) => { $<HTMLInputElement>("#xray").checked = on; applyVisibility(); },
   isolate: (ids) => viewer.isolate(ids),
+  survives: (on) => setSurvives(on),
   focus: (sel) => {
     focused?.classList.remove("focus");
     focused = null;
@@ -679,7 +680,7 @@ function showFragment(a: number): void {
   if (a <= 0) { viewer.setFragmentOpacity(0); applyVisibility(); return; }
   // on a slow line the scan can arrive after the walkthrough has moved on, so it takes the opacity
   // asked for last, not the one that started the download (which once laid it over the front dial)
-  viewer.loadFragment("./models/fragment_a.glb").then(() => { viewer.setFragmentOpacity(fragmentWanted); applyVisibility(); });
+  viewer.loadFragment("./models/fragment_a.glb?v=a7c56ce6").then(() => { viewer.setFragmentOpacity(fragmentWanted); applyVisibility(); });
 }
 $<HTMLInputElement>("#fragment").addEventListener("input", (e) => showFragment(parseInt((e.target as HTMLInputElement).value, 10) / 100));
 $("#case").addEventListener("change", applyVisibility);

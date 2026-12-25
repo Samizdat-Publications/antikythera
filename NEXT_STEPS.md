@@ -189,14 +189,9 @@ the sources or something deliberately out of scope:
 
 - The one attested parapegma numeral (11) in PP1 col. i is not drawn, because the paper cannot place
   its line. Nothing to fix until someone publishes a placement.
-- Fragment A's position could still be nudged a few mm by eye at full size (a taste call).
-- Fragment A's CT surface carries stray geometry: a thin rod at the lower left and a hairline at the upper
-  left in the front-close view, probably the museum mount or segmentation debris. It is part of the scan
-  mesh itself (nothing else is visible with the fragment alone), and after decimation the mesh is about
-  15,000 disconnected slivers, so the pieces cannot simply be dropped by size. The fix is a spatial cut in
-  Blender on the source scene, then `blender/fragment.py`, the gltf-transform steps, and refilming the fragment
-  clips. The source is `assets/raw/antikythera_mechanism_main_fragment_ct.zip` (gitignored, 43 MB: keep it out of
-  any disk cleanup); `fragment.py` unpacks it into `build/fragment/`, which is safe to delete.
+- Fragment A's scan is lined up by measurement since 2026-12-25 (`tools/register_fragment.py`, then `blender/fragment.py` and one
+  `gltf-transform meshopt`). The source is `assets/raw/antikythera_mechanism_main_fragment_ct.zip` (gitignored, 43 MB: keep it out
+  of any disk cleanup); it is unpacked into `build/fragment/`, which is safe to delete.
 - If a slow GPU ever matters more, the two-round quality guard could be given a third round. (The
   other half of this line was stale: the service worker has precached the model on install since
   version 1.0.)

@@ -28,7 +28,10 @@ async (page) => {
         l[k] = typeof x === 'number' ? x + (y - x) * u : Array.isArray(x) ? x.map((v, j) => v + (y[j] - v) * u) : u < 0.5 ? x : y;
       }
       document.body.style.background = document.documentElement.style.background = `rgb(${l.ground.map((c) => Math.round(c * 255)).join(',')})`;
-      st.apply(l); st.render(); return T.length;
+      st.apply(l);
+      // a scene can leave out parts that would stand between the camera and the wheels ("hide": names of parts)
+      for (const n of new Set(P.scenes.flatMap((q) => q.hide || []))) st.scene.getObjectByName(n)?.traverse((o) => o.layers.set((s.hide || []).includes(n) ? 1 : 0));
+      st.render(); return T.length;
     };
   }, P);
   const n = await page.evaluate(() => window.__film(0));

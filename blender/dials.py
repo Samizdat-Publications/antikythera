@@ -441,7 +441,12 @@ def build():
 
     # ---- the front: a square plate with the dial opening, and the parapegma plates filling the rest of the
     # front above and below it (Freeth et al. 2021, Fig. 1a; correction received on 28 November 2026) --------
-    ob = obj_from_bmesh("front_plate", gridded(plate_with_hole_bm(PLATE_W, 2 * DIALS["dial_plate_half"], 80.5, 1.5, n=128), 9.0),
+    # behind the calendar ring the plate goes on, thinner, and carries 365 small holes, one for each day: a pin on the back of the
+    # ring stands in one of them, and the ring is moved back a hole every fourth year (2021 SI 6.4.2)
+    cal_mid = sum(DIALS["calendar_r"]) / 2
+    day = [circle(0.35, 10, cal_mid * math.cos(TAU * k / 365 + TAU / 4), cal_mid * math.sin(TAU * k / 365 + TAU / 4)) for k in range(365)]
+    bed = flat_bm([circle(80.6, 256), circle(DIALS["zodiac_r"][0] + 0.2, 192)] + day, 1.05)
+    ob = obj_from_bmesh("front_plate", merge(gridded(plate_with_hole_bm(PLATE_W, 2 * DIALS["dial_plate_half"], 80.5, 1.5, n=128), 9.0), bed),
                         c_frame, plate_mat)
     ob.location.z = FRONT_PLATE_Z - 0.75
     ob["am_role"] = "plate"
@@ -510,7 +515,7 @@ def build():
              ("ju65b", 8.0, 7.3, base("ju65b"), top("jupiter")), ("ma80b", 6.9, 6.2, base("ma80b"), top("mars")),
              ("true_sun_ptr", 5.8, 5.1, foot["true_sun_ptr"], top("true_sun")), ("venus_ptr", 4.8, 4.2, foot["venus_ptr"], top("venus")),
              ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], top("mercury")), ("nod48", 3.1, 2.6, base("nod48"), 39.2 + UP),
-             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.4 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 43.0 + UP)]
+             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.4 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 57.7 + UP)]      # the lunar arbor goes up to the dome in the cap
     for host, ro, ri, z0, z1 in tubes:
         h = OBJ[host]
         bm = cylinder_bm(ro, 0.0, z1 - z0, 32, r_in=ri)
@@ -584,7 +589,7 @@ def build():
     arms("true_sun", "true_sun_ptr", ring)
     x0 = RINGS["mercury"][0] + 0.6
     ray = obj_from_bmesh("ptr_true_sun", pointer_bm(zod_in + 2.8 - 1.2 - x0, 1.5, 0.6, 0.45, tail=0.0, x0=x0), c_ptr, gold, parent=ring)
-    ray.location.z = 0.76
+    ray.location.z = 1.26                                 # over the Date hand, which stands at almost the same angle all year
     ray["am_role"] = "pointer"
     ball = obj_from_bmesh("sun_ball", sphere_bm(2.2), c_ptr, gold, parent=ring)
     ball.location = ((ri + ro) / 2, 0.0, 1.35)

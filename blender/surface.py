@@ -301,6 +301,32 @@ if BAKE:
     sc.render.engine = engine0
     log.append(f"moving baked: {len(moving)} in {time.time() - t0:.0f}s")
 
+    def heal(o) -> int:
+        """Corners of flat faces that share a point and a plane see the same light. A ray that starts exactly on another surface can
+        come back black at one of them, and one black corner smears over a long triangle: such a corner takes the others' value."""
+        me = o.data
+        data = me.color_attributes["AO"].data
+        at = {}
+        for p in me.polygons:
+            if p.area < 1e-3:
+                continue
+            for li in p.loop_indices:
+                co = me.vertices[me.loops[li].vertex_index].co
+                at.setdefault((round(co.x, 2), round(co.y, 2), round(co.z, 2), round(p.normal.x, 1), round(p.normal.y, 1), round(p.normal.z, 1)), []).append(li)
+        n = 0
+        for corners in at.values():
+            v = sorted(data[li].color[0] for li in corners)
+            if len(v) < 3 or v[-1] - v[0] < 0.25:
+                continue
+            m = v[len(v) // 2]
+            for li in corners:
+                if abs(data[li].color[0] - m) > 0.25:
+                    data[li].color = (m, m, m, 1.0)
+                    n += 1
+        return n
+    healed = {o.name: k for o in all_meshes if (k := heal(o))}
+    log.append(f"corners healed: {sum(healed.values())} in {len(healed)} parts {dict(sorted(healed.items(), key=lambda q: -q[1])[:8])}")
+
     # sanity: mean AO of a few parts
     def mean_ao(o) -> float:
         data = o.data.color_attributes["AO"].data

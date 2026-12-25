@@ -25,6 +25,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import { GearGraph } from "../mech/gearGraph";
 import { restorePointerPivots } from "../mech/pivots";
+import { corrode } from "./fragment";
 import { Trails } from "./trails";
 import { canvasToBlob } from "../ui/snapshot";
 import { galleryEnvironment, studioEnvironment, wallTexture, speckleTexture, HDRI, type Theme } from "./room";
@@ -56,6 +57,8 @@ const PRESETS: Record<string, Preset> = {
   // 670 out and aimed a little low: at 560 the case top sat under the view bar
   "front": [[0, -40, 670], [0, -32, 0]],
   "front-close": [[30, -40, 300], [0, 0, 30]],
+  // Fragment A: wider and lower than the dial, and held clear of the walkthrough card
+  "fragment": [[60, -60, 400], [-8, -36, 0]],
   "back": [[0, -40, -670], [0, -32, 0]],
   "back-upper": [[20, 46, -245], [0, 64, -20]],
   "back-lower": [[20, -108, -245], [0, -79, -20]],
@@ -104,8 +107,6 @@ export class Viewer {
   private fragmentMats: THREE.MeshStandardMaterial[] = [];
   private fragmentLoading: Promise<THREE.Group> | null = null;
   private fragmentOpacity = 0;
-  /** Alignment of the scan to the reconstruction (mm, radians), tuned by eye. */
-  static FRAGMENT_POSE = { position: [0, 0, 0] as [number, number, number], rotation: [0, Math.PI / 2, -Math.PI / 4] as [number, number, number], scale: 1.0 };   // turned by eye so the scan's four spokes lie on b1's cross at the epoch
 
   /** Gallery furniture (plinth, floor): hidden while the Fragment A scan is shown alone. */
   private set: THREE.Object3D[] = [];
@@ -609,15 +610,14 @@ export class Viewer {
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
       loader.load(url, (gltf) => {
-        const g = gltf.scene;
-        const pose = Viewer.FRAGMENT_POSE;
-        g.position.set(...pose.position);
-        g.rotation.set(...pose.rotation);
-        g.scale.setScalar(pose.scale);
+        const g = gltf.scene;                                        // already in the model's coordinates
         g.traverse((o) => {
           if ((o as THREE.Mesh).isMesh) {
             const m = o as THREE.Mesh;
             const mat = (m.material as THREE.MeshStandardMaterial).clone();
+            corrode(m.geometry);
+            mat.vertexColors = true;
+            mat.color.set(0xffffff);
             mat.transparent = true;
             mat.opacity = this.fragmentOpacity;
             mat.depthWrite = false;
@@ -647,6 +647,11 @@ export class Viewer {
     for (const m of this.fragmentMats) { m.opacity = this.fragmentOpacity; m.depthWrite = this.fragmentOpacity > 0.95; }
     if (this.fragment) this.fragment.visible = this.fragmentOpacity > 0;
     if (this.root) this.root.visible = this.fragmentOpacity < 0.98;
+    // with the scan over the wheels, the display in front of them and the crank step aside: neither is in Fragment A,
+    // and the Moon's cap would cover the hub and spokes that this is for
+    const roles = this.graph?.roles, laid = this.fragmentOpacity > 0;
+    for (const o of [...(roles?.get("pointer") ?? []), ...(roles?.get("tube") ?? [])]) o.visible = !laid;
+    this.root?.traverse((o) => { if (o.name.startsWith("crank_") || o.name === "disk_crank") o.visible = !laid; });
     if (this.trails) this.trails.group.visible = this.fragmentOpacity < 0.98;
     for (const o of this.set) o.visible = this.fragmentOpacity < 0.98;
   }
