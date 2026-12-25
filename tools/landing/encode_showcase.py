@@ -1,6 +1,7 @@
 """Encode the samizdatpublications.com showcase film and poster from captured frames.
 
-    python tools/landing/encode_showcase.py                  # the story cut (showcase_story.json), the one in use
+    python tools/landing/encode_showcase.py showcase_page    # three scenes from the main page, hard cuts, the one in use
+    python tools/landing/encode_showcase.py                  # the story cut of the exhibit (showcase_story.json)
     python tools/landing/encode_showcase.py showcase_shot    # the turntable orbit of the machine taken apart
 
 Story cut (showcase_story_tpl.js): frames 0..N-1 run box, open, apart, turn, home, closed. For the last `fade`
@@ -20,7 +21,7 @@ SHOT = sys.argv[1] if len(sys.argv) > 1 else "showcase_story"
 P = json.load(open(os.path.join(ROOT, "tools/landing", SHOT + ".json")))
 SRC = os.path.join(ROOT, ".playwright-mcp/film", P["name"])
 OUT = os.path.join(ROOT, "showcase")
-W, H, fade = P["w"], P["h"], P["fade"]
+W, H, fade = P["w"], P["h"], P.get("fade", 0)
 fps = P.get("fps", 60)
 os.makedirs(OUT, exist_ok=True)
 
@@ -30,7 +31,13 @@ def img(name):
         return im.convert("RGB")
 
 
-if "ev" in P:                                           # story cut
+if "scenes" in P:                                       # three scenes, hard cuts: the frames as they are
+    poster = 0
+
+    def frames():
+        for i in range(sum(round(s["dur"] * fps) for s in P["scenes"])):
+            yield img(f"f_{i:04d}.jpg")
+elif "ev" in P:                                         # story cut
     N = round(P["dur"] * fps)
     poster = 0
 

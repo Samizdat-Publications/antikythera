@@ -74,6 +74,34 @@ def _prism(bm, loops, z0, thick):
     _extrude_z(bm, [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)], thick)
 
 
+def cup_bmesh(r, z1, depth, z0, n=40):
+    """What is left of the metal under a countersink of radius r and `depth`: a plug from z0 to z1 with a cone sunk in its face."""
+    bm = bmesh.new()
+    ring = lambda rr, z: [bm.verts.new((rr * math.cos(TAU * i / n), rr * math.sin(TAU * i / n), z)) for i in range(n)]
+    lo, hi, tip = ring(r, z0), ring(r, z1), bm.verts.new((0.0, 0.0, z1 - depth))
+    bm.faces.new(lo[::-1])
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+        bm.faces.new((hi[i], hi[j], tip))
+    return bm
+
+
+def squared(side, r_max=1e9, grow=0.0, n=16):
+    """A square of `side`, its corners rounded off at `r_max` from the middle: a round bar filed to four flats.
+    `grow` makes the hole for it that much larger all round."""
+    h, r_max = side / 2 + grow, r_max + grow
+    corner = [(h, h)] if r_max >= h * math.sqrt(2) else []
+    if not corner:
+        a0, a1 = math.acos(h / r_max), math.asin(h / r_max)
+        corner = [(r_max * math.cos(a0 + (a1 - a0) * i / n), r_max * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+    out = []
+    for k in range(4):
+        c, s = (1, 0, -1, 0)[k], (0, 1, 0, -1)[k]
+        out += [(c * x - s * y, s * x + c * y) for x, y in corner]
+    return out
+
+
 def pin_travel(pin_r, offset, pin_radius, clearance=0.1):
     """(r_mid, half_len, half_w) of the slot a pin at pin_r on a gear whose axis stands `offset` away needs."""
     return pin_r, offset, pin_radius + clearance
@@ -81,10 +109,11 @@ def pin_travel(pin_r, offset, pin_radius, clearance=0.1):
 
 def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0,
                spokes=0, hub_r=None, rim_w=None, spoke_w=None, tip_r=None, root_r=None,
-               spoke_angle0=0.0, slot=None, holes=()):
+               spoke_angle0=0.0, slot=None, holes=(), bore=None):
     """slot: (r_mid, half_len, half_w) of a radial slot along local +x for another gear's pin (pin_travel). A
     solid gear has it cut through the web; a spoked one through the spoke that lies along +x.
-    holes: (x, y, r) bearings bored through whichever spoke they fall on."""
+    holes: (x, y, r) bearings bored through whichever spoke they fall on.
+    bore: the outline of a hole that is not round (squared()), for a solid wheel on a squared arbor."""
     kw = {}
     if tip_r is not None:
         kw["tip_r"] = tip_r
@@ -97,9 +126,9 @@ def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0
     bm = bmesh.new()
     z0 = -thick / 2
     # rim / web: outline loop bridged to an inner loop of the same vertex count
-    if slot and not spokes:
-        bore = [(bore_r * math.cos(TAU * i / 32), bore_r * math.sin(TAU * i / 32)) for i in range(32)]
-        _prism(bm, [pts, bore, _slot_loop(*slot)], z0, thick)
+    if (slot or bore) and not spokes:
+        bore = bore or [(bore_r * math.cos(TAU * i / 32), bore_r * math.sin(TAU * i / 32)) for i in range(32)]
+        _prism(bm, [pts, bore] + ([_slot_loop(*slot)] if slot else []), z0, thick)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         return bm
     vo = [bm.verts.new((x, y, z0)) for x, y in pts]

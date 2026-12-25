@@ -57,11 +57,11 @@ const PRESETS: Record<string, Preset> = {
   "front": [[0, -40, 670], [0, -32, 0]],
   "front-close": [[30, -40, 300], [0, 0, 30]],
   "back": [[0, -40, -670], [0, -32, 0]],
-  "back-upper": [[20, 40, -260], [0, 58, -40]],
-  "back-lower": [[20, -110, -260], [0, -81, -40]],
+  "back-upper": [[20, 46, -245], [0, 64, -20]],
+  "back-lower": [[20, -108, -245], [0, -79, -20]],
   "pinslot": [[75, -70, -150], [28, -32, -25]],
   // the Saros spiral and the Exeligmos dial held high enough to clear the walkthrough card
-  "saros": [[20, -150, -400], [0, -115, -40]],
+  "saros": [[20, -148, -380], [0, -113, -20]],
   // the crown wheel standing on the main wheel's front face at its rim, the crank knob beyond: for the input train shown alone
   "crank-input": [[190, -70, 230], [58, -10, 8]],
   // 1.18x further out than the composition alone wants: at fov 38 the case filled the frame exactly,
@@ -214,7 +214,7 @@ export class Viewer {
     frontRake.position.set(-480, 300, 110);
     const backKey = new THREE.DirectionalLight(0xffe6c4, 1.9);      // lights the back dials, raking from upper left
     backKey.position.set(-420, 280, -170);
-    backKey.target.position.set(0, -10, -40);
+    backKey.target.position.set(0, -10, -20);
     backKey.castShadow = true;
     backKey.shadow.mapSize.set(2048, 2048);
     backKey.shadow.bias = -0.0004;
@@ -445,7 +445,7 @@ export class Viewer {
 
   /**
    * The overture on load: the machine arrives in pieces, every wheel pushed out along its
-   * own arbor (2.8 times its depth in the stack), and slides home layer by layer from the
+   * own arbor, and slides home layer by layer from the
    * main wheel outwards; `onAssembled` then lets the plates, dials and case close over it.
    */
   assemble(): void {
@@ -482,20 +482,28 @@ export class Viewer {
   }
 
   private buildApart(): NonNullable<typeof this.apartItems> {
-    const K = 2.8, world = new THREE.Vector3();
+    const world = new THREE.Vector3();
     const isNode = new Set<THREE.Object3D>([...this.graph!.nodes.values()].map((n) => n.object));
     const cap = this.root!.getObjectByName("ptr_moon");             // the Moon's cap and pointer ride on b3's arbor, but stand
     if (cap) isNode.add(cap);                                       // at the front: they go out with the ball they hold, not with b3
+    const dome = this.root!.getObjectByName("earth_dome");          // and so does the Earth in the middle of the cap
+    if (cap && dome) isNode.add(dome);
+    // each layer keeps its place in the order and stands clear of the next, however thin the gap was: the wheels behind
+    // the main wheel lie face to face, so a plain stretch would leave them in a clump
+    const layer = (o: THREE.Object3D): number => Math.round((o === dome && cap ? cap : o).getWorldPosition(world).z * 2) / 2;
+    const depths = [...new Set([...isNode].map(layer))].sort((a, b) => a - b), out = new Map<number, number>();
+    let at = 0;
+    depths.forEach((z, i) => out.set(z, i ? (at += (z - depths[i - 1]) * 2.6 + 4.5) : 0));
+    const still = out.get(depths.reduce((best, z) => (Math.abs(z) < Math.abs(best) ? z : best)))!;      // the main wheel stays put
     const want = new Map<THREE.Object3D, number>();
     const items: NonNullable<typeof this.apartItems> = [];
     this.root!.traverse((o) => {                                    // preorder: a wheel's carrier is placed before it
       if (!isNode.has(o)) return;
-      o.getWorldPosition(world);
-      const w = K * world.z;
+      const z = layer(o), w = out.get(z)! - still - z;
       let inherited = 0;
       for (let p = o.parent; p; p = p.parent) { const v = want.get(p); if (v !== undefined) { inherited = v; break; } }
       want.set(o, w);
-      items.push({ o, z0: o.position.z, off: w - inherited, wz: Math.abs(world.z), f: 0 });
+      items.push({ o, z0: o.position.z, off: w - inherited, wz: Math.abs(z), f: 0 });
     });
     return items;
   }
@@ -999,7 +1007,7 @@ export class Viewer {
     this.bokeh.enabled = dof;
     if (dof) (this.bokeh.uniforms as Record<string, THREE.IUniform>).focus.value = this.camera.position.distanceTo(this.controls.target) * 0.98;
     // the glowing parts (Sun ball, stones, moon ball) are all on the front: seen from behind with the plates on, the bloom pass would only re-render the scene black
-    const glowVisible = this.insideOn || this.apartTarget === 1 || this.camera.position.z > -30;
+    const glowVisible = this.insideOn || this.apartTarget === 1 || this.camera.position.z > -20;
     const bloom = this.quality.bloom && this.bloomMeshes.size > 0 && this.fragmentOpacity < 0.98 && glowVisible;
     this.finalPass.material.uniforms.bloomStrength.value = bloom ? this.bloomBase : 0.0;
     if (bloom) this.renderBloom();

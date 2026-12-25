@@ -1,0 +1,18 @@
+{
+ "name": "page", "w": 2560, "h": 1440, "fps": 60, "region": [0.2, 0.075, 0.8, 0.925],
+ "base": { "target": [0, -10, 0], "yaw": 30, "pitch": 12, "fit": [260, 360], "fov": 24, "years": 1, "apart": 0, "open": 0, "shell": 0, "faces": 1,
+           "draft": 0, "scan": 0, "machine": 1, "focus": "", "fade": 0, "trace": 0.5, "light": 1.35, "ground": "#eaf1ec", "ink": "#0d2f30" },
+ "scenes": [
+  { "id": "apart", "dur": 4,
+    "a": { "years": 0.9, "yaw": -38, "pitch": 15, "apart": 0.3, "open": 1, "fit": [430, 330], "target": [0, -8, 14] },
+    "b": { "years": 1.12, "yaw": -58, "pitch": 11, "apart": 1, "open": 1, "fit": [560, 330] },
+    "ease": { "apart": "out", "fit": "out" } },
+  { "id": "wreck", "dur": 4,
+    "a": { "years": 0.12, "yaw": 14, "pitch": 9, "machine": 1, "scan": 1, "focus": "found", "fade": 1, "trace": 0, "faces": 0, "fit": [205, 200], "target": [-6, -8, 0], "light": 1.2 },
+    "b": { "years": 0.17, "yaw": 44, "scan": 0, "trace": 0.6, "fit": [205, 190] },
+    "ease": { "scan": [0.3, 0.8], "trace": [0.45, 0.95] } },
+  { "id": "dial", "dur": 4,
+    "a": { "years": 1.95, "yaw": 24, "pitch": 16, "fov": 20, "fit": [172, 172], "target": [0, 0, 36], "ground": "#131f3f", "ink": "#e4e9f6", "focus": "dial", "fade": 1, "trace": 0, "light": 1.05 },
+    "b": { "years": 2.55, "yaw": -14, "pitch": 9, "fit": [158, 158] } }
+ ]
+}

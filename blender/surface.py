@@ -270,13 +270,26 @@ if BAKE:
     def radius(o) -> float:
         return max(o.dimensions.x, o.dimensions.y) * 0.5
 
+    def pointer_root(o):
+        """The pointer or ring a part is fixed to, if any."""
+        while o and "am_pointer" not in o:
+            o = o.parent
+        return o
+
+    # A part of a display is shaded only by what is fixed to it and by what is the same all the way round: a hand that
+    # moves past would leave its shadow behind on the ring at the place where it started
+    ROUND = ("ring_", "ptr_date", "moon_cap", "earth_dome", "tube_")
     big = {o.name for o in moving if radius(o) >= BIG_WHEEL_R}
     for i, tgt in enumerate(o for o in moving if o.name in todo):
         axy = axis_xy(tgt)
-        keep = {tgt.name} | big
-        for o in moving:
-            if (axis_xy(o) - axy).length < 0.5:
-                keep.add(o.name)
+        pr = pointer_root(tgt)
+        if pr:
+            keep = {o.name for o in moving if pointer_root(o) == pr or o.name.startswith(ROUND)}
+        else:
+            keep = {tgt.name} | big
+            for o in moving:
+                if (axis_xy(o) - axy).length < 0.5:
+                    keep.add(o.name)
         for o in moving:
             o.hide_render = o.name not in keep
         bake([tgt])

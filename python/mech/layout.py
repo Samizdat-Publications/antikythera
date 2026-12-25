@@ -34,8 +34,9 @@ def _module(g, spec):
 
 def _dist(spec, gears, pair):
     a, b = gears[pair[0]], gears[pair[1]]
-    return centre_distance(a["teeth"], _module(a, spec), b["teeth"], _module(b, spec),
-                           spec.get("backlash_mm", 0.0))
+    play = spec.get("mesh_play_mm", {})                     # known play where the paper fixes the distance too
+    play = play.get(f"{pair[0]}~{pair[1]}", play.get(f"{pair[1]}~{pair[0]}", spec.get("backlash_mm", 0.0)))
+    return centre_distance(a["teeth"], _module(a, spec), b["teeth"], _module(b, spec), play)
 
 
 def _circle_intersections(ax, ay, ra, bx, by, rb):
@@ -167,6 +168,9 @@ def check_clearances(spec, layout) -> list[str]:
                 continue
             if frozenset((a, b)) in meshed or ga["arbor"] == gb["arbor"]:
                 continue
+            if any(x.get("ring_r_in", 0.0) > 0 and math.hypot(layout[x["arbor"]].x - layout[y["arbor"]].x, layout[x["arbor"]].y - layout[y["arbor"]].y)
+                   + y["teeth"] * _module(y, spec) / 2 + _module(y, spec) < x["ring_r_in"] for x, y in ((ga, gb), (gb, ga))):
+                continue                                    # one lies inside the other, which is a ring
             pa, pb = layout[ga["arbor"]], layout[gb["arbor"]]
             d = math.hypot(pa.x - pb.x, pa.y - pb.y)
             tips = (ga["teeth"] * _module(ga, spec) + gb["teeth"] * _module(gb, spec)) / 2 + 1.0 * (_module(ga, spec) + _module(gb, spec))

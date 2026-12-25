@@ -30,7 +30,7 @@ const FIXED = ["models/", "hdri/"];
 // and the marks the launcher and a shared link use
 const PRECACHE = [
   "./",
-  "./models/antikythera.glb?v=7ca59aa3",       // the address src/main.ts asks for; tools/build-pages.mjs checks both
+  "./models/antikythera.glb?v=7abd2cbc",       // the address src/main.ts asks for; tools/build-pages.mjs checks both
   "./models/fragment_a.glb",
   "./data/gears.json",
   "./data/eclipses_solar.json",

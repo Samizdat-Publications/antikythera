@@ -921,8 +921,7 @@ nobody knew how to use. Version one stays on `taken-apart`.
 
 ## 2026-12-25, later: the layout rebuilt from the supplement, and the new page moves to the root
 
-Stewart: "I need this to be perfect for Dr. Freeth" and "we must also fix the exhibit if it's wrong". It was: the wheels in front
-of b1 had the right teeth at depths and angles of our own, and nothing held them. The ledger is `docs/ACCURACY-2026-12-25.md`.
+The wheels in front of b1 had the right teeth at depths and angles of our own, and nothing held them. The ledger is `docs/ACCURACY-2026-12-25.md`.
 
 * **`data/gears.json` has a `structure` section**, and the followers have a thickness, hub and bore. `blender/structure.py` builds
   everything that is not a wheel from it; `dials.py` calls it. `BORE_R` in `build_all.py` says what each wheel turns on.
@@ -935,3 +934,29 @@ of b1 had the right teeth at depths and angles of our own, and nothing held them
 * **`drill()` in `dials.py`** bores a finished flat part with an exact boolean and keeps its UVs. It fails on a mesh whose own parts
   overlap (the Dragon Hand was drawn again as one outline for that reason).
 * **The five-hour window:** Antigravity's quota is one account for every project; it empties in under an hour with several jobs.
+
+## 2026-12-25, second round: behind the main wheel, and the rings on one level
+
+An independent check of the first round against the supplement's figures found more; every finding was measured again before
+anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-25.md`.
+
+* **Freeth's papers win.** Where another reconstruction or measurement disagrees, follow Freeth et al. 2021, then 2014 and 2008.
+  The angles of l and m were from another model until now; they are read off the CT slice in Fig. S16a (l 37.0, m by its mesh).
+* **Depths behind b1**: Main Plate -7.4, then wheels face to face to -16.4, back plate -20.25 (`structure.back_plate_z`). Only
+  `CASE_D` changes in the case: 79.5 mm. `structure.py` reads depths from the wheels (`F` front face, `K` back face), so moving a
+  layer in `gears.json` moves its arbors.
+* **`mesh_play_mm`** in `gears.json` gives four pairs of wheels their centre distance where the axes are fixed by the fragment and
+  the modules by measurement. `ring_r_in` makes e4 a ring, and `check_clearances` lets a wheel stand inside it.
+* **`gear_gen`**: `squared()` is the outline of a round bar filed to four flats; `make_gear(bore=...)` takes any outline;
+  `cup_bmesh()` is the metal left under a countersink.
+* **The rings lie on one level** (`RING_Z` in `dials.py`), flush with the Zodiac. Their arms start at the tubes' front ends, each
+  outer one 0.65 mm further back (`ARM_Z`), pass behind the rings inside them and turn up at the end.
+* **Both sites separate layers by order, not by depth**: the layers at the back are 1.4 mm apart, so a plain stretch leaves a clump.
+* **Back dials**: pitches 5.85 and 7.65 mm, textures 154 mm across, `BACK_SHOWN_W` 148. If an axis at the back moves, run
+  `test_back_dials.py`; its message gives the gap left between the spirals.
+* **Shading baked into the display** (`surface.py`): a hand or ring is shaded only by what is fixed to it and by what is the same all
+  the way round (`ROUND`). A hand that moves past used to leave its shadow on the rings at the place where it started. The date ring
+  now carries the same material as the other rings, and its hand is a part of its own (`date_hand`).
+* The Earth dome is fixed to b3's arbor, so both viewers must send it out with the Moon's cap when the machine comes apart.
+* The exhibit's dev server ignores `web/apart` and `dist`: a file being written there stopped it.
+* `check_fit.py` takes dates after `--`; two runs with half the dates each finish in half the time.

@@ -22,21 +22,21 @@
   },
   {
    "name": "back_upper",
-   "span_mm": 150.0,
+   "span_mm": 154.0,
    "px": 4096,
    "centre_mm": [
     0.0,
-    58.183550084041016
+    64.1206438421699
    ],
    "back_view": true
   },
   {
    "name": "back_lower",
-   "span_mm": 150.0,
+   "span_mm": 154.0,
    "px": 4096,
    "centre_mm": [
     0.0,
-    -81.36591830005379
+    -78.85443412873497
    ],
    "back_view": true
   },
@@ -117,14 +117,14 @@
  "spirals": {
   "metonic": {
    "r0": 39.0,
-   "pitch": 5.55,
+   "pitch": 5.85,
    "turns": 5,
    "cells": 235,
    "start_deg": -90.0
   },
   "saros": {
    "r0": 36.0,
-   "pitch": 7.25,
+   "pitch": 7.65,
    "turns": 4,
    "cells": 223,
    "start_deg": 90.0

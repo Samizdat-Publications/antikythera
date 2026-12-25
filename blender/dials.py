@@ -46,12 +46,18 @@ OBJ = bpy.data.objects
 sc = bpy.context.scene
 
 FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
-BACK_PLATE_Z = -38.5
+BACK_PLATE_Z = SPEC["structure"]["back_plate_z"]
 PLATE_W, PLATE_H = 174.0, 324.0    # let into the case walls, which leave 162 x 322 showing
-BACK_SHOWN_W = 146.0          # the back plate between the rails at its sides, just wider than the two back dials
+BACK_SHOWN_W = 148.0          # the back plate between the rails at its sides, just wider than the two back dials
 PLATE_CY = -10.0
 CASE_W, CASE_H, CASE_D = 180.0, 340.0, FRONT_PLATE_Z - BACK_PLATE_Z + 21.0
-UP = FRONT_PLATE_Z - 30.5     # the display was drawn for a front plate at 30.5: how far forward it has moved since
+# The Cosmos display is a set of flat rings on one level, flush with the Zodiac (2021 paper, Figs 5 to 7: a ring display does away
+# with the parallax that hands at different depths have). Each ring stands on four arms from the front end of its own tube; the arms
+# of an outer ring start further back, pass behind the rings inside it, and turn up to it at their ends
+RING_Z = FRONT_PLATE_Z + 0.7                              # the back of the rings, 0.6 mm thick
+ARM_STEP = 0.65
+ARM_Z = {name: RING_Z - ARM_STEP * k for k, name in enumerate(("mercury", "venus", "true_sun", "mars", "jupiter", "saturn", "date"))}
+UP = RING_Z - 36.9            # what stands in front of the rings was drawn for rings that ended at 36.9
 
 # ----------------------------------------------------------------------------- helpers
 def coll(name):
@@ -363,6 +369,16 @@ def drill(ob, holes):
     bpy.data.objects.remove(tool); bpy.data.meshes.remove(me); bpy.data.meshes.remove(old)
 
 
+def regrid(ob, step):
+    """`gridded` for a part that is already an object. The light is baked at the corners, and a dial's face was one polygon
+    seven centimetres across: the shadow at a drilled hole ran out over the whole of it in wedges."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method="BEAUTY")
+    bm = gridded(bm, step)
+    bm.to_mesh(ob.data); bm.free()
+
+
 def merge(bm, other):
     me = bpy.data.meshes.new("_tmp")
     other.to_mesh(me); other.free()
@@ -384,7 +400,7 @@ def clear_collection(name):
             if ob.name in KEEP or ob.name == "arbor_su1_head" or ("am_id" in ob and not ob.name.startswith(("calendar_ring", "pin_"))):
                 continue
             if ob.name.startswith(("ptr_", "ring_", "spoke_", "stone_", "tube_", "pillar_", "case_", "crank_",
-                                   "pin_", "arbor_", "pipe_", "stud_", "collar_", "bracket_", "mean_sun_", "fixed_tube", "b1_disc", "d_plate", "main_plate", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
+                                   "pin_", "arbor_", "pipe_", "stud_", "collar_", "bracket_", "mean_sun_", "fixed_tube", "b1_disc", "d_plate", "main_plate", "strap", "circular_plate", "sub_plate", "spacer_", "rim_bracket_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
                                    "front_plate", "back_plate", "zodiac_ring", "calendar_ring", "parapegma", "back_upper",
                                    "back_lower")):
                 bpy.data.objects.remove(ob, do_unlink=True)
@@ -477,10 +493,11 @@ def build():
         bpy.context.view_layer.update()
         reach = sp["r0"] + sp["pitch"] * sp["turns"]
         drill(o, [h for h in ((x - L[arb].x, y - L[arb].y, r) for x, y, r in carry) if math.hypot(h[0], h[1]) < reach])
+        regrid(o, 8.0)
         o["am_role"] = "dial"
 
     # ---- what holds the wheels: arbors, pillars, Strap, Circular Plate, Main Plate ---------------
-    structure.build(globals(), SPEC, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark)
+    structure.build({**globals(), "squared": gear_gen.squared}, SPEC, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark)
 
     # ---- central hub: nested output tubes -----------------------------------------------
     # Each tube starts at its own wheel or follower and ends at its ring. The nearer the middle, the further back it starts
@@ -488,11 +505,12 @@ def build():
     plate = SPEC["structure"]["circular_plate"]
     base = lambda gid: GEARS[gid]["z"] - GEARS[gid]["thick"] / 2
     foot = {f["id"]: f["z"] - f["thick"] / 2 for f in SPEC["followers"]}
-    tubes = [("b1", 10.5, 9.6, plate["z"] + plate["thick"] / 2, 33.0 + UP), ("sa86b", 9.2, 8.4, base("sa86b"), 33.8 + UP),
-             ("ju65b", 8.0, 7.3, base("ju65b"), 34.6 + UP), ("ma80b", 6.9, 6.2, base("ma80b"), 35.4 + UP),
-             ("true_sun_ptr", 5.8, 5.1, foot["true_sun_ptr"], 36.2 + UP), ("venus_ptr", 4.8, 4.2, foot["venus_ptr"], 37.0 + UP),
-             ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], 37.8 + UP), ("nod48", 3.1, 2.6, base("nod48"), 39.2 + UP),
-             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.4 + UP), ("b3", 1.7, 0.0, -15.8, 43.0 + UP)]
+    top = lambda name: ARM_Z[name] + 0.5
+    tubes = [("b1", 10.5, 9.6, plate["z"] + plate["thick"] / 2, top("date")), ("sa86b", 9.2, 8.4, base("sa86b"), top("saturn")),
+             ("ju65b", 8.0, 7.3, base("ju65b"), top("jupiter")), ("ma80b", 6.9, 6.2, base("ma80b"), top("mars")),
+             ("true_sun_ptr", 5.8, 5.1, foot["true_sun_ptr"], top("true_sun")), ("venus_ptr", 4.8, 4.2, foot["venus_ptr"], top("venus")),
+             ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], top("mercury")), ("nod48", 3.1, 2.6, base("nod48"), 39.2 + UP),
+             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.4 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 43.0 + UP)]
     for host, ro, ri, z0, z1 in tubes:
         h = OBJ[host]
         bm = cylinder_bm(ro, 0.0, z1 - z0, 32, r_in=ri)
@@ -504,8 +522,8 @@ def build():
     # From the centre: the dome of the Earth on a raised central disc, the Moon pointer with its phase
     # ball, then rings for Mercury, Venus, the true Sun, Mars, Jupiter, Saturn and the date, each on
     # its own tube, at the radii of the paper's figure (FRONT_RINGS in tools/gen_dial_textures.py,
-    # carried in dials.json). The rings stand at their tubes' tops, the outer ones lowest; above them
-    # the true Sun's ray, the Dragon Hand, the central disc and the Moon pointer.
+    # carried in dials.json). The rings lie on one level; above them the true Sun's ray, the Dragon Hand,
+    # the central disc and the Moon pointer.
     def front_z(host):
         return HOST_Z.get(host, 0.0)
 
@@ -516,30 +534,38 @@ def build():
     zod_in = DIALS["zodiac_r"][0]
     cal_in, cal_out = DIALS["calendar_r"]
 
-    def spoke(name, host, r_to, parent):
-        r0 = tube_r[host] - 0.3
-        return obj_from_bmesh(name, box_bm(r_to - r0, 1.2, 0.5, (r0 + r_to) / 2, 0.0, 0.3), c_ptr, bronze, parent=parent)
+    def arms(name, host, parent):
+        """The four arms of a ring (Figs 5c, 5d and 6f), in the ring's own coordinates: out from the tube, then up to the ring."""
+        r0, r1, z, w = tube_r[host] - 0.3, RINGS[name][0] + 1.3, ARM_Z[name] - RING_Z, 3.4
+        bm = bmesh.new()
+        for k in range(4):
+            arm = box_bm(r1 - r0, w, 0.5, (r0 + r1) / 2, 0.0, z + 0.25)
+            if z < -0.1:
+                arm = merge(arm, box_bm(0.8, w, 0.05 - z, r1 - 0.4, 0.0, (z + 0.05) / 2))
+            bmesh.ops.rotate(arm, verts=arm.verts, cent=(0, 0, 0), matrix=mathutils.Matrix.Rotation(TAU * k / 4, 3, "Z"))
+            bm = merge(bm, arm)
+        return obj_from_bmesh("spoke_" + name, bm, c_ptr, bronze, parent=parent)
 
     # the narrow date ring on b1, with a short Date pointer out over the calendar
     ri, ro = RINGS["date"]
-    bm = annulus_bm(ri, ro, 256, 0.6)
-    bm = merge(bm, pointer_bm((cal_in + cal_out) / 2 + 1.5 - ro - 1.2, 1.8, 0.8, 0.6, tail=0.0, x0=ro - 0.6))
-    o = obj_from_bmesh("ptr_date", bm, c_ptr, bronze, parent=OBJ["b1"])
-    o.location.z = 33.0 + UP
+    o = obj_from_bmesh("ptr_date", annulus_bm(ri, ro, 256, 0.6, 0.0, span_r), c_ptr, rmat, parent=OBJ["b1"])
+    o.location.z = RING_Z
     o["am_role"] = "pointer"; o["am_pointer"] = "date"
-    spoke("spoke_date", "b1", ri + 0.3, o)
+    x0 = ro - 2.0                                          # it lies on the ring and passes over the Zodiac to the calendar
+    bm = pointer_bm((cal_in + cal_out) / 2 + 1.5 - x0 - 1.2, 1.8, 0.8, 0.5, tail=0.0, x0=x0, z=0.72)
+    obj_from_bmesh("date_hand", merge(bm, box_bm(1.6, 1.6, 0.3, x0 + 0.9, 0.0, 0.65)), c_ptr, bronze, parent=o)
+    arms("date", "b1", o)
     # planet rings, each with its stone at local +x and, for the superior planets, a smaller marker
     # opposite for opposition; scale marks and index letters are in the ring texture
-    for host, zt, name in (("sa86b", 33.8 + UP, "saturn"), ("ju65b", 34.6 + UP, "jupiter"), ("ma80b", 35.4 + UP, "mars"),
-                           ("venus_ptr", 37.0 + UP, "venus"), ("mercury_ptr", 37.8 + UP, "mercury")):
+    for host, name in (("sa86b", "saturn"), ("ju65b", "jupiter"), ("ma80b", "mars"), ("venus_ptr", "venus"), ("mercury_ptr", "mercury")):
         h = OBJ[host]
         ri, ro = RINGS[name]
         r = (ri + ro) / 2
         ring = obj_from_bmesh(f"ring_{name}", annulus_bm(ri, ro, 256, 0.6, 0.0, span_r), c_ptr, rmat, parent=h)
-        ring.location.z = zt - front_z(host)
+        ring.location.z = RING_Z - front_z(host)
         ring["am_role"] = "pointer"; ring["am_pointer"] = name
-        spoke(f"spoke_{name}", host, ri + 0.3, ring)
-        # an inlaid stone, not a bead: flattened so the ring above clears it
+        arms(name, host, ring)
+        # an inlaid stone, not a bead: flattened so that the Sun's ray clears it
         stone = obj_from_bmesh(f"stone_{name}", sphere_bm(1.8), c_ptr, stones[name], parent=ring)
         stone.location = (r, 0.0, 0.3)
         stone.scale = (1.0, 1.0, 0.22)
@@ -548,21 +574,21 @@ def build():
             opp.location = (-r, 0.0, 0.3)
             opp.scale = (1.0, 1.0, 0.45)
     # the true Sun ring: the Age of the Moon scale and the eclipse-limit triangles (in the texture),
-    # the "little golden sphere" on the ring and its pointer, a ray lifted over the Venus and Mercury
-    # rings so that it reads every ring's scale marks and runs out to the Zodiac
+    # the "little golden sphere" on the ring and its pointer, a ray that lies just over the rings
+    # so that it reads every one's scale marks and runs out to the Zodiac
     ts = OBJ["true_sun_ptr"]
     ri, ro = RINGS["true_sun"]
     ring = obj_from_bmesh("ring_true_sun", annulus_bm(ri, ro, 256, 0.6, 0.0, span_r), c_ptr, rmat, parent=ts)
-    ring.location.z = 36.2 + UP - HOST_Z["true_sun_ptr"]
+    ring.location.z = RING_Z - HOST_Z["true_sun_ptr"]
     ring["am_role"] = "pointer"; ring["am_pointer"] = "true_sun"
-    spoke("spoke_true_sun", "true_sun_ptr", ri + 0.3, ring)
+    arms("true_sun", "true_sun_ptr", ring)
     x0 = RINGS["mercury"][0] + 0.6
     ray = obj_from_bmesh("ptr_true_sun", pointer_bm(zod_in + 2.8 - 1.2 - x0, 1.5, 0.6, 0.45, tail=0.0, x0=x0), c_ptr, gold, parent=ring)
-    ray.location.z = 38.5 - 36.2
+    ray.location.z = 0.76
     ray["am_role"] = "pointer"
     ball = obj_from_bmesh("sun_ball", sphere_bm(2.2), c_ptr, gold, parent=ring)
-    ball.location = ((ri + ro) / 2, 0.0, 37.9 - 36.2)
-    ball.scale = (1.0, 1.0, 0.5)
+    ball.location = ((ri + ro) / 2, 0.0, 1.35)
+    ball.scale = (1.0, 1.0, 0.41)
     # the Sun's "ray" (Back Cover Inscription; a sunburst round the sphere in Fig. 7): a flat gold star under the sphere
     rays = bmesh.new()
     pts = [((3.1 if i % 2 == 0 else 2.25) * math.cos(math.pi * i / 12), (3.1 if i % 2 == 0 else 2.25) * math.sin(math.pi * i / 12), 0.0) for i in range(24)]
@@ -575,16 +601,16 @@ def build():
     # the Dragon Hand on the nodes tube: head (the ascending node) at +x, tail opposite
     nd = OBJ["nod48"]
     reach = zod_in + 2.8 - 1.2
-    # one flat hand with two arms, and a hole at its hub for the mean Sun's tube, which comes up through it
-    hub, w0, w1 = 3.4, 0.9, 0.35
+    # one flat hand: a round disk with two arms (Fig. 6f) and a hole in the middle for the mean Sun's tube, which comes up through it
+    hub, w0, w1 = 0.56 * (RINGS["mercury"][0] - 0.5), 0.9, 0.35
     edge = []
     for turn in (0.0, math.pi):
         arm = [(math.sqrt(hub * hub - w0 * w0), -w0), (0.6 * reach, -w0), (reach, -w1), (reach + 1.2, 0.0), (reach, w1), (0.6 * reach, w0),
                (math.sqrt(hub * hub - w0 * w0), w0)]
         a0 = math.asin(w0 / hub)
-        arm += [(hub * math.cos(a), hub * math.sin(a)) for a in (a0 + (math.pi - 2 * a0) * i / 16 for i in range(1, 16))]
+        arm += [(hub * math.cos(a), hub * math.sin(a)) for a in (a0 + (math.pi - 2 * a0) * i / 40 for i in range(1, 40))]
         edge += [(x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)) for x, y in arm]
-    bm = merge(flat_bm([edge, circle(2.45, 40)], 0.7), cylinder_bm(hub, 0.65, 0.95, 40, r_in=2.45))
+    bm = merge(flat_bm([edge, circle(2.45, 40)], 0.7), cylinder_bm(3.6, 0.65, 0.95, 40, r_in=2.45))
     o = obj_from_bmesh("ptr_dragon", bm, c_ptr, dark, parent=nd)
     o.location.z = 39.2 + UP - GEARS["nod48"]["z"]
     o["am_role"] = "pointer"; o["am_pointer"] = "nodes"

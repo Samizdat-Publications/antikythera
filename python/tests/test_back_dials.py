@@ -38,7 +38,7 @@ def test_the_two_dials_interlock_without_touching():
 
 
 def test_the_dials_reach_the_edges_of_the_back_plate():
-    half = 146.0 / 2                                   # BACK_SHOWN_W in blender/dials.py
+    half = 148.0 / 2                                   # BACK_SHOWN_W in blender/dials.py
     for sp in (METONIC, SAROS):
         reach = [max(T.spiral_edge(*sp, a) * math.cos(math.radians(a)) * s for a in range(360)) for s in (1, -1)]
         assert all(half - 7.0 < r < half - 1.0 for r in reach)

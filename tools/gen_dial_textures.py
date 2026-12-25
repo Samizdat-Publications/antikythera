@@ -70,11 +70,11 @@ GAMES = [("ΙΣΘΜΙΑ", "ΟΛΥΜΠΙΑ"), ("ΝΕΜΕΑ", "ΝΑΑ"), ("ΙΣΘ�
 METONIC_LONG_YEARS = (1, 3, 6, 9, 11, 14, 17)
 # The two back dials fill the back plate from edge to edge and interlock where they meet (Freeth 2014, Fig. 4;
 # Freeth et al. 2021, Fig. 1a; correction received on 28 November 2026). The inner turns are the 2008 SI's
-# (Figs 15 and 25); the pitches are as wide as the gearing allows: the arbors n and g stand 139.55 mm apart, the
+# (Figs 15 and 25); the pitches are as wide as the gearing allows: the arbors n and g stand 142.98 mm apart, the
 # Metonic ends at its bottom coming from the right and the Saros at its top coming from the left, so each dial's
 # widest place sits beside the other's narrowest. python/tests/test_back_dials.py keeps them from touching.
-METONIC_R0, METONIC_PITCH, METONIC_TURNS = 39.0, 5.55, 5
-SAROS_R0, SAROS_PITCH, SAROS_TURNS = 36.0, 7.25, 4
+METONIC_R0, METONIC_PITCH, METONIC_TURNS = 39.0, 5.85, 5
+SAROS_R0, SAROS_PITCH, SAROS_TURNS = 36.0, 7.65, 4
 # Where each scale begins, in degrees anticlockwise from 3 o'clock seen from the back: the Metonic at the bottom,
 # as in the 2008 SI Fig. 15, the Saros at the top, as in its Fig. 25 (both confirmed on 28 November 2026).
 # Keep in step with SPIRAL_START_DEG in web/src/mech/mechanism.ts.
@@ -576,7 +576,7 @@ def back_upper(n_xy, o_xy, cal_xy):
     """Metonic 5-turn spiral centred on axis n, Games dial on o, Callippic on cal.
     Composed in BACK view: x_back = -x_front."""
     nx, ny = n_xy
-    D = Dial("back_upper", 150.0, cx=nx, cy=ny, back=True)
+    D = Dial("back_upper", 154.0, cx=nx, cy=ny, back=True)
     R0, PITCH = METONIC_R0, METONIC_PITCH
     cells = metonic_cells()
 
@@ -616,7 +616,7 @@ def back_upper(n_xy, o_xy, cal_xy):
 
 def back_lower(g_xy, i_xy):
     gx, gy = g_xy
-    D = Dial("back_lower", 150.0, cx=gx, cy=gy, back=True)
+    D = Dial("back_lower", 154.0, cx=gx, cy=gy, back=True)
     R0, PITCH = SAROS_R0, SAROS_PITCH
     glyphs = {g.month: g for g in glyph_table()}
 

@@ -64,6 +64,38 @@ def test_layers_in_front_of_b1_match_the_pillars():
         assert back(s["circular_plate"]) > g[pin]["z"] > g[slot]["z"] > front(s["strap"]), pin
 
 
+def test_axes_behind_b1_stand_where_the_ct_slice_shows_them():
+    """SI Fig. S16a, scaled by the wheels in the picture: l at 36 to 37 degrees, m at 88 degrees and 47.0 mm out."""
+    polar = lambda k: (math.hypot(L[k].x, L[k].y), math.degrees(math.atan2(L[k].y, L[k].x)))
+    assert 35.5 < polar("l")[1] < 37.5
+    r, a = polar("m")
+    assert abs(r - 47.0) < 0.1 and abs(a - 88.3) < 0.5
+    assert abs(polar("n")[1] - 90) < 0.01 and abs(polar("g")[1] + 90) < 0.01              # the back dials share the middle line
+
+
+def test_mercury_and_venus_stand_on_the_line_of_spokes_b_and_d():
+    """SI Fig. S21a: the axes of their followers lie over Spoke B and Spoke D."""
+    for arbor, spoke in (("me3", "B"), ("ve3", "D")):
+        a = math.degrees(math.atan2(L[arbor].ly, L[arbor].lx))
+        assert abs((a - SPEC["spokes_deg"][spoke] + 180) % 360 - 180) < 0.01, arbor
+
+
+def test_layers_behind_b1_lie_close_and_in_order():
+    """SI 5.5 and Fig. S16f: the Main Plate about 7.4 mm behind the middle of b1, then b3 and e1, e2, e3, the ring e4 with
+    k1 and e5 inside it, k2 and e6, face to face in about 8 mm, and the back plate about 20 mm behind."""
+    s, g = SPEC["structure"], {x["id"]: x for x in SPEC["gears"]}
+    front, back = (lambda p: p["z"] + p["thick"] / 2), (lambda p: p["z"] - p["thick"] / 2)
+    assert abs(s["main_plate"]["z"] + 7.4) < 0.1 and 19.5 < -s["back_plate_z"] < 21
+    for near in ("b2", "c1", "c2", "l1", "l2", "m1", "d1"):
+        assert back(g[near]) >= front(s["main_plate"]) - 1e-9, near
+    order = [("b3", "e1"), ("e2", "d2"), ("e3", "m3"), ("e4", "e5", "k1"), ("e6", "k2")]
+    for a, b in zip(order, order[1:]):
+        gap = min(back(g[x]) for x in a) - max(front(g[x]) for x in b)
+        assert -1e-9 <= gap < 0.6, (a, b, gap)
+    assert 6.5 < front(g["e1"]) - back(g["e6"]) < 8.5
+    assert g["e4"]["ring_r_in"] > math.hypot(L["k1"].lx, L["k1"].ly) + g["k1"]["module"] * (g["k1"]["teeth"] + 2) / 2
+
+
 def test_frames():
     assert L["k1"].frame == "e3" and L["nodes"].frame == "b1" and L["c"].frame == "world"
     assert abs(L["k1"].lx - (L["k1"].x - L["e"].x)) < 1e-12
