@@ -87,11 +87,12 @@ function lookAt(p: number): { look: Look; mix: Stage["mix"] } {
 
 // ---------------------------------------------------------------- scroll
 let view = innerHeight;
-const wanted = () => clamp(scrollY / view, 0, total - 0.0001);
+const wanted = () => (view ? clamp(scrollY / view, 0, total - 0.0001) : 0);
 let p = wanted(), dirty = true, last = performance.now(), started = false;
 const touch = () => { dirty = true; };
 addEventListener("scroll", touch, { passive: true });
-function measureView(): void { view = (story.offsetHeight - $("#stage").offsetHeight) / total || innerHeight; }
+/** Zero while the page has no size, as in a frame that is loaded before it is shown. */
+function measureView(): void { view = Math.max(0, (story.offsetHeight - $("#stage").offsetHeight) / total || innerHeight); }
 addEventListener("resize", () => { measureView(); touch(); });
 
 const explorer = stage ? new Explorer(stage, touch) : null;
@@ -108,6 +109,7 @@ const now: Record<string, number> = {};
 function frame(t: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (!view || (stage && !stage.canvas.clientHeight)) { measureView(); dirty = true; return; }
   auto(dt);
   const goal = CALM.matches ? rest(wanted()) : wanted();
   const gap = goal - p;

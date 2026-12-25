@@ -895,3 +895,5 @@ chart, then a workbench, five problems and the sources. It is meant for a colleg
 * **Layout has two forms, not three**: the machine beside the words, or above them when the window is taller than wide (up to
   1100 px). The style sheet and `stage.ts` use the same media query, so they cannot disagree. Checked at 1920, 1440, 1280 by
   640, 1024, 820 by 1180, 390, 360 by 640 and 844 by 390.
+* **A frame with no size yet.** Loaded in a hidden frame or pane, the story measured zero, the scroll position became NaN
+  and stayed NaN: no heading, "NaN undefined" for a date. The page now waits for a size before it does any arithmetic.
