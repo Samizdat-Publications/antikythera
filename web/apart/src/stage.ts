@@ -259,32 +259,70 @@ export class Stage {
   /** The drawn lines: made a few meshes at a time once the picture is up, since it takes a moment. */
   async drawLines(step: () => Promise<void>): Promise<void> {
     let n = 0;
+    const fresh: THREE.BufferGeometry[] = [];
     for (const p of this.parts.values()) for (const m of p.meshes) {
       const tris = (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3;
       const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, LINE_ANGLE), p.lineMat);
       l.raycast = () => undefined;
+      if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+      l.geometry.boundingSphere = m.geometry.boundingSphere;        // the same shape: measuring every outline again cost half a second when they first showed
       l.visible = false;
       m.add(l);
-      p.lines.push(l);
-      if ((n += tris) > 9000) { n = 0; await step(); }
+      p.lines.push(l); fresh.push(l.geometry);
+      if ((n += tris) > 9000) { n = 0; this.upload(fresh.splice(0)); await step(); }
     }
+    this.upload(fresh);
+    await this.compile();
   }
 
-  async loadScan(url: string): Promise<void> {
+  private warmScene = new THREE.Scene();
+  private warmCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private warmTarget = new THREE.WebGLRenderTarget(4, 4);
+  /**
+   * Send geometry to the graphics card now, out of sight. Left alone it goes on the first frame that
+   * shows it, and all the outlines at once stopped the picture for more than half a second.
+   */
+  private upload(gs: THREE.BufferGeometry[]): void {
+    if (!gs.length) return;
+    const mat = new THREE.LineBasicMaterial();
+    for (const g of gs) { const l = new THREE.LineSegments(g, mat); l.frustumCulled = false; this.warmScene.add(l); }
+    const was = this.renderer.getRenderTarget(), auto = this.renderer.shadowMap.autoUpdate;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.setRenderTarget(this.warmTarget);
+    this.renderer.render(this.warmScene, this.warmCamera);
+    this.renderer.setRenderTarget(was);
+    this.renderer.shadowMap.autoUpdate = auto;
+    this.warmScene.clear(); mat.dispose();
+  }
+  /** Build every shader the story will need, with the shadow and without it, before a scene asks for one. */
+  private async compile(): Promise<void> {
+    const on = this.key.castShadow, jobs: Promise<unknown>[] = [];
+    for (const shadow of [true, false]) { this.key.castShadow = shadow; jobs.push(this.renderer.compileAsync(this.scene, this.camera)); }
+    this.key.castShadow = on;
+    await Promise.all(jobs);
+  }
+
+  async loadScan(url: string, step: () => Promise<void>): Promise<void> {
     const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
     const g = gltf.scene;
     g.rotation.set(0, Math.PI / 2, -Math.PI / 4);                 // turned by eye so its four spokes lie on the main wheel's cross
+    const maps = new Set<THREE.Texture>(), shapes: THREE.BufferGeometry[] = [];
     g.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       const s = (m.material as THREE.MeshStandardMaterial).clone();
       s.roughness = 0.9; s.metalness = 0.1; s.envMapIntensity = 0.8;
+      for (const t of [s.map, s.normalMap, s.roughnessMap, s.metalnessMap, s.aoMap]) if (t) maps.add(t);
+      shapes.push(m.geometry);
       m.material = dress(s, this.scanU, false);
       m.castShadow = m.receiveShadow = true;
     });
     g.visible = false;
+    for (const t of maps) { await step(); this.renderer.initTexture(t); }
+    for (const q of shapes) { await step(); this.upload([q]); }
     this.scan = g;
     this.scene.add(g);
+    await this.compile();
   }
 
   resize(): boolean {

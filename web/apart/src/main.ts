@@ -256,8 +256,9 @@ function auto(dt: number): void {
   if (!playing) return;
   const at = wanted(), b = beats.find((x) => at < x.to) ?? beats[beats.length - 1];
   if (b.id === "explore" && at > b.from + (b.to - b.from) * 0.3) { stopAuto(); return; }
+  // brisk: time to take in the picture and the heading. Whoever wants every word can stop it with a touch or the wheel
   const words = (b.el.textContent ?? "").trim().split(/\s+/).length;
-  const seconds = b.id === "top" ? 3 : Math.max(7, words / 3.4 + 3);
+  const seconds = b.id === "top" ? 2.5 : clamp(words / 8 + 1.5, 5, Math.max(9, (b.to - b.from) * 2.9));
   carry += ((b.to - b.from) * view * dt) / seconds;
   const whole = Math.floor(carry);
   if (whole) { carry -= whole; scrollBy({ top: whole, behavior: "instant" as ScrollBehavior }); }
@@ -305,7 +306,7 @@ async function begin(): Promise<void> {
   label.hidden = true;
   document.body.classList.add("ready");
   started = true; touch();
-  void stage.loadScan(scanUrl).then(touch, () => undefined);
+  void stage.loadScan(scanUrl, pause).then(touch, () => undefined);
   await stage.drawLines(pause);
   touch();
 }
