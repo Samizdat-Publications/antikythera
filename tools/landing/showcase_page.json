@@ -57,27 +57,27 @@
    ],
    "a": {
     "years": 0.93,
-    "yaw": -36,
-    "pitch": 18,
+    "yaw": -47,
+    "pitch": 15,
     "fov": 34,
     "apart": 1,
     "open": 0,
     "fit": [
-     336,
-     200
+     356,
+     206
     ],
     "target": [
      0,
-     -10,
-     128
+     -9,
+     112
     ],
-    "light": 2.0,
+    "light": 1.7,
     "trace": 0
    },
    "b": {
     "years": 1.0,
-    "yaw": -52,
-    "pitch": 13,
+    "yaw": -30,
+    "pitch": 17,
     "apart": 0,
     "fit": [
      262,
@@ -86,8 +86,9 @@
     "target": [
      2,
      -6,
-     20
-    ]
+     22
+    ],
+    "light": 1.7
    },
    "ease": {
     "apart": [
@@ -112,8 +113,6 @@
     "yaw": 30,
     "pitch": 10,
     "fov": 30,
-    "machine": 0,
-    "scan": 1,
     "focus": "found",
     "fade": 1,
     "trace": 0,
@@ -127,29 +126,43 @@
      -18,
      0
     ],
-    "light": 1.7
+    "light": 2.1
    },
    "b": {
-    "yaw": -18,
-    "pitch": 7,
-    "scan": 0,
-    "light": 2.1,
-    "machine": 1
+    "yaw": -20,
+    "pitch": 9,
+    "light": 2.6
    },
    "ease": {
-    "scan": [
-     0.34,
-     0.76
-    ],
     "light": [
-     0.36,
-     0.78
-    ],
-    "machine": [
-     0.22,
-     0.5
+     0.4,
+     0.8
     ]
-   }
+   },
+   "states": [
+    {
+     "scan": 1,
+     "machine": 0
+    },
+    {
+     "scan": 1,
+     "machine": 1
+    },
+    {
+     "scan": 0,
+     "machine": 1
+    }
+   ],
+   "turns": [
+    [
+     0.2,
+     0.4
+    ],
+    [
+     0.56,
+     0.8
+    ]
+   ]
   },
   {
    "id": "dial",

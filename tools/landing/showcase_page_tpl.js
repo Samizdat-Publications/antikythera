@@ -19,7 +19,11 @@ async (page) => {
     st.w = 0; st.resize(); st.hand.yaw = st.hand.pitch = 0; st.hand.zoom = 1; st.mix = null;
     const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
     const E = { lin: (t) => t, out: (t) => 1 - (1 - t) ** 3, inout: (t) => t * t * (3 - 2 * t) };
+    // what is filmed is a flat copy of the stage on its ground, so that two pictures of one moment can be dissolved into each other
+    const flat = () => { const c = document.createElement('canvas'); c.width = P.w; c.height = P.h; return c; }, out = flat(), over = flat();
+    out.style.cssText = `visibility:visible!important;position:fixed;left:0;top:0;width:${P.w}px;height:${P.h}px;z-index:100000`; document.body.append(out);
     const T = []; for (const s of P.scenes) for (let i = 0, n = Math.round(s.dur * P.fps); i < n; i++) T.push([s, n > 1 ? i / (n - 1) : 0]);
+    const hide = (s) => { for (const n of new Set(P.scenes.flatMap((q) => q.hide || []))) st.scene.getObjectByName(n)?.traverse((o) => o.layers.set((s.hide || []).includes(n) ? 1 : 0)); };
     window.__film = (i) => {
       const [s, t] = T[i], a = { ...P.base, ...s.a }, b = { ...a, ...s.b }, l = { region: P.region, regionNarrow: P.region };
       for (const k of Object.keys(a)) {
@@ -28,10 +32,13 @@ async (page) => {
         l[k] = typeof x === 'number' ? x + (y - x) * u : Array.isArray(x) ? x.map((v, j) => v + (y[j] - v) * u) : u < 0.5 ? x : y;
       }
       document.body.style.background = document.documentElement.style.background = `rgb(${l.ground.map((c) => Math.round(c * 255)).join(',')})`;
-      st.apply(l);
+      const shot = (to, look) => { st.apply({ ...l, ...look }); hide(s); st.render(); const g = to.getContext('2d'); g.globalAlpha = 1; g.fillStyle = document.body.style.background; g.fillRect(0, 0, P.w, P.h); g.drawImage(cv, 0, 0, P.w, P.h); };
       // a scene can leave out parts that would stand between the camera and the wheels ("hide": names of parts)
-      for (const n of new Set(P.scenes.flatMap((q) => q.hide || []))) st.scene.getObjectByName(n)?.traverse((o) => o.layers.set((s.hide || []).includes(n) ? 1 : 0));
-      st.render(); return T.length;
+      // "states": the scene's looks one after the other, and in "turns" the stretch of the scene in which each gives way to the next
+      const q = s.states || [{}], k = (s.turns || []).filter(([, end]) => t >= end).length, w = s.turns?.[k];
+      shot(out, q[k]);
+      if (w && t > w[0]) { shot(over, q[k + 1]); const g = out.getContext('2d'); g.globalAlpha = E.inout((t - w[0]) / (w[1] - w[0])); g.drawImage(over, 0, 0); }
+      return T.length;
     };
   }, P);
   const n = await page.evaluate(() => window.__film(0));

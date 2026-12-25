@@ -93,9 +93,9 @@
       "file": "showcase/model.glb",
       "note": "The Antikythera mechanism taken apart, every wheel out along its own axle. Drag to turn it, scroll to move in.",
       "view": {
-        "yaw": 300,
-        "pitch": 12,
-        "fit": 0.75
+        "yaw": 313,
+        "pitch": 14,
+        "fit": 0.58
       },
       "credit": {
         "what": "The Antikythera mechanism, taken apart",

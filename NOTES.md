@@ -975,3 +975,19 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **`check_fit.py` also sweeps every display part right round** and compares what they sweep. The viewer sets the hands' angles, so
   checking dates alone missed the Sun's hand crossing the Date hand.
 * `fragment_a.glb` carries `?v=` like the machine; `tools/build-pages.mjs` refuses to run until both addresses match.
+
+## 2026-12-25, fourth round: pictures and films from the final model
+
+* **Plates run on under the frame.** The bake gives the points under it no light, and the triangles that cross the frame's edge carried
+  that black out into view like a scorch mark. `heal()` in `surface.py` now gives those points the light found at the edge.
+* **Black dots on wheel edges** came from reading the vertex shading at the middle of a pixel that a sliver of a triangle does not
+  cover. Both sites declare it `centroid` (`inside()` in `web/src/scene/shaders.ts` and `web/apart/src/stage.ts`).
+* **The film for samizdatpublications.com** (`showcase/`) is 12 seconds from the main page's own stage: the machine taken apart and
+  closing up, Fragment A clearing to its wheels, the front dial running. A scene in `showcase_page.json` can have `states` and `turns`:
+  the page is drawn twice and the two pictures dissolved, because the page's own fade is a screen of dots that shows up in a film.
+  `python tools/landing/mkpage.py`, run `.playwright-mcp/shots/page.js`, `python tools/landing/encode_showcase.py showcase_page`.
+  The poster is its first frame. The model is `showcase_export.js`, then `node tools/landing/showcase_model.mjs`.
+* **The landing page's clips** are filmed again (all but the sky, which the model does not touch): `shots.json`, `mkshot.py`, `encode.py`.
+  The two shots of the scan now stand at `FOUND_YEARS` with only the thirty found wheels inside.
+* **The README's pictures** have a script of their own: `python tools/landing/readme_media.py shots`, run the seven `rv_*` scripts and
+  `readme_stills.js`, then `python tools/landing/readme_media.py`.

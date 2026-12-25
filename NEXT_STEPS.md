@@ -73,8 +73,8 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
 - 2026-12-21: version 1.4 (live the same day), Tony Freeth's second set of corrections and real pins and slots
   (`docs/ACCURACY-2026-12-21.md`; NOTES.md, 2026-12-21). The landing page's clips, the README's
   pictures, the Blender renders, the no-WebGL still and both share images were made again the same day. **Still showing
-  October's machine:** `docs/screens/` (linked from nowhere), the clips in `docs/landing/` that the README does not use, the
-  hub reel in `docs/media/`, and the showcase film and model for samizdatpublications.com.
+  October's machine:** `docs/screens/` (linked from nowhere) and the clips in `docs/landing/` that the README does not use. The rest was
+  made again on 2026-12-25 (NOTES.md, fourth round).
 - Next: the directed show, a four-minute one-button tour to stand in front of the walkthrough. The design and
   the script are in `docs/superpowers/specs/2026-12-21-directed-show-design.md`; build nothing until Stewart has
   approved it. Then the looks and the phone layout, then the student extras, then the release checks (Safari,
@@ -95,7 +95,7 @@ links to `/exhibit/`.
 
 ```
 cd web && npm run apart          # http://localhost:5181 (or the preview "antikythera-apart")
-cd web && npm run apart:test     # 17 tests
+cd web && npm run apart:test     # 26 tests
 cd web && npm run apart:build    # type check, then web/apart/dist, plain files with relative paths: any host, any folder
 cd web && npm run apart:model    # after a new antikythera.glb: remakes assets/machine.glb
 ```

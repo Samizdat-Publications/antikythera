@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('exact boundary written by ShapeKit'),'2;1');
-FILE_NAME('Moon train of the Antikythera mechanism','2026-12-25T10:35:36',(''),(''),'ShapeKit 9b818382251d','ShapeKit 9b818382251d','');
+FILE_NAME('Moon train of the Antikythera mechanism','2026-12-25T11:23:59',(''),(''),'ShapeKit 9b818382251d','ShapeKit 9b818382251d','');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
 ENDSEC;
 DATA;
