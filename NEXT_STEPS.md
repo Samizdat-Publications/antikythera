@@ -80,18 +80,21 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
   approved it. Then the looks and the phone layout, then the student extras, then the release checks (Safari,
   iPhone, a school laptop, accessibility).
 
-## The next release, on branch `taken-apart-v2` (2026-12-25): built, NOT deployed, waiting for Stewart's yes
+## The main page and the exhibit's new address (live since 2026-12-25)
 
-* **`web/apart/`, "Antikythera, taken apart", becomes the main page** at antikytheraexhibit.com. It is a scroll-driven page for
+* **`web/apart/`, "Antikythera, taken apart", is the main page** at antikytheraexhibit.com. It is a scroll-driven page for
   students: it takes the machine apart, then hands it over. It shares the exhibit's gear code. An older version is on branch
   `taken-apart`. Stewart means to send it to Tony Freeth as a short demonstration.
-* **The exhibit moves to `/exhibit/`**, with every old shared link forwarded there. The landing page stays at `/landing`.
+* **The exhibit is at `/exhibit/`**, with every old shared link forwarded there. The landing page stays at `/landing`.
 * **The layout in front of b1 is rebuilt from the 2021 supplement** (`docs/ACCURACY-2026-12-25.md`), for both sites at once.
 
-To launch, after his yes: `npm run build` and `npm run apart:build` in `web/`, `node tools/build-pages.mjs`,
+To release a change, after Stewart's yes: `npm run build` and `npm run apart:build` in `web/`, `node tools/build-pages.mjs`,
 `npx wrangler@4 pages dev site-dist --port 8790` with `node tools/check-pages.mjs` beside it, then the deploy command in
-CLAUDE.md, then `node tools/check-pages.mjs https://antikytheraexhibit.com`. Merge to `main` the same day: the README already
-links to `/exhibit/`.
+CLAUDE.md, then `node tools/check-pages.mjs https://antikytheraexhibit.com`. Push `main` the same day. The release before this one is
+deployment `d9aeceea` in the Pages project, should it ever have to go back.
+
+Still open: a cross-check of every measurement against Freeth's papers by a second model (findings are verified here before anything
+changes), Safari and a real phone, and the publishers' links, which refuse automatic checks.
 
 ```
 cd web && npm run apart          # http://localhost:5181 (or the preview "antikythera-apart")

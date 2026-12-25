@@ -171,10 +171,12 @@ await arrives('https://0a1b2c3d.antikythera-5fq.pages.dev/', 'https://0a1b2c3d.a
 // ---- addresses with nothing at them, at the root, under the exhibit, in the folders functions answer for and beside
 // a page's own address: a real 404 each time, and the same page
 const missing = local('404.html').toString();
+const ours = (html) => html.replace(/<script>window\.__CF\$cv\$params.*?<\/script>/s, '');      // Cloudflare adds its bot check to pages on the domain
+const alike = (a, b) => a.replace(/\s+/g, ' ') === b.replace(/\s+/g, ' ');
 for (const address of ['/nothing-here', '/nothing/here/at-all', '/exhibit/nothing-here', '/exhibit/nothing/here?view=back', '/landing/nothing', '/landings',
   '/assets/nothing.js', '/assets/nothing.glb', '/exhibit/assets/nothing.js', '/exhibit/models/nothing.glb', '/exhibit/data/nothing.json', '/exhibit/audio/nothing.mp3', '/media/nothing.mp4']) {
   const res = await ask(address);
-  check(`${address} is a 404 with the page for it`, res.status === 404 && res.headers.get('Content-Type')?.startsWith('text/html') && await res.text() === missing, `${res.status} ${res.headers.get('Location') ?? ''}`);
+  check(`${address} is a 404 with the page for it`, res.status === 404 && res.headers.get('Content-Type')?.startsWith('text/html') && alike(ours(await res.text()), missing), `${res.status} ${res.headers.get('Location') ?? ''}`);
 }
 const lost = await ask('/models/nothing.glb', { redirect: 'follow' });
 check('an old address with nothing behind it ends in a 404', lost.status === 404, lost.status);
@@ -217,6 +219,8 @@ for (const f of ['exhibit/models/antikythera.glb', 'exhibit/models/fragment_a.gl
   check(`/${f} is answered from the edge cache the next time, whole and alike`, hit && ['Content-Type', 'Cache-Control', 'ETag'].every((h) => hit.headers.get(h) === res.headers.get(h)));
   const again = await ask(`/${f}`, { headers: { 'If-None-Match': res.headers.get('ETag') } });
   check(`/${f} answers 304 to a browser that has it`, again.status === 304 && again.headers.get('Cache-Control') === keep, `${again.status} ${again.headers.get('Cache-Control')}`);
+  const weak = await ask(`/${f}`, { headers: { 'If-None-Match': `W/${res.headers.get('ETag').replace(/^W\//, '')}` } });
+  check(`/${f} answers 304 to a browser that has a compressed copy`, weak.status === 304, weak.status);
 }
 const routed = JSON.parse(local('_routes.json')).include.filter((r) => r.startsWith('/assets')).sort();
 check('of /assets/ only the models are routed through a function', routed.join() === models.map((f) => `/${f}`).sort().join(), routed.join());

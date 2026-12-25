@@ -58,8 +58,7 @@ URL switches: `?theme=manuscript`, `?view=&years=&epoch=&inside=1&apart=1&sky=1&
 → https://antikytheraexhibit.com, the Pages project `antikythera`, assembled into the gitignored `site-dist/` by
 `tools/build-pages.mjs`: the main page (`web/apart/dist`) at `/`, the exhibit (`web/dist`) at `/exhibit/`, the landing page
 (`site/index.html`) at `/landing`, and `site/root/` for what must stand at the top (robots, sitemap, 404, the `sw.js` that
-retires the old root worker). **Until Stewart approves the release on `taken-apart-v2`, the live domain still has the exhibit
-at `/`.** `functions/_middleware.js` forwards www, antikytherexhibit.com and antikythera-5fq.pages.dev to the domain,
+retires the old root worker). **Live this way since 2026-12-25.** `functions/_middleware.js` forwards www, antikytherexhibit.com and antikythera-5fq.pages.dev to the domain,
 /about, /landing/ and ?landing to /landing, and `/` with any of the exhibit's own query names (its old shared links) to
 /exhibit/, so the main page must never use one of those names. `functions/media` and `functions/exhibit/audio` answer byte
 ranges (Safari); `functions/exhibit/models` and its re-exports keep the heavy files in the edge cache.

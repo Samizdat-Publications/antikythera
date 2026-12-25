@@ -1005,3 +1005,10 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The exhibit's walkthrough card** keeps to three lines on a narrow stage, with "more" for the rest; docked beside the machine it is as
   it was. The exhibit's top bar has "Main page" (`../`).
 * The pale ground of the main page stays `#eaf1ec`.
+
+## 2026-12-25: the main page goes live
+
+* antikytheraexhibit.com opens on "Antikythera, taken apart"; the exhibit is at `/exhibit/` and old shared links are forwarded there.
+* **Cloudflare marks the tag of a file it compressed with `W/`**, and `functions/exhibit/models/[[path]].js` compared tags to the letter, so a
+  returning browser fetched `gears.json` again every time. It compares them without the mark now. This only shows on the real domain.
+* Cloudflare also adds a bot-check script to every page on the domain. `tools/check-pages.mjs` leaves it out before it compares.

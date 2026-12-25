@@ -40,7 +40,8 @@ export async function onRequest(context) {
     waitUntil(cache.put(key, stored));
   }
   const etag = res.headers.get('ETag');
-  if (etag && request.headers.get('If-None-Match') === etag) {
+  const bare = (tag) => tag?.replace(/^W\//, '');            // Cloudflare marks the tag of a file it compressed on the way with W/
+  if (etag && bare(request.headers.get('If-None-Match')) === bare(etag)) {
     return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': forBrowser } });
   }
   const out = new Response(res.body, res);
