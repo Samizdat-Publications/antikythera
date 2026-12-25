@@ -8,7 +8,7 @@ import machineUrl from "../assets/machine.glb?url";
 import eclipses from "../assets/eclipses.json";
 import scanUrl from "../../public/models/fragment_a.glb?url";
 import { Stage, type Look } from "./stage";
-import { FIRST, KEYS, LENGTH, sets } from "./story";
+import { FIRST, KEYS, LENGTH, STOPS, sets } from "./story";
 import { FOUND } from "./data";
 import { Notes } from "./notes";
 import { Explorer } from "./explore";
@@ -116,7 +116,7 @@ function frame(t: number): void {
   if (Math.abs(gap) > 0.0004) { p = CALM.matches ? goal : p + gap * (1 - Math.exp(-dt * 7.5)); dirty = true; } else if (gap) { p = goal; dirty = true; }
   if (stage?.graph && stage.resize()) dirty = true;
   if (explorer?.step(dt) || sky?.step(dt)) dirty = true;
-  if (stage?.lump && p < 0.9 && !CALM.matches) { sway += dt; dirty = true; }      // the lump turns a little on its own until the page moves on
+  if (started && p < 0.9 && !CALM.matches) { sway += dt; dirty = true; }      // until the page moves on the box turns a little and its dials run
   if (!dirty) return;
   dirty = false;
   paint();
@@ -146,11 +146,16 @@ function paint(): void {
   const column = (b: Beat | undefined) => (!b || WIDE.has(b.id) ? 0 : 1);
   $("#veil").style.opacity = lerp(column(beats[n - 1] ?? here), column(here), ease(clamp((p - here.from) / 0.3))).toFixed(3);
   const inside = clamp((p - here.from) / (here.to - here.from));
-  $("#loading").hidden = !!stage.graph || (stage.lump && n < 2);
-  document.body.classList.toggle("timed", n >= beats.findIndex((b) => b.id === "whole") && !(stage.narrow && here.id === "explore"));
-  if (stage.graph || stage.lump) {
+  const waiting = here.id === "wreck" && started && !stage.lump;
+  if (waiting) $("#loading").textContent = "Bringing up the wreck";
+  $("#loading").hidden = !waiting && !!stage.graph;
+  document.body.classList.toggle("timed", n >= beats.findIndex((b) => b.id === "whole"));
+  document.body.classList.toggle("decked", playing || p > 0.3);
+  rackAt(n);
+  if (stage.graph) {
     const { look, mix } = lookAt(p);
-    if (p < 1) look.yaw += Math.sin(sway * 0.32) * 13 * (1 - ease(clamp(p / 0.9)));
+    if (p < 1) look.yaw += Math.sin(sway * 0.32) * 9 * (1 - ease(clamp(p / 0.9)));
+    if (p < 1.6) look.years += sway * 0.006 * (1 - ease(clamp(p / 1.6)));          // unwound again by the time the box has cleared
     stage.mix = mix;
     explorer!.bend(look, now.explore ?? 0);
     if ((now.explore ?? 0) > 0.5 && explorer!.framed) stage.mix = null;
@@ -158,7 +163,7 @@ function paint(): void {
     years = look.years;
     stage.apply(look);
     stage.render();
-    if (stage.graph) notes!.draw(here.id, inside, now[here.id] ?? 0);
+    notes!.draw(here.id, inside, now[here.id] ?? 0);
     explorer!.after(now.explore ?? 0);
     if ((now.sky ?? 0) > 0.05) sky!.draw(years);
     colour(look);
@@ -253,25 +258,96 @@ function eclipse(years: number): void {
   $("#nasa").textContent = hit ? `a ${kind(hit.type)} eclipse of the ${moon ? "Moon" : "Sun"}, ${formatJd(hit.jd)}` : "no eclipse in this cell";
 }
 
-// ---------------------------------------------------------------- play it for me
-let playing = false;
-const playButtons = [$<HTMLButtonElement>("#play")];
+// ---------------------------------------------------------------- play it for me, and the row of keys that goes with it
+const PACES: [number, string][] = [[1, "normal"], [1.5, "one and a half times"], [2, "double"], [0.5, "half"]];
+let playing = false, pace = 0, carry = 0, playedFrom = 0;
+/** A move under way to a chosen place in the story. */
+let glide: { from: number; to: number; t: number; seconds: number } | null = null;
+const stops = STOPS.map(([id, at]) => { const b = beats.find((x) => x.id === id)!; return b.from + (b.to - b.from) * at; });
+const jump = (q: number) => scrollTo({ top: q * view, behavior: "instant" as ScrollBehavior });
 function auto(dt: number): void {
+  if (glide) {
+    glide.t = Math.min(1, glide.t + dt / glide.seconds);
+    jump(lerp(glide.from, glide.to, ease(glide.t)));
+    if (glide.t >= 1) { glide = null; playedFrom = wanted(); }
+    return;
+  }
   if (!playing) return;
-  const at = wanted(), b = beats.find((x) => at < x.to) ?? beats[beats.length - 1];
-  if (b.id === "explore" && at > b.from + (b.to - b.from) * 0.3) { stopAuto(); return; }
-  // brisk: time to take in the picture and the heading. Whoever wants every word can stop it with a touch or the wheel
+  const at = wanted(), b = beats.find((x) => at < x.to) ?? beats[beats.length - 1], turn = b.from + (b.to - b.from) * 0.3;
+  if ((b.id === "explore" && at > turn && playedFrom < turn) || at > total - 0.01) { stopAuto(); return; }       // the visitor's turn, or the end
+  // brisk: time to take in the picture and the heading. Whoever wants every word can pause it or slow it down
   const words = (b.el.textContent ?? "").trim().split(/\s+/).length;
   const seconds = b.id === "top" ? 2.5 : clamp(words / 8 + 1.5, 5, Math.max(9, (b.to - b.from) * 2.9));
-  carry += ((b.to - b.from) * view * dt) / seconds;
+  carry += ((b.to - b.from) * view * dt * PACES[pace][0]) / seconds;
   const whole = Math.floor(carry);
   if (whole) { carry -= whole; scrollBy({ top: whole, behavior: "instant" as ScrollBehavior }); }
 }
-let carry = 0;
-function stopAuto(): void { if (!playing) return; playing = false; document.body.classList.remove("playing"); playButtons[0].textContent = "Play it for me"; }
-playButtons[0].addEventListener("click", () => { if (playing) stopAuto(); else { playing = true; document.body.classList.add("playing"); playButtons[0].textContent = "Stop"; } });
-for (const e of ["wheel", "touchmove", "keydown"] as const) addEventListener(e, stopAuto, { passive: true });
-addEventListener("pointerdown", (e) => { if (e.target !== playButtons[0]) stopAuto(); }, { passive: true });
+const deck = $("#deck"), run = $<HTMLButtonElement>("#run"), rack = $("#rack");
+function setPlaying(on: boolean): void {
+  if (playing === on) return;
+  playing = on; carry = 0; playedFrom = wanted();
+  document.body.classList.toggle("playing", on);
+  run.setAttribute("aria-label", on ? "Pause" : "Play");
+  touch();
+}
+function stopAuto(): void { glide = null; setPlaying(false); }
+/** Travel to a place in the story, slowly enough to see what happens on the way. */
+function travel(q: number): void {
+  const from = wanted();
+  if (CALM.matches) { jump(q); return; }
+  glide = { from, to: q, t: 0, seconds: clamp(0.7 + Math.abs(q - from) * 0.55, 0.9, 2.6) };
+}
+function hop(way: 1 | -1): void {
+  const at = glide?.to ?? wanted();
+  const q = way > 0 ? stops.find((s) => s > at + 0.05) : [...stops].reverse().find((s) => s < at - 0.05);
+  if (q !== undefined) travel(q);
+  else if (way > 0) { stopAuto(); $("#lab").scrollIntoView(); }
+}
+$("#play").addEventListener("click", () => setPlaying(true));
+run.addEventListener("click", () => { if (!playing && wanted() > total - 0.05) jump(0); glide = null; setPlaying(!playing); });
+$("#next").addEventListener("click", () => hop(1));
+$("#back").addEventListener("click", () => hop(-1));
+$("#pace").addEventListener("click", () => {
+  pace = (pace + 1) % PACES.length;
+  $("#pace-out").textContent = `${PACES[pace][0]}×`;
+  $("#pace").setAttribute("aria-label", `Playing speed: ${PACES[pace][1]}. Press to change it.`);
+});
+// a hand on the page takes over; a hand on the keys does not
+for (const e of ["wheel", "touchmove"] as const) addEventListener(e, stopAuto, { passive: true });
+addEventListener("pointerdown", (e) => { const t = e.target as Element; if (!t.closest("#play") && (!deck.contains(t) || t.closest("#when"))) stopAuto(); }, { passive: true });
+addEventListener("keydown", (e) => {
+  const t = e.target as HTMLElement;
+  if (e.altKey || e.ctrlKey || e.metaKey || t.closest("input, select, textarea, #when, #rack")) return;
+  if (document.body.classList.contains("in-story") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); hop(e.key === "ArrowRight" ? 1 : -1); return; }
+  if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key) || (e.key === " " && !t.closest("button, a, summary"))) stopAuto();
+});
+
+// the rack: a toothed bar with a tooth for each scene, the one in mesh in bronze
+const teeth = beats.map(() => rack.appendChild(document.createElement("i")));
+const titles = beats.map((b) => (b.el.querySelector("h1, h2")!.textContent ?? "").replace(/\s+/g, " ").trim());
+rack.setAttribute("aria-valuemax", String(beats.length));
+let inMesh = -1;
+function rackAt(n: number): void {
+  if (n === inMesh) return;
+  inMesh = n;
+  teeth.forEach((t, i) => { t.className = i < n ? "past" : i === n ? "here" : ""; });
+  rack.setAttribute("aria-valuenow", String(n + 1)); rack.setAttribute("aria-valuetext", `${n + 1} of ${beats.length}: ${titles[n]}`);
+}
+const settled = (n: number) => stops[STOPS.findIndex(([id]) => id === beats[n].id)];
+{
+  const name = $("#rack-name"), under = (e: PointerEvent) => { const r = teeth[0].getBoundingClientRect(), z = teeth[teeth.length - 1].getBoundingClientRect(); return Math.round(clamp((e.clientX - r.left) / (z.right - r.left) * beats.length - 0.5, 0, beats.length - 1)); };
+  const say = (n: number) => { name.textContent = titles[n]; name.style.left = `${((n + 0.5) / beats.length) * 100}%`; };
+  rack.addEventListener("pointermove", (e) => { const n = under(e); say(n); teeth.forEach((t, i) => t.classList.toggle("near", i === n)); });
+  rack.addEventListener("pointerleave", () => { for (const t of teeth) t.classList.remove("near"); });
+  rack.addEventListener("focus", () => say(Math.max(0, inMesh)));
+  rack.addEventListener("click", (e) => travel(settled(under(e as PointerEvent))));
+  rack.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+    const n = e.key === "Home" ? 0 : e.key === "End" ? beats.length - 1 : d ? clamp((glide ? beats.findIndex((b) => glide!.to < b.to) : inMesh) + d, 0, beats.length - 1) : -1;
+    if (n < 0) return;
+    e.preventDefault(); say(n); travel(settled(n));
+  });
+}
 
 // ---------------------------------------------------------------- the bar
 const links = [...document.querySelectorAll<HTMLAnchorElement>(".bar nav a")];
@@ -302,8 +378,6 @@ async function begin(): Promise<void> {
   if (!stage) { label.textContent = "This browser can't show the 3D machine. Everything below still works."; paint(); return; }
   stage.sets = sets(FOUND);
   stage.resize();
-  // the lump first: it is the opening picture, and the smaller file
-  const lump = stage.loadScan(scanUrl, pause).then(() => { document.body.classList.add("ready"); touch(); }, () => undefined);
   try {
     await stage.load(machineUrl, (f) => { label.textContent = f > 0.02 && f < 1 ? `Fetching sixty-nine gears, ${Math.round(f * 100)}%` : "Fetching sixty-nine gears"; });
   } catch {
@@ -316,9 +390,11 @@ async function begin(): Promise<void> {
   stage.scene.updateMatrixWorld(true);
   notes!.measured();
   explorer!.ready(); sky!.ready();
-  stage.warm({ ...FIRST, scan: 0, machine: 1 });
+  stage.warm(FIRST);
   document.body.classList.add("ready");
   started = true; touch();
+  // the opening picture is up: now the wreck, and every outline, while it is being read
+  const lump = stage.loadScan(scanUrl, pause).then(() => { stage.warm({ ...FIRST, scan: 1, machine: 0 }); touch(); }, () => undefined);
   await stage.drawLines(pause);
   await lump;
   touch();
@@ -329,7 +405,7 @@ void begin();
 /** For tests: go to a beat and draw it at once. */
 Object.assign(window, {
   __apart: {
-    stage, beats, get ready() { return started && !!stage?.parts.size && [...stage.parts.values()].some((x) => x.lines.length); },
+    stage, beats, get ready() { return started && !!stage?.lump && !!stage.parts.size && [...stage.parts.values()].some((x) => x.lines.length); },
     go(id: string, at: number) { const b = beats.find((x) => x.id === id)!; const q = b.from + (b.to - b.from) * at; scrollTo({ top: q * view, behavior: "instant" as ScrollBehavior }); p = q; stage?.resize(); paint(); return p; },
     get p() { return p; }, sky, explorer, civil: (y: number) => { const c = jdToCivil(EPOCH.jdn + y * TROPICAL_YEAR); return `${c.day}/${c.month}/${formatYear(c.year)}`; },
   },

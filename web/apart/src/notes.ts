@@ -159,7 +159,7 @@ export class Notes {
   }
   private scale(): string {
     const px = 50 / this.stage.mmPerPx, h = this.stage.canvas.clientHeight, w = this.stage.canvas.clientWidth;
-    const y = this.stage.narrow ? h * 0.55 : h - 40, x = this.stage.narrow ? w - px - 24 : w * 0.7 - px / 2;
+    const y = this.stage.narrow ? h * 0.55 : h - 96, x = this.stage.narrow ? w - px - 24 : w * 0.7 - px / 2;
     return this.line([x, y], [x + px, y], "strong") + this.line([x, y - 5], [x, y + 5], "strong") + this.line([x + px, y - 5], [x + px, y + 5], "strong") + this.text(x + px / 2, y - 8, "50 mm");
   }
 }

@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Antikythera, taken apart</title>
-    <meta name="description" content="A corroded lump from a shipwreck turned out to be a 2,000-year-old computer. See how it was rebuilt from its broken pieces, take its 69 gears apart, and check it against the real sky." />
+    <meta name="description" content="The ancient Greeks built a computer out of bronze gears. See what was left of it after 2,000 years in the sea, how it was rebuilt, and take its 69 gears apart." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Antikythera, taken apart" />
-    <meta property="og:description" content="A corroded lump from a shipwreck turned out to be a 2,000-year-old computer. See how it was rebuilt, and take its 69 gears apart." />
+    <meta property="og:description" content="The ancient Greeks built a computer out of bronze gears. See what was left of it, how it was rebuilt, and take its 69 gears apart." />
     <meta property="og:image" content="./share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#c3d4cb" />
+    <meta name="theme-color" content="#eaf1ec" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,6 +32,7 @@
         <a href="#lab" data-from="lab">Broken wheel</a>
         <a href="#sources" data-from="sources">Sources</a>
       </nav>
+      <a class="go" href="./exhibit/">Open the exhibit</a>
     </header>
 
     <main>
@@ -39,19 +41,20 @@
           <canvas id="machine" aria-label="The Antikythera mechanism in 3D. It turns as you scroll."></canvas>
           <div class="veil" id="veil"></div>
           <svg class="notes" id="notes" aria-hidden="true"></svg>
-          <p class="loading" id="loading" role="status">Bringing up the wreck</p>
+          <p class="loading" id="loading" role="status">Fetching sixty-nine gears</p>
 
           <article class="beat" data-beat="top">
-            <h1>This lump is a&nbsp;computer.</h1>
-            <p class="lead">It's more than 2,000 years old. Inside the crust are bronze gears that worked out where the Sun, the Moon and the planets would be. For at least the next thousand years, nothing we know of is as complex.</p>
-            <p>This page rebuilds it, following the model that Dr. Tony Freeth's team at University College London published in 2021.</p>
-            <p class="acts"><button class="button" id="play" type="button">Play it for me</button> <span class="quiet">or scroll at your own pace</span></p>
+            <h1>The ancient Greeks built a&nbsp;computer.</h1>
+            <p class="lead">It's more than 2,000 years old. Inside the box, bronze gears worked out where the Sun, the Moon and the planets would be. For at least the next thousand years, nothing we know of is as complex.</p>
+            <p>Only broken pieces came up from the sea. What you see here is a reconstruction, following the model that Dr. Tony Freeth's team at University College London published in 2021.</p>
+            <p class="acts"><button class="button" id="play" type="button">Play it for me</button> <a class="button ghost" href="./exhibit/">Play with it in the exhibit</a></p>
+            <p class="quiet">Or scroll at your own pace.</p>
           </article>
 
           <article class="beat" data-beat="wreck">
-            <h2>It should have been melted down.</h2>
-            <p>Bronze was worth money, and old bronze went back in the furnace. That is probably why no other machine like this has survived. This one was on a ship that sank off the Greek island of Antikythera around 70 to 60 BC, and the sea kept it.</p>
-            <p>Sponge divers brought it up in 1901. The next year Spyridon Stais noticed a gearwheel in the crust.</p>
+            <h2>This is the biggest piece left.</h2>
+            <p>It was on a ship that sank off the Greek island of Antikythera around 70 to 60 BC. Sponge divers brought it up in 1901, and the next year Spyridon Stais noticed a gearwheel in the crust.</p>
+            <p>Old bronze was worth money and went back in the furnace. That is probably why no other machine like this has survived. The sea kept this one.</p>
             <p class="fine">Fragment A, the largest of 82 pieces, from a CT scan of the original by Ashkan Pakzad (CC BY 4.0). X-rays have no color, so the color is ours.</p>
           </article>
 
@@ -67,8 +70,8 @@
           </article>
 
           <article class="beat" data-beat="whole">
-            <h2>Put together, it looks like&nbsp;this.</h2>
-            <p>A box about the size of a shoebox stood on end. The sky is on the front. A calendar and an eclipse predictor are on the back.</p>
+            <h2>Now put it back together.</h2>
+            <p>It makes a box about the size of a shoebox stood on end. The sky is on the front. A calendar and an eclipse predictor are on the back.</p>
             <p>The wooden case is a guess. The gearing inside follows the published model wheel for wheel.</p>
           </article>
 
@@ -167,6 +170,7 @@
             <h2>And it goes back in the box.</h2>
             <p id="tally">You just moved its sky two and a half years.</p>
             <p>Nobody knows who made it, or how many others there were. Below: a broken wheel to finish yourself, five problems with worked answers, and every source.</p>
+            <p class="acts"><a class="button" href="./exhibit/">Play with it in the exhibit</a></p>
           </article>
         </div>
       </div>
@@ -259,15 +263,24 @@
           <p class="cite" id="cite">Gregerson, S. (2026). Antikythera, taken apart: a working model of the Antikythera mechanism after Freeth et al. (2021). Samizdat Publications.</p>
           <p><button type="button" class="plain" id="copy-cite">Copy the citation</button></p>
 
-          <p class="credits">Built by Stewart Gregerson with Claude Code, after the published work above. The mistakes are ours, not theirs. Positions of the real sky from astronomy-engine by Don Cross (MIT). Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC). CT scan of Fragment A by Ashkan Pakzad (CC BY 4.0). The reconstruction is Freeth et al. 2021 (CC BY 4.0). For the narrated tour and every dial, see <a href="https://antikytheraexhibit.com/">the full exhibit</a>.</p>
+          <p class="credits">Built by Stewart Gregerson with Claude Code, after the published work above. This project is not associated with Dr. Freeth or his team, and any mistakes are ours. Positions of the real sky from astronomy-engine by Don Cross (MIT). Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC). CT scan of Fragment A by Ashkan Pakzad (CC BY 4.0). The reconstruction is Freeth et al. 2021 (CC BY 4.0). For the narrated tour and every dial, see <a href="./exhibit/">the full exhibit</a>.</p>
         </div>
       </section>
     </main>
 
-    <button class="when" id="when" type="button" aria-label="The date on the dials. Drag round the ring, or use the arrow keys, to move time.">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rim" cx="32" cy="32" r="25" /><path class="months" d="" /><g id="arm"><circle class="sun" cx="32" cy="7" r="6" /></g></svg>
-      <span><b id="date">12 May 205 BC</b><small>the date on the dials</small></span>
-    </button>
+    <div class="deck" id="deck" role="group" aria-label="Move through the story">
+      <div class="keys">
+        <button type="button" id="back" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg></button>
+        <button type="button" id="run" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-play" d="M7 4v16l13-8z" /><path class="is-pause" d="M7 4h4v16H7zM14 4h4v16h-4z" /></svg></button>
+        <button type="button" id="next"><span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg></button>
+        <button type="button" id="pace" aria-label="Playing speed: normal. Press to change it."><span>Speed</span> <b id="pace-out">1×</b></button>
+      </div>
+      <div class="rack" id="rack" role="slider" tabindex="0" aria-label="Scene" aria-valuemin="1"><output class="rack-name" id="rack-name"></output></div>
+      <button class="when" id="when" type="button" aria-label="The date on the dials. Drag round the ring, or use the arrow keys, to move time.">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rim" cx="32" cy="32" r="25" /><path class="months" d="" /><g id="arm"><circle class="sun" cx="32" cy="7" r="6" /></g></svg>
+        <span><b id="date">12 May 205 BC</b><small>the date on the dials</small></span>
+      </button>
+    </div>
     <noscript><p class="noscript">The machine needs JavaScript to turn. The text, the sources and the citation are all here without it.</p></noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
