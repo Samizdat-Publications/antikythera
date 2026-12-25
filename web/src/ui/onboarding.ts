@@ -136,6 +136,7 @@ export class Onboarding {
         <div class="onboard-foot">
           <label class="chk"><input type="checkbox" class="onboard-narrate" checked /> narration</label>
           <span class="onboard-keys small">← → keys · Esc closes</span>
+          <button class="mini onboard-more" aria-expanded="false" hidden>more</button>
           <span class="btns"><button class="mini onboard-prev">back</button><button class="mini onboard-next">next</button></span>
         </div>
         <span class="onboard-progress"><i></i></span>
@@ -145,6 +146,7 @@ export class Onboarding {
     this.el.querySelector(".onboard-close")!.addEventListener("click", () => this.close());
     this.el.querySelector(".onboard-min")!.addEventListener("click", () => this.setFolded(!this.el.classList.contains("folded")));
     try { if (localStorage.getItem("am_tour_folded") === "1") this.setFolded(true); } catch { /* ignore */ }
+    this.el.querySelector(".onboard-more")!.addEventListener("click", () => this.setOpen(!this.el.classList.contains("open")));
     this.el.querySelector(".onboard-prev")!.addEventListener("click", () => this.prev());
     this.el.querySelector(".onboard-next")!.addEventListener("click", () => this.next());
     this.el.querySelector<HTMLInputElement>(".onboard-narrate")!.addEventListener("change", (e) => {
@@ -179,6 +181,14 @@ export class Onboarding {
     (this.el.querySelector(".onboard-min") as HTMLButtonElement).textContent = on ? "+" : "–";
     (this.el.querySelector(".onboard-min") as HTMLButtonElement).title = on ? "open the card" : "fold the card away; the narration goes on";
     try { localStorage.setItem("am_tour_folded", on ? "1" : "0"); } catch { /* ignore */ }
+  }
+
+  /** On a phone the card shows the first lines of a leaf, so the machine can be seen above it; open, it shows them all. */
+  private setOpen(on: boolean): void {
+    this.el.classList.toggle("open", on);
+    const b = this.el.querySelector(".onboard-more") as HTMLButtonElement;
+    b.textContent = on ? "less" : "more"; b.setAttribute("aria-expanded", String(on));
+    this.fit();
   }
 
   start(at = 0): void {
@@ -230,7 +240,8 @@ export class Onboarding {
     this.el.querySelector(".onboard-next")!.textContent = this.index === this.steps.length - 1 ? "finish" : "next";
     s.run(this.hooks);
     this.speak();
-    this.fit();
+    (this.el.querySelector(".onboard-body") as HTMLElement).scrollTop = 0;
+    this.setOpen(false);
   }
 
   /**
@@ -246,6 +257,8 @@ export class Onboarding {
     const canvas = stage?.querySelector("canvas") ?? null;
     const docked = !!stage && stage.clientWidth >= 840 && stage.clientHeight >= 500;
     this.el.classList.toggle("docked", docked);
+    const body = this.el.querySelector(".onboard-body") as HTMLElement;
+    (this.el.querySelector(".onboard-more") as HTMLButtonElement).hidden = docked || (!this.el.classList.contains("open") && body.scrollHeight <= body.clientHeight + 2);
     this.el.style.setProperty("--onboard-lift", "0px");
     const vv = window.visualViewport;
     const visibleBottom = vv ? vv.offsetTop + vv.height : innerHeight;

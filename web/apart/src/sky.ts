@@ -125,6 +125,7 @@ export class SkyChart {
       return { b, trail };
     });
     g.setYears(years);
+    const names: { s: string; x: number; y: number; chosen: boolean }[] = [];
     x.globalAlpha = 1;
     x.fillStyle = "#6fb6d8"; dot(x, cx, cy, 5);
     for (const { b, trail } of spots) {
@@ -141,12 +142,22 @@ export class SkyChart {
       x.globalAlpha = 1; x.lineWidth = 3; x.strokeStyle = MACHINE; seg(x, P(m.lon, 0.93), P(m.lon, 0.995)); x.strokeStyle = REAL; seg(x, P(t, 0.93), P(t, 0.995));
       x.lineWidth = 1.5; x.strokeStyle = REAL; ring(x, tx, ty, 6);
       x.fillStyle = b.colour; dot(x, bx, by, chosen ? 7 : 5.5);
-      x.fillStyle = ink; const left = bx > cx + R * 0.62;
-      x.textAlign = left ? "right" : "left"; x.font = `${chosen ? 700 : 500} ${w < 420 ? 11 : 13}px Commissioner, sans-serif`; x.fillText(b.name, bx + (left ? -10 : 10), by - 9);
+      names.push({ s: b.name, x: bx, y: by, chosen });
       const row = this.rows.get(b.id)!;
       row.cells[1].textContent = `${Math.abs(err) < 0.05 ? "0.0" : (err > 0 ? "+" : "\u2212") + Math.abs(err).toFixed(1)}°`;
       row.classList.toggle("on", chosen);
       row.querySelector("button")!.setAttribute("aria-pressed", String(chosen));
+    }
+    // each name goes beside its dot, on the first side where it is clear of the other dots and names
+    const size = w < 420 ? 11 : 13, taken = names.map((n) => [n.x - 7, n.y - 7, n.x + 7, n.y + 7]);
+    x.textAlign = "left"; x.fillStyle = ink;
+    for (const n of names) {
+      x.font = `${n.chosen ? 700 : 500} ${size}px Commissioner, sans-serif`;
+      const wide = x.measureText(n.s).width, places = [[10, -9], [-10 - wide, -9], [10, 11], [-10 - wide, 11], [12, 1], [-12 - wide, 1], [-wide / 2, -17], [-wide / 2, 18]];
+      if (n.x > cx + R * 0.62) places.sort((a, b) => Number(a[0] > 0) - Number(b[0] > 0));
+      const box = ([dx, dy]: number[]) => [n.x + dx, n.y + dy - size * 0.6, n.x + dx + wide, n.y + dy + size * 0.6];
+      const at = places.find((q) => { const b = box(q); return !taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]); }) ?? places[0];
+      taken.push(box(at)); x.fillText(n.s, n.x + at[0], n.y + at[1]);
     }
     if (document.activeElement !== this.range || this.wind) this.range.value = String(Math.min(76, years));
     $("#year-out").textContent = years < 100 ? `${years.toFixed(1)}, ${formatJd(jd)}` : `${Math.round(years).toLocaleString("en-US")}, ${formatJd(jd)}`;
@@ -178,7 +189,9 @@ export class SkyChart {
     x.globalAlpha = 0.9; x.strokeStyle = REAL; x.lineWidth = 1.5; seg(x, [X(years), 4], [X(years), h - 18]);
     const worst = Math.max(...pts.map((q) => Math.abs(q[1])));
     const b = BODIES.find((q) => q.id === this.body)!;
-    $("#residual-cap").textContent = `${b.name}, set right on day one: machine minus sky, years ${from} to ${to}. Worst here: ${worst.toFixed(worst < 10 ? 1 : 0)}°. ${WHY[this.body]}`;
+    const more = document.createElement("span");
+    more.className = "more"; more.textContent = from < 150 ? WHY[this.body] : "Set right on day one, it has had centuries for small errors to add up.";
+    $("#residual-cap").replaceChildren(`${b.name}, machine minus sky, years ${from} to ${to}. Worst here: ${worst.toFixed(worst < 10 ? 1 : 0)}°. `, more);
   }
 }
 const WHY: Record<string, string> = {

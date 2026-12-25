@@ -168,7 +168,8 @@
   "structure": {
     "$comment": "Everything that is not a gear, from Freeth et al. 2021, SI 5.2 to 5.5, 6.2.2, 6.2.5 to 6.3 and Figs S10 to S16 and S20 to S23. Angles in degrees, seen from the front, on b1 for what turns with it and on the case for what does not; z in mm from the middle of b1. The depths behind b1 are read off the scaled section in Fig. S16f.",
     "b1": {"rim_inner_r": 53.1, "spoke_w": 17.0, "disc_r": 18.2, "disc_thick": 1.2, "bore_r": 4.58, "rivet_r": 10.9, "rivet_d": 4.5,
-           "bearing_B_r": 3.9, "bearing_C_r": 2.0, "countersink": {"r": 41.4, "d": 5.3, "depth": 1.1}},
+           "bearing_B_r": 3.9, "bearing_C_r": 2.0, "countersink": {"r": 41.4, "d": 5.3, "depth": 1.1},
+           "flat_A": {"r": 31.6, "along": 10.3, "across": 10.5, "depth": 1.1, "note": "the depressed flat on Spoke A, where the foot of Mercury's fixed arbor sits (Fig. S12a, SI 5.4, 6.2.8)"}},
     "short_pillars": {"r": 60.3, "angles": [154.0, 168.0, 334.0, 348.0], "length": 20.4, "shoulder": 16.2, "section": [3.6, 5.4]},
     "long_pillars": {"r": 61.9, "angles": [15.0, 105.0, 195.0, 285.0], "length": 32.0, "shoulder": 27.5, "section": [3.4, 4.6], "foot": [9.1, 6.9], "note": "halfway between the spokes (SI 5.2), each at the outer end of a foot that reaches inward (Figs S21a, S22b)"},
     "strap": {"z": 18.35, "thick": 1.6, "width": 25.3, "length": 127.0, "angle": 161.0, "note": "11 degrees from the line of Spokes B and D; it reaches to the edge of b1 (Fig. S21a)"},

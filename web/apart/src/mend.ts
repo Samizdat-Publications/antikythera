@@ -50,12 +50,13 @@ export function startMend(show: (id: string) => void): void {
     told.hidden = true; ask.hidden = true;
     tell(); wake();
   }
-  function set(n: number): void {
+  /** `done`: the hand has come to rest there. Passing over the answer on the way to somewhere else does not count. */
+  function set(n: number, done = true): void {
     if (solved) return;
     const w = wheel();
     guess = Math.round(clamp(n, ...w.range)); slide.value = String(guess);
     tell();
-    if (fits(w, guess)) { if (w.fits) { say.textContent = w.fits; ask.textContent = w.ask!; ask.hidden = false; } else if (guess === w.teeth) solve(); } else ask.hidden = true;
+    if (fits(w, guess)) { if (w.fits) { say.textContent = w.fits; ask.textContent = w.ask!; ask.hidden = false; } else if (done && guess === w.teeth) solve(); } else ask.hidden = true;
     wake();
   }
   function tell(): void {
@@ -74,7 +75,8 @@ export function startMend(show: (id: string) => void): void {
     if (still.matches) open = 1;
     wake();
   }
-  slide.addEventListener("input", () => set(Number(slide.value)));
+  slide.addEventListener("input", () => set(Number(slide.value), false));
+  slide.addEventListener("change", () => set(Number(slide.value)));
   fewer.addEventListener("click", () => set(guess - 1));
   more.addEventListener("click", () => set(guess + 1));
   ask.addEventListener("click", solve);
@@ -82,7 +84,7 @@ export function startMend(show: (id: string) => void): void {
   see.addEventListener("click", () => show(wheel().id));
   // a hand on the picture works too: drag sideways to add or take away teeth
   let n = 0;
-  drag(canvas, { start: () => { n = guess; return !solved; }, move: (_, dx) => set(n += dx / 12) });
+  drag(canvas, { start: () => { n = guess; return !solved; }, move: (_, dx) => set(n += dx / 12, false), end: () => set(guess) });
 
   /** One tooth's outline from its centre angle, for a wheel of radius 1. */
   const tooth = (x: Path2D, a: number, n: number, first: boolean) => {

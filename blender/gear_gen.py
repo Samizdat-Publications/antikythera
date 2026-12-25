@@ -109,10 +109,11 @@ def pin_travel(pin_r, offset, pin_radius, clearance=0.1):
 
 def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0,
                spokes=0, hub_r=None, rim_w=None, spoke_w=None, tip_r=None, root_r=None,
-               spoke_angle0=0.0, slot=None, holes=(), bore=None):
+               spoke_angle0=0.0, slot=None, holes=(), bore=None, flats=()):
     """slot: (r_mid, half_len, half_w) of a radial slot along local +x for another gear's pin (pin_travel). A
     solid gear has it cut through the web; a spoked one through the spoke that lies along +x.
     holes: (x, y, r) bearings bored through whichever spoke they fall on.
+    flats: (spoke angle, r_mid, along, across, depth) of a square-cornered recess sunk in the front of that spoke.
     bore: the outline of a hole that is not round (squared()), for a solid wheel on a squared arbor."""
     kw = {}
     if tip_r is not None:
@@ -158,11 +159,15 @@ def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0
             c, s = math.cos(ang), math.sin(ang)
             own = [(c * x + s * y, c * y - s * x, r) for x, y, r in holes]          # in the spoke's own frame
             own = [h for h in own if h[0] > 0 and abs(h[1]) < spoke_w / 2]
-            if own:
+            sunk = [q for q in flats if math.cos(q[0] - ang) > 0.999]
+            if own or sunk:
                 x0, x1, hw = root(spoke_w / 2), r_in + 0.2, spoke_w / 2
                 loops = [[(x0, -hw), (x1, -hw), (x1, hw), (x0, hw)]]
                 loops += [[(x + r * math.cos(TAU * i / 40), y + r * math.sin(TAU * i / 40)) for i in range(40)] for x, y, r in own]
+                loops += [[(r - a / 2, -w / 2), (r + a / 2, -w / 2), (r + a / 2, w / 2), (r - a / 2, w / 2)] for _, r, a, w, _ in sunk]
                 _prism(bm, [[(c * x - s * y, s * x + c * y) for x, y in lp] for lp in loops], z0 + 0.02 * thick, 0.96 * thick)
+                for _, r, a, w, d in sunk:                    # and the metal left under a recess
+                    _box(bm, r - a / 2 - 0.02, r + a / 2 + 0.02, w / 2 + 0.02, z0 + 0.02 * thick, z0 + 0.98 * thick - d, ang)
                 continue
             _box(bm, root(spoke_w / 2), r_in + 0.2, spoke_w / 2, z0 + 0.02 * thick, z0 + 0.98 * thick, ang)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)

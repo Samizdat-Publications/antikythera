@@ -40,4 +40,8 @@ export const job = (train: string): string => JOB[train];
 export const jobs = (id: string): string[] => TRAINS.filter((t) => t.gears.includes(id)).map((t) => JOB[t.name]);
 
 const FOLLOWERS: Record<string, string> = { mercury_ptr: "Mercury's arm", venus_ptr: "Venus's arm", true_sun_ptr: "The Sun's arm" };
-export const partName = (id: string): string => FOLLOWERS[id] ?? id;
+/** Found wheels, and the lettered ones behind them, go by the names the papers use. The rest have none, so they go by what they turn. */
+const FAMILY: [RegExp, string][] = [[/^fix/, "Fixed wheel"], [/^me/, "Mercury's wheel"], [/^ve/, "Venus's wheel"], [/^su/, "The Sun's wheel"], [/^ma/, "Mars's wheel"], [/^ju/, "Jupiter's wheel"], [/^sa/, "Saturn's wheel"], [/^nod/, "Dragon Hand's wheel"]];
+const family = (id: string) => FAMILY.find(([r]) => r.test(id) && gear(id)?.status !== "surviving")?.[1];
+export const wheelName = (id: string): string => family(id) ?? `Wheel ${id}`;
+export const partName = (id: string): string => FOLLOWERS[id] ?? (family(id) ? `${gear(id)!.teeth} teeth` : `${id}, ${gear(id)?.teeth}`);

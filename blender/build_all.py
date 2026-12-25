@@ -265,6 +265,7 @@ def build():
                      "holes": [(L[k].lx, L[k].ly, r) for k, r in (("nodes", sb["bearing_B_r"]), ("ve1", sb["bearing_C_r"]))]    # bearings in Spokes B and C
                      + [(sb["countersink"]["r"] * math.cos(math.radians(spec["spokes_deg"]["A"])), sb["countersink"]["r"] * math.sin(math.radians(spec["spokes_deg"]["A"])),
                          sb["countersink"]["d"] / 2)],
+                     "flats": [(math.radians(spec["spokes_deg"]["A"]), sb["flat_A"]["r"], sb["flat_A"]["along"], sb["flat_A"]["across"], sb["flat_A"]["depth"])],   # Fig. S12a
                      "spoke_angle0": math.radians(spec["spokes_deg"]["A"] % 90)}
         ob = gear_gen.make_gear(gid, g["teeth"], module, g["thick"], PROFILE, P[gid], bore, spokes,
                                 tip_r=tip_r, root_r=root_r, kind=kind, collection=c_gears, material=bronze, axis=axis, **shape,

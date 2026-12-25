@@ -29,7 +29,7 @@ export class Notes {
       else if (beat === "power") out = this.teeth(["b1"]);
       else if (beat === "moon") out = this.teeth(this.moonStep(t));
       else if (beat === "pinslot") out = this.pin();
-      else if (beat === "saros") out = this.cell();
+      else if (beat === "saros") out = this.cell(t > 0.87);
       else if (beat === "drawing") out = t < 0.6 ? this.elevation() + this.scale() : this.layers(t > 0.76 ? 1 : 0) + this.scale();
     }
     this.svg.style.opacity = String(alpha);
@@ -41,7 +41,7 @@ export class Notes {
     if (t < 0.3) return ["b2", "c1"];
     if (t < 0.52) return ["b2", "c1", "c2", "d1"];
     if (t < 0.74) return ["b2", "c1", "c2", "d1", "d2", "e2"];
-    return [];
+    return ["", "d2"];                                                    // the words have moved on to the 127
   }
   private text(x: number, y: number, s: string, anchor = "middle", cls = ""): string {
     return `<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
@@ -77,8 +77,8 @@ export class Notes {
   private dial(): string {
     const st = this.stage, [cx, cy] = st.project(V(0, 0, st.where("front_plate")?.z ?? 0));
     const px = 1 / st.mmPerPx;
-    const hands: [string, string][] = [["ptr_moon", "Moon"], ["ring_true_sun", "Sun"], ["ring_mercury", "Mercury"], ["ring_venus", "Venus"], ["ring_mars", "Mars"], ["ring_jupiter", "Jupiter"], ["ring_saturn", "Saturn"]];
-    const reach: Record<string, number> = { ptr_moon: 64, ring_true_sun: 64, ring_mercury: 36, ring_venus: 41, ring_mars: 52, ring_jupiter: 57, ring_saturn: 62 };
+    const hands: [string, string][] = [["ptr_moon", "Moon"], ["ring_true_sun", "Sun"], ["ring_mercury", "Mercury"], ["ring_venus", "Venus"], ["ring_mars", "Mars"], ["ring_jupiter", "Jupiter"], ["ring_saturn", "Saturn"], ["ptr_dragon", "Dragon Hand"], ["ptr_date", "Date"]];
+    const reach: Record<string, number> = { ptr_moon: 64, ring_true_sun: 64, ring_mercury: 36, ring_venus: 41, ring_mars: 52, ring_jupiter: 57, ring_saturn: 62, ptr_dragon: 64, ptr_date: 72 };
     const pts = hands.map(([id, name]) => {
       const w = st.where(id, [40, 0, 0]);
       if (!w) return null;
@@ -96,7 +96,9 @@ export class Notes {
       const from: P = [cx + Math.cos(p.a) * (reach[p.id] + 3) * px, cy - Math.sin(p.a) * (reach[p.id] + 3) * px];
       const mid: P = [cx + Math.cos(p.want) * R * px, cy - Math.sin(p.want) * R * px];
       const c = Math.cos(p.want), x = cx + c * R * px, y = cy - Math.sin(p.want) * R * px;
-      return this.line(from, mid, "halo") + this.line(from, mid) + this.tag(x, y, p.name, c > 0.35 ? "start" : c < -0.35 ? "end" : "middle");
+      const stone = /^ring_(?!true)/.test(p.id) ? st.project(st.where(p.id, [reach[p.id], 0, 0])!) : null;          // the stones are small: a ring round each
+      return (stone ? `<circle class="stone-halo" cx="${f(stone[0])}" cy="${f(stone[1])}" r="${f(3 * px)}"/><circle class="stone" cx="${f(stone[0])}" cy="${f(stone[1])}" r="${f(3 * px)}"/>` : "")
+        + this.line(from, mid, "halo") + this.line(from, mid) + this.tag(x, y, p.name, c > 0.35 ? "start" : c < -0.35 ? "end" : "middle");
     }).join("");
   }
 
@@ -135,10 +137,14 @@ export class Notes {
       + this.line([pa[0], pa[1] + 10], [pa[0], pa[1] + 4.6 * px]) + this.tag(pa[0], pa[1] + 5 * px, "two centers, 1.1 mm apart");
   }
 
-  /** A ring round the cell the eclipse hand's pin is in. */
-  private cell(): string {
-    const w = this.stage.where("pin_saros");
+  /** A ring round the eclipse hand's pin; once the picture has moved in, round the mark in the cell the pin is at. */
+  private cell(near: boolean): string {
+    const w = this.stage.where("pin_saros"), c = this.stage.where("ptr_saros");
     if (!w) return "";
+    if (near && c) {
+      const d = Math.hypot(w.x - c.x, w.y - c.y), [mx, my] = this.stage.project(V(w.x + ((w.x - c.x) / d) * 3.7, w.y + ((w.y - c.y) / d) * 3.7, w.z)), r = 3.1 / this.stage.mmPerPx;
+      return `<circle class="stone-halo" cx="${f(mx)}" cy="${f(my)}" r="${f(r)}"/><circle cx="${f(mx)}" cy="${f(my)}" r="${f(r)}"/>` + this.line([mx, my + r], [mx, my + r + 26]) + this.tag(mx, my + r + 34, "\u03A3, the Moon");
+    }
     const [x, y] = this.stage.project(w);
     return `<circle cx="${f(x)}" cy="${f(y)}" r="${this.stage.narrow ? 11 : 17}"/>`;
   }

@@ -2,7 +2,7 @@
 import { TRAINS } from "../../src/ui/inspector";
 import type { Look, Part, Stage } from "./stage";
 import { drag } from "./drag";
-import { GEARS, MESHES, TRAIN_NAMES, gear, job, jobs, partName, size } from "./data";
+import { GEARS, MESHES, TRAIN_NAMES, gear, job, jobs, partName, size, wheelName } from "./data";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
 const mix2 = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -50,13 +50,19 @@ export class Explorer {
         if (e.type === "pointerup" && h.moved <= 6 && this.on > 0.5) this.describe(stage.pick(e.offsetX, e.offsetY));
       },
     });
+    c.addEventListener("keydown", (e) => {
+      const d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
+      if (!d || this.on < 0.5 || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); this.spin = 0;
+      stage.hand.yaw += d[0]; stage.hand.pitch = Math.max(-80, Math.min(80, stage.hand.pitch + d[1])); this.touch();
+    });
     c.addEventListener("pointermove", (e) => { if (!this.held && this.on > 0.5 && e.pointerType === "mouse") c.style.cursor = stage.pick(e.offsetX, e.offsetY) ? "pointer" : ""; });
   }
   private wants: string | null = null;
-  /** Pick a wheel from elsewhere on the page: it lights up once the machine is in view, all of it and pulled apart, whatever was chosen here before. */
+  /** Pick a wheel from elsewhere on the page: it lights up once the machine is in view, pulled apart, with the wheels it works with. */
   choose(id: string): void {
-    this.wants = id; this.show = ""; this.pull = 1;
-    $<HTMLSelectElement>("#show").value = ""; $<HTMLInputElement>("#pull").value = "1";
+    this.wants = id; this.show = TRAINS.find((t) => t.gears.includes(id))?.name ?? ""; this.pull = 1;             // its own train alone, so it is not lost among the rest
+    $<HTMLSelectElement>("#show").value = this.show; $<HTMLInputElement>("#pull").value = "1";
     this.touch();
   }
   private zoom(k: number): void { this.stage.hand.zoom = Math.max(0.7, Math.min(6, this.stage.hand.zoom * k)); this.touch(); }
@@ -108,7 +114,7 @@ export class Explorer {
 
   bend(l: Look, on: number): void {
     this.on = on;
-    this.stage.canvas.classList.toggle("live", on > 0.5);
+    this.stage.canvas.classList.toggle("live", on > 0.5); this.stage.canvas.tabIndex = on > 0.5 ? 0 : -1;
     if (on < 0.5 && this.stage.canvas.style.cursor) this.stage.canvas.style.cursor = "";
     if (on < 0.5 && this.stage.picked) { this.stage.picked = null; this.describe(null); }
     if (on > 0.6 && this.wants) { const p = this.stage.parts.get(this.wants); this.wants = null; if (p) { this.describe(p); this.card.focus({ preventScroll: true }); } }
@@ -168,14 +174,14 @@ export class Explorer {
     }
     const m = size(id), node = this.stage.graph.get(id);
     const rate = Math.abs(node?.rate ?? 0);
-    const speed = rate < 1e-9 ? "Never. It is fixed" : rate >= 1 ? `${rate.toFixed(rate < 10 ? 2 : 1)} times a year` : `once in ${(1 / rate).toFixed(1)} years`;
+    const fixed = rate < 1e-9, speed = fixed ? "Never" : rate >= 1 ? `${rate.toFixed(rate < 10 ? 2 : 1)} times a year` : `once in ${(1 / rate).toFixed(1)} years`;
     const mates = MESHES.filter((x) => x.includes(id)).map(([a, b]) => (a === id ? b : a));
     const rows: [string, string][] = [["Teeth", String(g.teeth)]];
     if (m) rows.push(["Across", `${m.across.toFixed(1)} mm`], ["Thick", `${m.thick.toFixed(1)} mm`], ["Weight", `${m.grams.toFixed(m.grams < 10 ? 1 : 0)} g in bronze`]);
     rows.push(["Turns", speed]);
-    if (mates.length) rows.push(["Meshes with", mates.map((x) => `<button type="button" data-id="${x}">${partName(x)}, ${gear(x)?.teeth}</button>`).join(" ")]);
+    if (mates.length) rows.push(["Meshes with", mates.map((x) => `<button type="button" data-id="${x}">${partName(x)}</button>`).join(" ")]);
     const found = g.status === "surviving";
-    this.card.innerHTML = `<h3>Wheel ${id}</h3>${was(found)}<p>${jobs(id).slice(0, 2).join(" ")}</p><dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`;
+    this.card.innerHTML = `<h3>${wheelName(id)}</h3>${was(found)}<p>${fixed ? "Held still. The wheels that ride round it turn because it doesn't." : jobs(id).slice(0, 2).join(" ")}</p><dl>${rows.map(([a, b]) => `<div${a === "Thick" ? ' class="thick"' : ""}><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`;
     this.wire();
   }
   private wire(): void {

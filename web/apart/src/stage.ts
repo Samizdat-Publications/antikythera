@@ -464,7 +464,7 @@ export class Stage {
       line = Math.max(line, solid * l.draft);
       p.solid = solid; p.line = line;
       p.u.uSolid.value = solid; p.u.uPaint.value = l.draft;
-      const hot = p.id === this.picked || (this.picked !== null && p.owner === this.picked);
+      const hot = p.id === this.picked || (this.picked !== null && p.owner === this.picked && p.kind !== "pointer");      // not the ring or hand it turns, which may stand far off
       p.lineMat.opacity = hot ? 1 : line; p.lineMat.color.setRGB(...l.ink, THREE.SRGBColorSpace);
       for (const m of p.mats) { m.visible = solid > 0.01; if ("emissive" in m) (m as THREE.MeshStandardMaterial).emissive.setHex(hot && l.draft < 0.5 ? 0x3a2408 : 0); }
       for (const m of p.meshes) m.castShadow = solid > 0.5 && l.draft < 0.5;

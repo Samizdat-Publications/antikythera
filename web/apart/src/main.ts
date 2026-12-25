@@ -183,6 +183,7 @@ function paint(): void {
     if (here.id === "pinslot") swing(look.years);
   }
   colour(look);
+  loosen();
   if (here.id === "moon") steps(inside);
   if (here.id === "saros") eclipse(look.years);
   readout(look.years);
@@ -202,6 +203,8 @@ function colour(l: Look): void {
 
 // ---------------------------------------------------------------- the date in the corner: a ring that is one year
 const when = $<HTMLButtonElement>("#when"), arm = $("#arm");
+/** Outside the sky chart the date is only shown: the story sets it. */
+let loosen = () => {};
 $("#when .months").setAttribute("d", Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, q = (r: number) => `${(32 + r * Math.sin(a)).toFixed(1)} ${(32 - r * Math.cos(a)).toFixed(1)}`; return `M${q(17)}L${q(20)}`; }).join(""));
 let shown = "";
 function readout(years: number): void {
@@ -213,33 +216,23 @@ function readout(years: number): void {
 {
   let from = 0;
   const angle = (e: PointerEvent) => { const r = when.querySelector("svg")!.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY); };
-  /** On the sky chart the ring winds the machine itself; anywhere else the date belongs to the scroll. */
+  /** On the sky chart the ring winds the machine itself. */
   const free = () => started && (now.sky ?? 0) > 0.6;
+  loosen = () => { const on = free(); if (when.disabled === on) { when.disabled = !on; $("#date-note").textContent = on ? "drag the ring to move it" : "the date on the dials"; } };
   drag(when, {
-    start(e) { stopAuto(); from = angle(e); e.preventDefault(); when.focus({ preventScroll: true }); return true; },
+    start(e) { if (!free()) return false; stopAuto(); from = angle(e); e.preventDefault(); when.focus({ preventScroll: true }); return true; },
     move(e) {
       const a = angle(e);
       let d = a - from; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
       from = a;
-      const years = d / (Math.PI * 2);
-      if (free()) { sky!.nudge(years); return; }
-      // the scroll that moves the date this far, where the story is now; a slow stretch still moves at a hand's pace
-      const slope = (lookYears(p + 0.02) - lookYears(p)) / 0.02;
-      scrollBy({ top: clamp(years / Math.max(slope, 0.03), -0.4, 0.4) * view, behavior: "instant" });
+      if (free()) sky!.nudge(d / (Math.PI * 2));
     },
   });
   when.addEventListener("keydown", (e) => {
     const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
-    if (!d) return;
-    e.preventDefault(); stopAuto();
-    if (free()) sky!.nudge(d / 24); else scrollBy({ top: d * view * 0.12 });
+    if (!d || !free()) return;
+    e.preventDefault(); stopAuto(); sky!.nudge(d / 24);
   });
-}
-function lookYears(q: number): number {
-  let i = 0;
-  while (i < keys.length - 2 && keys[i + 1].p <= q) i++;
-  const a = keys[i], b = keys[i + 1];
-  return lerp(a.look.years, b.look.years, clamp((q - a.p) / (b.p - a.p)));
 }
 
 // ---------------------------------------------------------------- beats with something to do
@@ -251,7 +244,7 @@ function steps(t: number): void {
   const X = (deg: number) => 16 + (deg / 360) * 296, Y = (d: number) => 72 - d * 8;
   const pts = Array.from({ length: 121 }, (_, i) => `${X(i * 3).toFixed(1)},${Y((anomalyCorrection((i * 3 * Math.PI) / 180) * 180) / Math.PI).toFixed(1)}`);
   $("#swing").innerHTML = `<path class="axis" d="M16 72H312M16 12V132"/><text x="16" y="146">far from Earth</text><text x="164" y="146" text-anchor="middle">near</text><text x="312" y="146" text-anchor="end">far again</text>
-    <text x="20" y="${Y(6.5) - 5}">6.5° ahead</text><text x="312" y="${Y(-6.5) + 3}" text-anchor="end">6.5° behind</text><polyline points="${pts.join(" ")}"/><circle id="swing-dot" r="6"/>`;
+    <text x="238" y="${Y(6.5) + 34}" text-anchor="middle">6.5° ahead</text><text x="90" y="${Y(-6.5) - 26}" text-anchor="middle">6.5° behind</text><polyline points="${pts.join(" ")}"/><circle id="swing-dot" r="6"/>`;
 }
 function swing(years: number): void {
   const s = mechanismState(years, EPOCH.jdn, calib);
@@ -283,6 +276,8 @@ let ours: number | null = null;
 /** A move under way to a chosen place in the story. */
 let glide: { from: number; to: number; t: number; seconds: number } | null = null;
 const jump = (q: number) => scrollTo({ top: q * view, behavior: "instant" });
+/** Words in a scene, without the one line that stands in for them while it plays. */
+const count = (el: HTMLElement) => ((el.textContent ?? "").replace(el.querySelector(".gist")?.textContent ?? "", "")).trim().split(/\s+/).length;
 function auto(dt: number): void {
   if (!glide && !(playing && started)) { ours = null; return; }                     // Play pressed early waits for the machine to arrive
   if (ours !== null && Math.abs(scrollY - ours) > 2) { stopAuto(); return; }
@@ -294,7 +289,7 @@ function auto(dt: number): void {
     const at = wanted(), b = beats[SPANS.indexOf(spanAt(at))], long = b.to - b.from;
     if (at > TOTAL - 0.01) { stopAuto(); return; }
     // brisk: time to take in the picture and the heading. Whoever wants every word can pause it or slow it down
-    const words = (b.el.textContent ?? "").trim().split(/\s+/).length;
+    const words = count(b.el);
     const seconds = b.id === "top" ? 2.5 : clamp(words / 8 + 1.5, 5, Math.max(9, long * 2.9));
     carry += (long * view * dt * PACES[pace][0]) / seconds;
     const whole = Math.floor(carry);
@@ -325,7 +320,7 @@ function hop(way: 1 | -1): void {
   if (q !== undefined) travel(q);
   else if (way > 0) { stopAuto(); $("#papers").scrollIntoView(); }
 }
-$("#play").addEventListener("click", () => setPlaying(true));
+$("#play").addEventListener("click", (e) => { setPlaying(true); if (!(e as MouseEvent).detail) run.focus({ preventScroll: true }); });          // pressed from the keyboard, it hands on to the Pause key, since it is about to go
 run.addEventListener("click", () => { const on = !playing; stopAuto(); if (on && wanted() > TOTAL - 0.05) { jump(0); p = 0; } setPlaying(on); });
 $("#next").addEventListener("click", () => hop(1));
 $("#back").addEventListener("click", () => hop(-1));
@@ -340,7 +335,7 @@ addEventListener("pointerdown", (e) => { if (!(e.target as Element).closest("#pl
 addEventListener("click", (e) => { if ((e.target as Element).closest('a[href^="#"]')) stopAuto(); });
 addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement;
-  if (flat || e.altKey || e.ctrlKey || e.metaKey || t.closest("input, select, textarea, dialog, #when, #rack")) return;
+  if (flat || e.altKey || e.ctrlKey || e.metaKey || t.closest("input, select, textarea, dialog, #when, #rack, #machine")) return;
   if (document.body.classList.contains("in-story") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); hop(e.key === "ArrowRight" ? 1 : -1); return; }
   if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key) || (e.key === " " && !t.closest("button, a, summary"))) stopAuto();
 });
@@ -373,13 +368,15 @@ const settled = (n: number) => HALTS[STOPS.findIndex(([id]) => id === beats[n].i
 }
 
 // ---------------------------------------------------------------- the bar
-const links = [...document.querySelectorAll<HTMLAnchorElement>(".bar nav a")];
+const links = [...document.querySelectorAll<HTMLAnchorElement>(".bar nav a[data-from]")];
 const story1 = new IntersectionObserver((es) => { for (const e of es) document.body.classList.toggle("in-story", e.isIntersecting); }, { rootMargin: "-55% 0px -40% 0px" });
 story1.observe(story);
 /** Marks the link to the part being read. A link that is not showing leads nowhere just now, so it is passed over. */
 function spy(): void {
-  const on = links.filter((a) => a.offsetWidth && document.getElementById(a.dataset.from!)!.getBoundingClientRect().top < innerHeight * 0.5).at(-1);
-  if (on?.hasAttribute("aria-current")) return;
+  const past = (id: string) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight * 0.5;
+  let on = links.filter((a) => a.offsetWidth && past(a.dataset.from!)).at(-1);
+  if (on?.dataset.from === "sky" && past("close")) on = undefined;                    // the last scene has no link of its own
+  if (on ? on.hasAttribute("aria-current") : !links.some((a) => a.hasAttribute("aria-current"))) return;
   for (const a of links) if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
   const nav = links[0].parentElement!;
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - 20 });

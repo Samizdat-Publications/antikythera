@@ -235,7 +235,8 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     n64 = G["nod64"]
     bm = merge(rod(S["b1"]["bearing_B_r"] - 0.05, -B1_FRONT - 0.3, G["nod62"]["z"] - 0.65, 40), rod(1.2, G["nod62"]["z"] - 0.7, n64["z"] + 0.62))
     add("arbor_nodes", bm, "arbor", OBJ["nod62"])
-    foot = box(10.3, 10.5, 1.1, 0.0, 0.0, B1_FRONT - 0.4)
+    fa, face = S["b1"]["flat_A"], 0.48 * G["b1"]["thick"]                # the foot fills the flat on Spoke A and stands level with the spoke (Fig. S12a)
+    foot = box(fa["along"] - 0.1, fa["across"] - 0.1, fa["depth"] - 0.02, 0.0, 0.0, face - fa["depth"] / 2 + 0.01)
     me_top = G["me89"]["z"] + G["me89"]["thick"] / 2
     bm = merge(merge(foot, rod(1.05, B1_FRONT - 0.2, me_top + 0.75)), cross_pin(me_top + 0.42, 1.05))
     add("arbor_me1", bm, "arbor", b1, xy=(L["me1"].lx, L["me1"].ly), turn=spoke["A"])

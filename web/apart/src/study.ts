@@ -11,7 +11,7 @@ export const PROBLEMS: Problem[] = [
   { ask: "The Moon goes round the zodiac 254 times in 19 years. In the same 19 years, how many full moons are there?", unit: "full moons", answer: 235, within: 0,
     near: "A full moon needs the Moon to catch the Sun again, and the Sun has moved.",
     work: "The Moon has to lap the Sun. In 19 years the Moon makes 254 rounds and the Sun makes 19, so it laps the Sun 254 − 19 = 235 times. That is the number of months on the upper back dial." },
-  { ask: "Saturn makes 427 cycles in 442 years. You have to build that ratio from pairs of gears. What is the largest prime number of teeth, or a multiple of it, that you can't avoid cutting?", unit: "", answer: 61, within: 0,
+  { ask: "Saturn makes 427 cycles in 442 years. You have to build that ratio from pairs of gears. What is the largest prime you can't avoid? Some wheel has to have that many teeth, or a multiple of it.", unit: "", answer: 61, within: 0,
     near: "Factor both numbers.",
     work: "427 = 7 × 61 and 442 = 2 × 13 × 17. Nothing smaller multiplies up to 61, so some wheel must have 61 teeth or a multiple. The 2021 model has a 61-tooth wheel in Saturn's train for this reason." },
   { ask: "In the pin and slot, the two centers are 1.1 mm apart, and in the machine on this page the pin sits 9.67 mm from its own center. What is the most the slotted wheel can run ahead of the pin wheel, in degrees?", unit: "degrees", answer: 6.53, within: 0.15,

@@ -991,3 +991,17 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
   The two shots of the scan now stand at `FOUND_YEARS` with only the thirty found wheels inside.
 * **The README's pictures** have a script of their own: `python tools/landing/readme_media.py shots`, run the seven `rv_*` scripts and
   `readme_stills.js`, then `python tools/landing/readme_media.py`.
+
+## 2026-12-25, fifth round: two critics, and the recess on Spoke A
+
+* **Spoke A of the main wheel has a flat-bottomed recess** (Fig. S12a: 10.3 by 10.5 mm, 1.1 mm deep, centre 31.6 mm out), and the foot of
+  Mercury's fixed arbor sits in it. `structure.b1.flat_A` in `data/gears.json`; `gear_bmesh(flats=)` cuts it.
+* **While the main page plays by itself each scene says one line** (`.gist` in `index.html`), because nobody can read three paragraphs at
+  that pace. Paused, or stepped with Next, a scene says everything. The gist is left out of the word count that sets the pace.
+* **The date ring in the bar only winds the machine on the sky chart.** Anywhere else it used to scroll the story, which surprised people.
+* **The explorer shows the train of the wheel that was asked for** and lets the rest fade, so a small wheel can be found.
+* **The broken wheel is solved when the hand comes to rest** on the right count, not when a sweep passes over it.
+* Proposed wheels have no letters in the papers, so the page calls them by what they turn ("Venus's wheel, 44 teeth"), not by our ids.
+* **The exhibit's walkthrough card** keeps to three lines on a narrow stage, with "more" for the rest; docked beside the machine it is as
+  it was. The exhibit's top bar has "Main page" (`../`).
+* The pale ground of the main page stays `#eaf1ec`.

@@ -66,7 +66,7 @@ export const KEYS: Key[] = [
   { beat: "front", at: 0.22, years: 0.26, yaw: 0, pitch: 0, fit: [206, 206], target: [0, 0, "front_plate"] },
   { beat: "front", at: 0.97, years: 0.62 },
   { beat: "open", at: 0.25, years: 0.63, focus: "", yaw: -40, pitch: 14, fit: [280, 390], target: [0, -10, "case_left"] },
-  { beat: "open", at: 0.95, years: 0.64, open: 0.75, yaw: -48, fit: [380, 500] },
+  { beat: "open", at: 0.95, years: 0.64, open: 0.9, apart: 0.34, yaw: -64, pitch: 13, fit: [430, 580] },
   { beat: "apart", at: 0.32, years: 0.66, open: 1, shell: 0, apart: 1, yaw: -62, pitch: 16, fit: ["span", 330], target: [0, -8, ENDS], region: WIDE, regionNarrow: [0.02, 0.1, 0.98, 0.52] },
   { beat: "apart", at: 0.98, years: 0.73, yaw: -78, pitch: 10 },
   { beat: "power", at: 0.3, years: 0.76, apart: 0, open: 0, faces: 0, focus: "power", fade: 1, trace: 0.14, light: 2, yaw: 52, pitch: 16, fit: [178, 150], target: [26, 2, 4], region: RIGHT, regionNarrow: UP },
@@ -83,7 +83,8 @@ export const KEYS: Key[] = [
   { beat: "pinslot", at: 0.96, years: 1.134, follow: "k1" },
   { beat: "saros", at: 0.24, years: 1.17, light: 1.35, focus: "", fade: 0, faces: 1, shell: 1, yaw: 180, pitch: 0, fit: [168, 168], target: [0, "back_lower_dial", "back_lower_dial"] },
   { beat: "saros", at: 0.78, years: 1.538 },
-  { beat: "saros", at: 1, years: 1.5385 },
+  { beat: "saros", at: 0.9, years: 1.538, fit: [40, 40], follow: "pin_saros" },
+  { beat: "saros", at: 1, years: 1.5385, follow: "pin_saros" },
   { beat: "drawing", at: 0.26, years: 1.55, draft: 1, yaw: 360, pitch: 0, fov: 2, fit: [250, 390], target: [6, -12, "case_left"] },
   { beat: "drawing", at: 0.52, years: 1.555 },
   { beat: "drawing", at: 0.8, years: 1.565, yaw: 270, apart: 1, open: 1, shell: 0, fit: ["span", 330], target: [0, -8, ENDS], region: [0.37, 0.12, 0.985, 0.84], regionNarrow: [0.02, 0.1, 0.98, 0.5] },
@@ -99,7 +100,7 @@ export const KEYS: Key[] = [
 /** Where "Next" stops: each scene once it has settled, and twice or more where there is something to watch happen in it. */
 export const STOPS: [string, number][] = [
   ["top", 0], ["wreck", 0.62], ["xray", 0.7], ["found", 0.66], ["whole", 0.66], ["front", 0.3], ["front", 0.88], ["open", 0.8], ["apart", 0.7], ["power", 0.7],
-  ["moon", 0.26], ["moon", 0.48], ["moon", 0.7], ["moon", 0.92], ["pinslot", 0.6], ["saros", 0.3], ["saros", 0.85], ["drawing", 0.44], ["drawing", 0.9],
+  ["moon", 0.26], ["moon", 0.48], ["moon", 0.7], ["moon", 0.92], ["pinslot", 0.6], ["saros", 0.3], ["saros", 0.93], ["drawing", 0.44], ["drawing", 0.9],
   ["explore", 0.4], ["sky", 0.4], ["close", 0.75],
 ];
 

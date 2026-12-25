@@ -9,7 +9,7 @@ export function startPapers(): void {
   /** Full size, or all of it at once. The button always offers the other one, and is away when they are the same. */
   function fit(whole: boolean): void {
     box.classList.toggle("whole", whole);
-    size.textContent = whole ? "Full size" : "See all of it";
+    size.textContent = whole ? "Closer" : "See all of it";
     const w = Number(img.getAttribute("width")), h = Number(img.getAttribute("height"));
     size.hidden = w <= pic.clientWidth && h <= pic.clientHeight;
   }
@@ -23,7 +23,7 @@ export function startPapers(): void {
     $("#viewer-h").textContent = d.title!;
     $("#viewer-n").textContent = `${at + 1} of ${prints.length}`;
     $("#viewer-foot").replaceChildren(...[...b.closest("figure")!.querySelectorAll("figcaption > *")].map((e) => e.cloneNode(true)));
-    fit(Number(d.w) > pic.clientWidth);                                               // where full size is wider than the screen, start with all of it
+    fit(true);                                                                        // start with all of it
     pic.scrollTo(0, 0);
   }
   prints.forEach((b, i) => b.addEventListener("click", () => { box.showModal(); root.classList.add("locked"); show(i); pic.focus({ preventScroll: true }); }));
