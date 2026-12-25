@@ -7,6 +7,7 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 export default defineConfig({
   root: here,
   base: "./",
+  cacheDir: fileURLToPath(new URL("../node_modules/.vite-apart", import.meta.url)),   // its own: sharing the exhibit's cache breaks the chart when both servers run
   build: { target: "es2022", outDir: "dist", emptyOutDir: true, chunkSizeWarningLimit: 1500, assetsInlineLimit: 0 },
   server: { fs: { allow: [fileURLToPath(new URL("../..", import.meta.url))] } },
 });

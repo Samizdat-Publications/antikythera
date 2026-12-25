@@ -837,8 +837,8 @@ export class Viewer {
   get isolatedTrain(): string[] { return this.isolatedIds; }
 
   /**
-   * "Inside": the case, plates and dials lift away from the gears along their own axis and
-   * fade over ~1.1 s (the reverse when closing), so looking inside is the machine moving,
+   * "Inside": the case, the outer plates and the dials lift away from the gears along their own axis,
+   * the inner plates fade where they stand, all over ~1.1 s (the reverse when closing), so looking inside is the machine moving,
    * not a checkbox flipping.
    */
   setInside(on: boolean, animate = true): void {
@@ -857,7 +857,9 @@ export class Viewer {
         if (role === "case") {                                       // the boards part outwards
           const ax = Math.abs(w.x) > Math.abs(w.y) ? "x" : "y";
           d[ax] = Math.sign(w[ax] || 1) * 110;
-        } else d.z = (w.z >= 0 ? 1 : -1) * 90;
+        } else if (role === "dial" || /^(front_plate|back_plate|thumb_catch)/.test(o.name)) d.z = (w.z >= 0 ? 1 : -1) * 90;
+        // the plates in between (Strap, Circular Plate, Sub-Plate, brackets) stay where they are and fade: sent out, they would
+        // pass through the rings and hands in front of them
         const mats: THREE.Material[] = [];
         o.traverse((c) => {
           const m = c as THREE.Mesh;

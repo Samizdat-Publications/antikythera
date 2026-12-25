@@ -125,7 +125,6 @@ export class Cosmos {
   private bodies: Body[] = [];
   private graph: GearGraph | null = null;
   private lastYears = NaN;
-  private lastTruth = -1;
   private jd = 0;
   private hovered: string | null = null;
   private exposure = false;
@@ -174,11 +173,10 @@ export class Cosmos {
     if (jump) this.rebuild(years);
     else if (dy > 0) this.advance(years);
     this.lastYears = years;
-    if (performance.now() - this.lastTruth > 120) {
-      this.lastTruth = performance.now();
-      const sky = skyLongitudes(jd);
-      for (const b of this.bodies) b.trueLon = sky[b.spec.id] ?? b.trueLon;
-    }
+    // every time, never on a timer: it costs a tenth of a millisecond, and at a year a second a sky an eighth of a second
+    // old is six weeks out, which the ring then shows as the machine's error
+    const sky = skyLongitudes(jd);
+    for (const b of this.bodies) b.trueLon = sky[b.spec.id] ?? b.trueLon;
   }
 
   /**
