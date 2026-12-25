@@ -43,9 +43,9 @@ TOUR = [
      "Every other pointer is geared off that single rotation."),
     ("epoch", "front",
      "The machine has no clock inside it. It was set by hand once, on one particular day, and after that it only ever counts turns. "
-     "That day is the epoch. Nothing on the bronze states it, so scholars have worked it out from the eclipse glyphs on the Saros dial, by different methods. "
+     "That day is the epoch. Nothing on the bronze states it, so scholars have worked it out, by different methods. "
      "Carman and Evans, and Tony Freeth, both in 2014, arrived at the full moon of the twelfth of May, two hundred and five BC, for the start of the Saros dial, "
-     "Freeth from the glyphs' times, and with the caution that his model is not exact. "
+     "both from the eclipse glyphs, and Freeth with the caution that his model is not exact. "
      "Voulgaris and his colleagues argue for the eclipse of the twenty-second of December, one hundred and seventy-eight BC. "
      "Switch between them, and every dial re-sets. The epoch is a setting, not the day it was made: the wreck went down around seventy to sixty BC. "
      "Because the machine only knows turns, dates here are written as years since the epoch, and its errors grow the further you crank from it."),
@@ -88,8 +88,8 @@ TOUR = [
     ("cosmos", "front",
      "The 2021 reconstruction adds a cosmos on the front: rings for Mercury, Venus, the true Sun, Mars, Jupiter and Saturn, "
      "each planet with its own epicyclic module and a coloured stone. Two periods are read on the cover inscription, "
-     "462 years for Venus and 442 for Saturn; the others, and all the planetary gearing, are the 2021 team's reconstruction. "
-     "The team also proposes that each ring was marked where the Sun stands on it at its planet's stations, conjunctions "
+     "462 years for Venus and 442 for Saturn; the others, and all the planetary gearing but one wheel, found in Fragment D, are the 2021 team's reconstruction. "
+     "The team also proposes that each ring was marked where the Sun stands on it at its planet's greatest elongations, stations, conjunctions "
      "and oppositions, with index letters keying those marks to the lines of the cover inscription. "
      "Here they are cut where this machine puts them. "
      "Watch the red stone of Mars now. Its ring slows, stops, and runs backwards through its retrograde loop."),

@@ -62,6 +62,12 @@
         "web/apart"
       ],
       "port": 5182
+    },
+    {
+      "name": "antikythera-pages",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler@4", "pages", "dev", "site-dist", "--port", "8790"],
+      "port": 8790
     }
   ]
 }

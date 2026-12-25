@@ -268,7 +268,7 @@ function caption(): void {
     return;
   }
   if (viewer.fragmentShown) {
-    el.innerHTML = `${no("VIII")}${viewer.fragmentAlpha >= 0.98 ? "Fragment A, the largest piece the divers brought up, from the CT scan of the original" : "Fragment A from the CT scan, laid over the reconstruction by its own main wheel, which stands as it was found six days after the start"}`;
+    el.innerHTML = `${no("VIII")}${viewer.fragmentAlpha >= 0.98 ? "Fragment A, the largest piece the divers brought up, from the CT scan of the original" : "Fragment A from the CT scan, laid over the reconstruction, whose main wheel is turned to where it was found"}`;
     return;
   }
   const v = PLATES[viewer.currentView];

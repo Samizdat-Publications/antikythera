@@ -249,13 +249,13 @@ function steps(t: number): void {
 }
 {
   const X = (deg: number) => 16 + (deg / 360) * 296, Y = (d: number) => 72 - d * 8;
-  const pts = Array.from({ length: 121 }, (_, i) => `${X(i * 3).toFixed(1)},${Y((anomalyCorrection((i * 3 * Math.PI) / 180) * -180) / Math.PI).toFixed(1)}`);
+  const pts = Array.from({ length: 121 }, (_, i) => `${X(i * 3).toFixed(1)},${Y((anomalyCorrection((i * 3 * Math.PI) / 180) * 180) / Math.PI).toFixed(1)}`);
   $("#swing").innerHTML = `<path class="axis" d="M16 72H312M16 12V132"/><text x="16" y="146">far from Earth</text><text x="164" y="146" text-anchor="middle">near</text><text x="312" y="146" text-anchor="end">far again</text>
-    <text x="20" y="${Y(6.5) - 5}">6.5° ahead</text><text x="20" y="${Y(-6.5) + 3}">6.5° behind</text><polyline points="${pts.join(" ")}"/><circle id="swing-dot" r="6"/>`;
+    <text x="20" y="${Y(6.5) - 5}">6.5° ahead</text><text x="312" y="${Y(-6.5) + 3}" text-anchor="end">6.5° behind</text><polyline points="${pts.join(" ")}"/><circle id="swing-dot" r="6"/>`;
 }
 function swing(years: number): void {
   const s = mechanismState(years, EPOCH.jdn, calib);
-  const m = s.meanAnomaly, d = -(anomalyCorrection((m * Math.PI) / 180, PIN_SLOT.d, PIN_SLOT.r) * 180) / Math.PI;
+  const m = s.meanAnomaly, d = (anomalyCorrection((m * Math.PI) / 180, PIN_SLOT.d, PIN_SLOT.r) * 180) / Math.PI;
   const dot = $("#swing-dot");
   dot.setAttribute("cx", (16 + (m / 360) * 296).toFixed(1)); dot.setAttribute("cy", (72 - d * 8).toFixed(1));
 }

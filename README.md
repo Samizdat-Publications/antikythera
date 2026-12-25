@@ -1,6 +1,6 @@
 # Antikythera Cosmos
 
-![Status: v1.0](https://img.shields.io/badge/status-v1.0-2ea043)
+![Status: v1.4](https://img.shields.io/badge/status-v1.4-2ea043)
 
 **The oldest geared computer in the world, rebuilt from its tooth counts and turned by one crank in
 your browser.**
@@ -18,7 +18,7 @@ your browser.**
 </p>
 
 A working 3D reconstruction of the Antikythera mechanism, after the 2021 "Cosmos" model by Tony
-Freeth's team at UCL: 69 gears, the eight nested outputs of the front dial, and the Metonic,
+Freeth's team at UCL: 69 gears, the nine nested outputs of the front dial, and the Metonic,
 Callippic, Games, Saros and Exeligmos dials on the back. It is built parametrically in Blender 5.1
 from a single gear table, exported as glTF, and driven date by date in the browser, beside a column
 that holds what the machine predicts against what really happened.
@@ -56,7 +56,7 @@ running page; each opens the exhibit in that view.
 
 | | |
 |---|---|
-| [![The front dial](docs/landing/clips/view-front.webp)](https://antikytheraexhibit.com/exhibit/?view=front) **The front dial.** The zodiac, the Egyptian calendar (365 days, as the 2021 model has it), and the 2021 model's cosmos: rings for the planets, the true Sun and the date, with their index letters, under the Moon pointer and the Dragon Hand. | [![The back dials](docs/landing/clips/view-back.webp)](https://antikytheraexhibit.com/exhibit/?view=back) **The back dials.** The Metonic and Saros spirals, cut as slots for the pointers' pins to ride in, with the games, Callippic and Exeligmos dials. |
+| [![The front dial](docs/landing/clips/view-front.webp)](https://antikytheraexhibit.com/exhibit/?view=front) **The front dial.** The zodiac, the Egyptian calendar (365 days, as the 2021 model has it), and the 2021 model's cosmos: rings for the planets, the true Sun and the date, with their index letters, under the Moon pointer and the Dragon Hand (the 2021 team's own suggestion: nothing of it survives). | [![The back dials](docs/landing/clips/view-back.webp)](https://antikytheraexhibit.com/exhibit/?view=back) **The back dials.** The Metonic and Saros spirals, cut as slots for the pointers' pins to ride in, with the games, Callippic and Exeligmos dials. |
 | [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/exhibit/?apart=1) **Taken apart.** Every wheel slides out along its arbor and keeps turning, so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/exhibit/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
 | [![The sky it tracks](docs/landing/clips/view-sky.webp)](https://antikytheraexhibit.com/exhibit/?sky=1) **The sky it tracks.** The machine's cosmos drawn from its own gears; bronze is what the machine shows, verdigris the real sky. | [![The manuscript](docs/landing/clips/view-manuscript.webp)](https://antikytheraexhibit.com/exhibit/?theme=manuscript&view=front) **The manuscript.** The same exhibit as a scholar's copy of Ptolemy: parchment, iron-gall ink, red ochre, gold leaf for the Sun. |
 
@@ -167,7 +167,8 @@ order and the conventions that must not drift.
 
 * Reconstruction: Freeth, Higgon, Dacanalis, MacDonald, Georgakopoulou & Wojcik, *A Model of the
   Cosmos in the ancient Greek Antikythera Mechanism*, Sci. Rep. 11:5821 (2021), CC BY 4.0, and the
-  earlier AMRP papers (Freeth et al. 2006, 2008, 2012, 2014).
+  earlier papers (Freeth et al. 2006 and 2008, Freeth and Jones 2012, Freeth 2014). The front cover inscription, with 462
+  for Venus and 442 for Saturn, is read by Anastasiou et al., Almagest 7.1 (2016).
 * Eclipse ground truth: "Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC)", Five
   Millennium Canon of Solar and Lunar Eclipses. Ephemeris: astronomy-engine (Don Cross, MIT).
 * Parapegma and front dial inscriptions: Bitsakis and Jones, "The Front Dial and Parapegma
@@ -176,7 +177,7 @@ order and the conventions that must not drift.
   measurements) and Woan & Bayley 2024 (their statistical analysis). The teeth: Edmunds 2011 (JHA 42) and
   Szigety & Arenas 2025 (a preprint simulating his error estimates).
 * Epochs: Carman & Evans 2014 and Freeth 2014 (12 May 205 BC); Voulgaris, Mouratidis & Vossinakis 2023 (22 Dec 178 BC).
-* Fragment A's CT scan: Ashkan Pakzad, CC BY 4.0, thinned and turned the right way round, without a loose rod. The Moon's face: NASA's CGI Moon Kit (LROC colour
+* Fragment A: surface model by Ashkan Pakzad, CC BY 4.0, from the 2005 X-ray scan made with X-Tek Systems (now Nikon), thinned and turned the right way round, without a loose rod. The Moon's face: NASA's CGI Moon Kit (LROC colour
   mosaic), public domain. Rooms: Poly Haven HDRIs `studio_small_09` and `artist_workshop`, CC0.
   Layout reference: Thomas Weibel's CC BY reconstruction (thomasweibel.ch).
 * Narration: ElevenLabs, the library voice "David - Documentary".

@@ -98,7 +98,7 @@ for (const [address, file, canonical] of PAGES) {
     if (!/\.(js|css)$/.test(at.pathname)) continue;
     const code = (await text(at.pathname)).replace(/url\("data:[^"]*"\)/g, '');              // a picture written into a stylesheet has url()s of its own
     const inner = new Set([
-      ...[...code.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => new URL(m[1], at).href),                                                 // stylesheets
+      ...[...code.matchAll(/url\(["']?([^"')]+)["']?\)/g)].filter((m) => !m[1].includes('${')).map((m) => new URL(m[1], at).href),                                                 // stylesheets
       ...[...code.matchAll(/["'`](?:\.\/|assets\/)?([\w.-]+-[\w-]{8}\.(?:js|css|glb|json|jpg|png|hdr|woff2))["'`]/g)].map((m) => new URL(m[1], at).href), // hashed files beside it
       ...[...code.matchAll(/["'`](\.\/(?:models|hdri|data|textures|still|icons|audio)\/[\w./-]+(?:\?v=\w+)?)["'`]/g)].map((m) => new URL(m[1], base + address).href), // public files
     ].filter((u) => u.startsWith(`${base}/`)));

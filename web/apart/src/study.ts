@@ -14,7 +14,7 @@ export const PROBLEMS: Problem[] = [
   { ask: "Saturn makes 427 cycles in 442 years. You have to build that ratio from pairs of gears. What is the largest prime number of teeth, or a multiple of it, that you can't avoid cutting?", unit: "", answer: 61, within: 0,
     near: "Factor both numbers.",
     work: "427 = 7 × 61 and 442 = 2 × 13 × 17. Nothing smaller multiplies up to 61, so some wheel must have 61 teeth or a multiple. The 2021 model has a 61-tooth wheel in Saturn's train for this reason." },
-  { ask: "In the pin and slot, the two centers are 1.1 mm apart and the pin sits 9.67 mm from its own center. What is the most the slotted wheel can run ahead of the pin wheel, in degrees?", unit: "degrees", answer: 6.53, within: 0.15,
+  { ask: "In the pin and slot, the two centers are 1.1 mm apart, and in the machine on this page the pin sits 9.67 mm from its own center. What is the most the slotted wheel can run ahead of the pin wheel, in degrees?", unit: "degrees", answer: 6.53, within: 0.15,
     near: "Draw the triangle: the two centers and the pin. When is the angle at the pin largest?",
     work: "The lead is the angle at the pin in the triangle formed by the two centers and the pin. By the sine rule its sine is at most 1.1/9.67, so the angle is at most arcsin(0.1138) = 6.5°. The first term of the Moon's real unevenness is 6.3°." },
   { ask: "An eclipse comes back after 223 lunar months of 29.53059 days, but not at the same time of day. How many of these cycles until it does, to within an hour or so?", unit: "cycles", answer: 3, within: 0,

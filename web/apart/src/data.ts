@@ -23,7 +23,7 @@ const JOB: Record<string, string> = {
   "Saros": "Drives the 223-month eclipse spiral.",
   "Exeligmos": "Counts three eclipse cycles, to fix the hour.",
   "Phase ball": "Turns the little half-black ball that shows the Moon's phase.",
-  "Nodes (Dragon hand)": "Turns the hand that shows where eclipses can happen.",
+  "Nodes (Dragon hand)": "Turns the Dragon Hand, which points to where eclipses can happen. The hand is a suggestion of the 2021 team: nothing of it survives.",
   "Mercury": "Moves Mercury, loops included.",
   "Venus": "Moves Venus, loops included.",
   "True Sun": "Gives the Sun its slightly uneven year.",
