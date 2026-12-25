@@ -64,6 +64,29 @@ def test_layers_in_front_of_b1_match_the_pillars():
         assert back(s["circular_plate"]) > g[pin]["z"] > g[slot]["z"] > front(s["strap"]), pin
 
 
+def test_five_layers_between_strap_and_circular_plate():
+    """SI 6.2.2: five layers of wheels there, interleaved. Fig. 6b, 6c and 6d, from the plate back: Saturn's and Jupiter's first
+    wheels, Mars's first wheels, then the pairs of 86, of 65 and of 80, and last the slotted follower of the true Sun."""
+    s, g = SPEC["structure"], {x["id"]: x for x in SPEC["gears"]}
+    layers = [("sa61", "sa40", "sa68", "ju45", "ju40", "ju43"), ("ma38", "ma40", "ma71"), ("sa86a", "sa86b"), ("ju65a", "ju65b"), ("ma80a", "ma80b")]
+    lo, hi = s["strap"]["z"], s["circular_plate"]["z"]
+    assert {x["id"] for x in SPEC["gears"] if lo < x["z"] < hi} == {i for layer in layers for i in layer}
+    depth = [{g[i]["z"] for i in layer} for layer in layers]
+    assert all(len(d) == 1 for d in depth)
+    z = [d.pop() for d in depth]
+    assert z == sorted(z, reverse=True) and len(set(z)) == 5
+    assert next(f["z"] for f in SPEC["followers"] if f["id"] == "true_sun_ptr") < z[-1]
+
+
+def test_the_pin_disks_are_fixed_to_their_wheels():
+    """SI 4.2.2 and 5.4: the disk that carries the pin is fixed to the back of the wheel, for Mercury as for Venus."""
+    s, g = SPEC["structure"], {x["id"]: x for x in SPEC["gears"]}
+    for disk, wheel in (("mercury", "me20"), ("venus", "r1")):
+        d = s["disks"][disk]
+        assert abs(d["z"] + d["thick"] / 2 - (g[wheel]["z"] - g[wheel]["thick"] / 2)) < 0.01, disk
+    assert s["disks"]["mercury"]["z"] + s["disks"]["mercury"]["thick"] / 2 < g["me40"]["z"] - g["me40"]["thick"] / 2
+
+
 def test_axes_behind_b1_stand_where_the_ct_slice_shows_them():
     """SI Fig. S16a, scaled by the wheels in the picture: l at 36 to 37 degrees, m at 88 degrees and 47.0 mm out."""
     polar = lambda k: (math.hypot(L[k].x, L[k].y), math.degrees(math.atan2(L[k].y, L[k].x)))

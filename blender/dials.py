@@ -511,11 +511,11 @@ def build():
     base = lambda gid: GEARS[gid]["z"] - GEARS[gid]["thick"] / 2
     foot = {f["id"]: f["z"] - f["thick"] / 2 for f in SPEC["followers"]}
     top = lambda name: ARM_Z[name] + 0.5
-    tubes = [("b1", 10.5, 9.6, plate["z"] + plate["thick"] / 2, top("date")), ("sa86b", 9.2, 8.4, base("sa86b"), top("saturn")),
+    tubes = [("b1", 10.5, 9.6, plate["z"] + plate["thick"] / 2 - 0.05, top("date")), ("sa86b", 9.2, 8.4, base("sa86b"), top("saturn")),
              ("ju65b", 8.0, 7.3, base("ju65b"), top("jupiter")), ("ma80b", 6.9, 6.2, base("ma80b"), top("mars")),
              ("true_sun_ptr", 5.8, 5.1, foot["true_sun_ptr"], top("true_sun")), ("venus_ptr", 4.8, 4.2, foot["venus_ptr"], top("venus")),
-             ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], top("mercury")), ("nod48", 3.1, 2.6, base("nod48"), 39.2 + UP),
-             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.4 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 57.7 + UP)]      # the lunar arbor goes up to the dome in the cap
+             ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], top("mercury")), ("nod48", 3.1, 2.6, base("nod48"), 39.3 + UP),
+             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.5 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 57.7 + UP)]      # the lunar arbor goes up to the dome in the cap
     for host, ro, ri, z0, z1 in tubes:
         h = OBJ[host]
         bm = cylinder_bm(ro, 0.0, z1 - z0, 32, r_in=ri)

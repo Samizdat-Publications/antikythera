@@ -182,7 +182,7 @@ order and the conventions that must not drift.
   Layout reference: Thomas Weibel's CC BY reconstruction (thomasweibel.ch).
 * Narration: ElevenLabs, the library voice "David - Documentary".
 
-The parapegma's Greek wording and the Saros glyph hours beyond the surviving cells are schematic
+The parapegma's Greek wording and the Saros glyph hours no longer readable are schematic
 reconstructions; the index letters stand where Bitsakis and Jones 2016 place them (see NOTES.md).
 Built by Stewart Gregerson with Claude Code.
 

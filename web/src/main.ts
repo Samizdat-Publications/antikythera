@@ -1,5 +1,6 @@
 import { Viewer, REDUCE_MOTION, type Theme } from "./scene/viewer";
 import { EPOCHS, mechanismState, zodiacAt, type MechanismState, type Calibration } from "./mech/mechanism";
+import { ownTurn } from "./mech/gearGraph";
 import { civilToJdn, formatJd, TROPICAL_YEAR } from "./astro/jd";
 import { drawMoon } from "./ui/moon";
 import { calibrate, CELL_FULL_MOON, type CalibrationSet } from "./astro/calibration";
@@ -69,7 +70,7 @@ try {
   if (new URLSearchParams(location.search).get("webgl") === "0") throw new Error("webgl disabled by ?webgl=0");
   viewer = new Viewer({
     canvas,
-    url: "./models/antikythera.glb?v=8abd618d",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
+    url: "./models/antikythera.glb?v=fad171ae",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
     onProgress: (loaded, total) => {
       const mb = (n: number) => (n / 1048576).toFixed(1);
       progressLine = `loading the mechanism<span class="sub">${total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`} · 69 gears, 17 trains</span>`;
@@ -776,8 +777,8 @@ viewer.onHover = (id) => {
   const el = (cls: string, text: string) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; };
   hover.append(el("name", NAMES[id] ?? id));
   if (n?.teeth) {
-    const r = Math.abs(n.rate);
-    const turns = r >= 1 ? `turns ${r.toFixed(r >= 10 ? 1 : 2)} times a year` : r > 0 ? `one turn every ${(1 / r).toFixed(1)} years` : "fixed";
+    const { rate: r, carried, fixed } = ownTurn(n);
+    const turns = fixed ? "fixed" : (Math.abs(r - 1) < 1e-6 ? "turns once a year" : r > 1 ? `turns ${r.toFixed(r >= 10 ? 1 : 2)} times a year` : `one turn every ${(1 / r).toFixed(1)} years`) + (carried ? " on its own arbor" : "");
     hover.append(el("meta", `${n.teeth} teeth · ${turns}`));
   }
   if (n?.status) hover.append(el("tag", n.status));

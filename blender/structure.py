@@ -19,8 +19,9 @@ TAU = 2 * math.pi
 # What there is something left of in the fragments, by the start of its name; every other support is proposed. The sites
 # read it as `am_found` when they show only what survives (2021 SI 5.2 to 5.5 for Fragments A and D; for the arbors at the
 # back the colours of Fig. S20, where red is hypothetical: only the far ends of n and o are black, p and the Callippic's are
-# red). Of the eight pillars two short ones are left, next to Spoke B, and one long one with the root of a second (SI 5.2).
-FOUND = ("pillar_short_2", "pillar_short_3", "pillar_long_0", "pillar_long_1", "b1_disc", "mean_sun_block", "bracket_foot", "fixed_tube",
+# red). Of the eight pillars two short ones are left, next to Spoke B,
+# and on either side of them one long one and the root of a second (SI 5.2, Fig. S11a).
+FOUND = ("pillar_short_2", "pillar_short_3", "pillar_long_0", "pillar_long_3", "bush_b", "b1_disc", "mean_sun_block", "bracket_foot", "fixed_tube",
          "main_plate", "d_plate", "arbor_ve3", "disk_venus", "arbor_c", "arbor_d", "arbor_l", "arbor_m", "arbor_n", "arbor_o",
          "arbor_f", "arbor_g", "arbor_h", "arbor_i", "arbor_e", "pipe_e", "collar_e", "stud_k", "pipe_b", "spacer_", "rim_bracket_")
 NOT_FOUND = ("arbor_cal", "arbor_me", "arbor_nodes")
@@ -165,6 +166,9 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     for a in spoke.values():                                            # one rivet to a spoke, flush, right through to b2 (Figs S12, S16a)
         disc = merge(disc, at(rod(sb["rivet_d"] / 2, K("b2") - 0.05, F0 + 0.05, 28), sb["rivet_r"] * math.cos(a), sb["rivet_r"] * math.sin(a)))
     add("b1_disc", disc, "arbor", b1)
+    # the bush in Spoke B in which the arbor of 62 and 64 turns: 9.7 mm across outside, 6.6 inside (Freeth & Jones 2012, Fig. 13)
+    nx, ny = L["nodes"].lx, L["nodes"].ly
+    add("bush_b", rod(sb["bush_B_r"], -B1_FRONT - 0.12, B1_FRONT + 0.12, 48, r_in=sb["bearing_B_r"]), "arbor", b1, xy=(nx, ny))
 
     def pillar(name, q, angle, hole_z):
         """A bar standing on the rim: a shoulder carries the plate, a thinner pierced end goes through it and takes a pin. A long
@@ -233,7 +237,7 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     strap_front = st["z"] + st["thick"] / 2
     strap_back = st["z"] - st["thick"] / 2
     n64 = G["nod64"]
-    bm = merge(rod(S["b1"]["bearing_B_r"] - 0.05, -B1_FRONT - 0.3, G["nod62"]["z"] - 0.65, 40), rod(1.2, G["nod62"]["z"] - 0.7, n64["z"] + 0.62))
+    bm = merge(rod(S["b1"]["bearing_B_r"] - 0.03, -B1_FRONT - 0.3, G["nod62"]["z"] - 0.65, 40), rod(1.2, G["nod62"]["z"] - 0.7, n64["z"] + 0.62))
     add("arbor_nodes", bm, "arbor", OBJ["nod62"])
     fa, face = S["b1"]["flat_A"], 0.48 * G["b1"]["thick"]                # the foot fills the flat on Spoke A and stands level with the spoke (Fig. S12a)
     foot = box(fa["along"] - 0.1, fa["across"] - 0.1, fa["depth"] - 0.02, 0.0, 0.0, face - fa["depth"] / 2 + 0.01)
@@ -242,8 +246,10 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     add("arbor_me1", bm, "arbor", b1, xy=(L["me1"].lx, L["me1"].ly), turn=spoke["A"])
     add("pipe_me1", rod(2.2, G["me72"]["z"] - 0.8, me_top + 0.12, 32, r_in=1.12), "arbor", OBJ["me72"])
     dm, dv = S["disks"]["mercury"], S["disks"]["venus"]
-    add("arbor_me2", merge(rod(1.0, G["me40"]["z"] - G["me40"]["thick"] / 2 - 0.25, strap_front + 0.9), cross_pin(strap_front + 0.4, 1.0)), "arbor", OBJ["me40"])
-    add("arbor_me3", merge(rod(1.0, dm["z"] - dm["thick"] / 2 - 0.1, strap_front + 0.9), cross_pin(strap_front + 0.4, 1.0)), "arbor", OBJ["me20"])
+    ma = S["mercury_arbors"]                                             # each turns in the Strap, a drum between it and the wheel (Fig. 6f)
+    for k, gid, z0 in (("me2", "me40", K("me40") - 0.08), ("me3", "me20", dm["z"] - dm["thick"] / 2 - 0.1)):
+        bm = merge(rod(ma["r"], z0, strap_front + 0.9, 32), cross_pin(strap_front + 0.4, ma["r"]))
+        add("arbor_" + k, merge(bm, rod(ma["drum_r"], F(gid) - 0.02, strap_back - 0.12, 56)), "arbor", OBJ[gid])
     bm = merge(rod(1.96, -B1_FRONT - 0.3, G["ve44"]["z"] - G["ve44"]["thick"] / 2, 32), rod(1.0, -B1_FRONT, G["ve34"]["z"] + 1.35))
     add("arbor_ve1", merge(bm, cross_pin(G["ve34"]["z"] + 0.95, 1.0)), "arbor", OBJ["ve44"])
     dp = S["d_plate"]
@@ -254,7 +260,8 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     r1, va = G["r1"], S["venus_arbor"]
     back, front = dv["z"] - dv["thick"] / 2, r1["z"] + r1["thick"] / 2
     bm = slab([H["squared"](va["square"])], back - 0.03, front + 0.01)
-    bm = merge(bm, merge(rod(va["round_r"], front + 0.01, d1 + 1.1, 36), cross_pin(d1 + 0.45, va["round_r"])))
+    bm = merge(bm, merge(rod(va["round_r"], front + 0.01, d1 + 0.9, 36), cross_pin(d1 + 0.45, va["round_r"])))
+    bm = merge(bm, merge(rod(va["round_r"] - 0.3, d1 + 0.88, d1 + 1.05, 36), rod(va["round_r"] - 1.0, d1 + 1.03, d1 + 1.17, 36)))      # its end a little rounded
     for deg in va["rivet_angles"]:
         t = math.radians(deg)
         bm = merge(bm, at(rod(va["rivet_d"] / 2, back - 0.03, front + 0.01, 20), va["rivet_r"] * math.cos(t), va["rivet_r"] * math.sin(t)))
@@ -267,7 +274,7 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     cut = [circle(5.4, 40)]                                             # the planets' tubes
     cut.append(circle(5.8, 40, *into(L["ve3"].lx, L["ve3"].ly)))        # the end of Venus's arbor, sunk below the Strap's face
     for k in ("me2", "me3"):
-        cut.append(circle(1.02, 20, *into(L[k].lx, L[k].ly)))
+        cut.append(circle(S["mercury_arbors"]["r"] + 0.03, 32, *into(L[k].lx, L[k].ly)))
     for deg in S["short_pillars"]["angles"]:
         t = math.radians(deg) - turn
         cut.append(rect(S["short_pillars"]["r"] * math.cos(t), S["short_pillars"]["r"] * math.sin(t), pt - 1.1, pw - 1.5, t))
@@ -290,27 +297,38 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     for deg in S["long_pillars"]["angles"]:
         t = math.radians(deg)
         cut.append(rect(S["long_pillars"]["r"] * math.cos(t), S["long_pillars"]["r"] * math.sin(t), pt - 1.1, pw - 1.5, t))
-    for k, rr in (("sa1", 1.22), ("ju1", 1.22), ("su1", 3.05)):
-        cut.append(circle(rr, 28, L[k].lx, L[k].ly))
+    ca = S["cp_arbors"]
+    for k in ("sa1", "ju1", "su1"):
+        cut.append(circle(ca["round_r"] + 0.04, 40, L[k].lx, L[k].ly))
+    for k, side in ca["tangs"].items():                                 # the squares of the fixed ones, in line with the spokes (Fig. 6a)
+        cut.append(rect(L[k].lx, L[k].ly, side + 0.08, side + 0.08, spoke["A"]))
     disc = slab([circle(cp["r"], 160)] + cut, cp0, cp1)
     plate = add("circular_plate", H["gridded"](disc, 9.0), "plate_b1", b1, z=cp["z"], mat=plate_mat)
 
     # arbors that go through it, turning
     for k, host, z_in, z_out in (("sa1", "sa52", G["sa61"]["z"], G["sa52"]["z"]), ("ju1", "ju64", G["ma38"]["z"], G["ju64"]["z"])):
-        add("arbor_" + k, merge(merge(rod(1.2, z_in - 1.3, z_out + 0.85), cross_pin(z_in - 0.81, 1.2)), rod(2.3, cp1 + 0.02, z_out - 0.45, 28)), "arbor", OBJ[host])
+        bm = merge(slab([H["squared"](ca["square"])], z_in - 2.5, z_out + 1.0), cross_pin(z_in - 1.45, ca["square"] / 2 + 1.0))
+        bm = merge(bm, rod(ca["round_r"], z_in + 0.52 if k == "sa1" else G["ju45"]["z"] + 0.52, z_out - 0.48, 40))
+        add("arbor_" + k, merge(bm, rod(3.5, cp1 + 0.02, z_out - 0.48, 40)), "arbor", OBJ[host])      # a collar keeps the wheel off the plate
+    # the Sun's ends behind the plate in a boss, pinned to it, that carries the pin out of centre (Fig. 6c)
     zs = next(f for f in spec["followers"] if f["id"] == "true_sun_ptr")
-    add("arbor_su1", rod(3.0, zs["z"] + zs["thick"] / 2 + 1.5, G["su56"]["z"] + 0.8, 40), "arbor", OBJ["su56"])
+    zf, z_out = zs["z"] + zs["thick"] / 2, G["su56"]["z"]
+    bm = merge(slab([H["squared"](ca["square"])], z_out - 0.52, z_out + 1.0), rod(ca["round_r"], cp0 - 0.2, z_out - 0.48, 40))
+    bm = merge(merge(bm, rod(3.5, cp1 + 0.02, z_out - 0.48, 40)), rod(ca["sun_boss_r"], zf + 1.5, cp0 - 0.15, 48))
+    add("arbor_su1", merge(bm, cross_pin(cp0 - 2.2, ca["sun_boss_r"] + 0.3)), "arbor", OBJ["su56"])
+    tang = lambda k: at(slab([rect(0.0, 0.0, ca["tangs"][k], ca["tangs"][k], spoke["A"])], cp0 - 0.02, cp1), 0.0, 0.0)
     # and studs fixed in its back, on which the idlers and the pairs with a pin and a slot turn. A pair shares a stepped
     # stud: the step is the distance between its two axes, which is what makes the planet run fast, slow and backward
     for k, gid in (("sa2", "sa40"), ("ju2", "ju40"), ("ma2", "ma40")):
         zz = G[gid]["z"]
-        add("stud_" + k, merge(merge(rod(1.0, zz - 1.35, cp0 + 0.6), cross_pin(zz - 0.95, 1.0)), rod(1.9, zz + 0.62, cp0, 28)), "plate_b1", plate, xy=(L[k].lx, L[k].ly))
-    for k3, k4, pin_g, slot_g, r_big, r_small in (("sa3", "sa4", "sa68", "sa86a", 2.6, 0.8), ("ju3", "ju4", "ju43", "ju65a", 4.0, 1.2), ("ma3", "ma4", "ma71", "ma80a", 8.0, 1.3)):
+        add("stud_" + k, merge(merge(merge(rod(1.6, zz - 1.6, cp0, 32), cross_pin(zz - 1.05, 1.6)), rod(2.4, zz + 0.62, cp0, 32)), tang(k)), "plate_b1", plate, xy=(L[k].lx, L[k].ly))
+    for k3, k4, pin_g, slot_g, r_big, r_small in (("sa3", "sa4", "sa68", "sa86a", 3.0, 1.3), ("ju3", "ju4", "ju43", "ju65a", 3.1, 1.3), ("ma3", "ma4", "ma71", "ma80a", 8.0, 1.3)):
         zp, zq = G[pin_g]["z"], G[slot_g]["z"]
-        step = (zp + zq) / 2
+        step = zq + 0.62                                                 # the thick part reaches down to the slotted wheel
         dx, dy = L[k4].lx - L[k3].lx, L[k4].ly - L[k3].ly
         bm = merge(rod(r_big, step, cp0 + 0.05, 48), at(rod(r_small, zq - 1.15, step + 0.1), dx, dy))
-        bm = merge(bm, at(cross_pin(zq - 0.85, r_small, math.atan2(dy, dx) + 1.2), dx, dy))
+        bm = merge(merge(bm, at(cross_pin(zq - 0.85, r_small, math.atan2(dy, dx) + 1.2), dx, dy)), tang(k3))
+        bm = merge(bm, rod(r_big + 0.6, zp - 1.1, zp - 0.62, 48))       # and a collar on it holds the wheel with the pin up
         if cp0 - (zp + 0.5) > 0.5:                                      # a shoulder keeps the wheel off the plate
             bm = merge(bm, rod(r_big + 0.7, zp + 0.62, cp0, 48))
         add("stud_" + k3, bm, "plate_b1", plate, xy=(L[k3].lx, L[k3].ly))
@@ -335,6 +353,9 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
         bm = merge(bm, at(rod(2.0, s1 - 0.05, back, 20), 89.0 * math.cos(a), 89.0 * math.sin(a)))
     fix = G["fix56"]
     front56 = fix["z"] + fix["thick"] / 2
-    bm = merge(bm, rod(12.9, front56 - 0.02, s0 + 0.05, 56, r_in=11.0))   # the collar the fixed 56 is riveted to it by
+    bm = merge(bm, rod(12.9, front56 - 0.02, s0 + 0.05, 56, r_in=sp["bore_r"]))   # the collar between it and the fixed 56: with them, a long bearing for the tubes
+    for k in range(8):                                                  # and the rivets through all three (SI 6.3)
+        t = TAU * (k + 0.5) / 8
+        bm = merge(bm, at(rod(0.6, fix["z"] - fix["thick"] / 2 - 0.12, s1 + 0.15, 16), 11.8 * math.cos(t), 11.8 * math.sin(t)))
     add("sub_plate", H["gridded"](bm, 9.0), "plate", z=sp["z"], mat=plate_mat)
     return made

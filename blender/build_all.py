@@ -42,11 +42,11 @@ FOLLOWER_PIN_R = 0.7                 # and of the pins the three slotted followe
 # What each wheel turns on: the radius of its bore. The wheels at the centre each ride a tube of their own; everything
 # else sits on an arbor of 1 mm radius (blender/structure.py): a wheel fixed to its arbor is bored a hair small, so no gap
 # shows, and one that turns on a stud a hair large, so it runs free (blender/check_fit.py checks that it does).
-BORE_R = {"b1": 4.58, "b2": 4.58, "b3": 1.68, "b0": 1.92, "e4": 41.6, "nod48": 2.62, "ma80b": 6.22,
-          "ju65b": 7.32, "sa86b": 8.42, "fix56": 11.0, "nod62": 1.18, "nod64": 1.18, "me72": 2.18, "me89": 2.18,
-          "e2": 1.88, "e5": 1.88, "e3": 5.9, "sa52": 1.18, "sa61": 1.18, "ju64": 1.18, "ju45": 1.18, "ma38": 1.18,
-          "sa68": 2.62, "sa86a": 0.82, "ju43": 4.02, "ju65a": 1.22, "ma71": 8.02, "ma80a": 1.32,
-          "k1": 1.02, "k2": 1.0, "sa40": 1.02, "ju40": 1.02, "ma40": 1.02}
+BORE_R = {"b1": 4.58, "b2": 4.58, "b3": 1.68, "b0": 1.92, "e4": 41.6, "nod48": 2.62, "me40": 1.98, "me20": 1.98, "ma80b": 6.22,
+          "ju65b": 7.32, "sa86b": 8.42, "fix56": 10.65, "nod62": 1.18, "nod64": 1.18, "me72": 2.18, "me89": 2.18,
+          "e2": 1.88, "e5": 1.88, "e3": 5.9,
+          "sa68": 3.02, "sa86a": 1.32, "ju43": 3.12, "ju65a": 1.32, "ma71": 8.02, "ma80a": 1.32,
+          "k1": 1.02, "k2": 1.0, "sa40": 1.62, "ju40": 1.62, "ma40": 1.62}
 PROFILE = globals().get("PROFILE", "triangular")
 SAVE = globals().get("SAVE", True)
 OUT_DIR = globals().get("OUT_DIR", os.path.join(REPO, "build"))
@@ -254,6 +254,8 @@ def build():
             shape = {"bore": gear_gen.squared(st["fixed_tube"]["square"], st["fixed_tube"]["r_out"], -0.02)}
         elif gid == "r1":                                    # and Venus's 63 on the squared part of its arbor (Fragment D)
             shape = {"bore": gear_gen.squared(st["venus_arbor"]["square"], grow=-0.02)}
+        elif gid in ("sa52", "sa61", "ju64", "ju45", "ma38", "su56"):    # the arbors that turn in the Circular Plate end square (Fig. 6a, 6c)
+            shape = {"bore": gear_gen.squared(st["cp_arbors"]["square"], grow=-0.02)}
         elif gid == "e4":                                    # a ring on the back of e3 (2021 SI Fig. S16f)
             spokes = 0
         elif gid == "e3":                                    # one of its spokes carries the stud of k1 and k2
@@ -262,7 +264,7 @@ def build():
             tip_r, root_r = 65.0, 63.8                       # Table S8
             sb = st["b1"]                     # rim and spokes measured on 2021 SI Fig. S22b
             shape = {"rim_w": root_r - sb["rim_inner_r"], "spoke_w": sb["spoke_w"], "hub_r": 12.4,
-                     "holes": [(L[k].lx, L[k].ly, r) for k, r in (("nodes", sb["bearing_B_r"]), ("ve1", sb["bearing_C_r"]))]    # bearings in Spokes B and C
+                     "holes": [(L[k].lx, L[k].ly, r) for k, r in (("nodes", sb["bush_B_r"] - 0.02), ("ve1", sb["bearing_C_r"]))]    # bearings in Spokes B and C
                      + [(sb["countersink"]["r"] * math.cos(math.radians(spec["spokes_deg"]["A"])), sb["countersink"]["r"] * math.sin(math.radians(spec["spokes_deg"]["A"])),
                          sb["countersink"]["d"] / 2)],
                      "flats": [(math.radians(spec["spokes_deg"]["A"]), sb["flat_A"]["r"], sb["flat_A"]["along"], sb["flat_A"]["across"], sb["flat_A"]["depth"])],   # Fig. S12a
@@ -407,12 +409,12 @@ def build():
             back = disk["z"] - disk["thick"] / 2
             rim = [(disk["r"] * math.cos(TAU * i / 96), disk["r"] * math.sin(TAU * i / 96)) for i in range(96)]
             bore = gear_gen.squared(spec["structure"]["venus_arbor"]["square"], grow=-0.02) if fid == "venus_ptr" else \
-                [(0.98 * math.cos(TAU * i / 32), 0.98 * math.sin(TAU * i / 32)) for i in range(32)]
+                [(BORE_R["me20"] * math.cos(TAU * i / 32), BORE_R["me20"] * math.sin(TAU * i / 32)) for i in range(32)]
             gear_gen._prism(bm, [rim, bore], back - ze, disk["thick"])
             mesh_object("disk_" + fid.replace("_ptr", ""), bm, epi)
         else:
             back = zf + f["thick"] / 2 + 0.35
-            gear_gen._annulus(bm, 0.05, 3.0, 40, 1.2, back - ze)
+            gear_gen._annulus(bm, 0.05, spec["structure"]["cp_arbors"]["sun_boss_r"], 48, 1.2, back - ze)
             mesh_object("arbor_su1_head", bm, epi)
         bm = bmesh.new()
         tip = zf - f["thick"] / 2 - 0.15

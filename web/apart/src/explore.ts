@@ -1,5 +1,6 @@
 /** The part of the story where the machine is the visitor's: turn it, pull it apart, ask any wheel what it is. */
 import { TRAINS } from "../../src/ui/inspector";
+import { ownTurn } from "../../src/mech/gearGraph";
 import type { Look, Part, Stage } from "./stage";
 import { drag } from "./drag";
 import { GEARS, MESHES, TRAIN_NAMES, gear, job, jobs, partName, size, wheelName } from "./data";
@@ -173,8 +174,8 @@ export class Explorer {
       return;
     }
     const m = size(id), node = this.stage.graph.get(id);
-    const rate = Math.abs(node?.rate ?? 0);
-    const fixed = rate < 1e-9, speed = fixed ? "Never" : rate >= 1 ? `${rate.toFixed(rate < 10 ? 2 : 1)} times a year` : `once in ${(1 / rate).toFixed(1)} years`;
+    const { rate, carried, fixed } = node ? ownTurn(node) : { rate: 0, carried: false, fixed: true };
+    const speed = fixed ? "Never" : (Math.abs(rate - 1) < 1e-6 ? "once a year" : rate > 1 ? `${rate.toFixed(rate < 10 ? 2 : 1)} times a year` : `once in ${(1 / rate).toFixed(1)} years`) + (carried ? ", on its own arbor" : "");
     const mates = MESHES.filter((x) => x.includes(id)).map(([a, b]) => (a === id ? b : a));
     const rows: [string, string][] = [["Teeth", String(g.teeth)]];
     if (m) rows.push(["Across", `${m.across.toFixed(1)} mm`], ["Thick", `${m.thick.toFixed(1)} mm`], ["Weight", `${m.grams.toFixed(m.grams < 10 ? 1 : 0)} g in bronze`]);

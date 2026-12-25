@@ -43,6 +43,14 @@ export interface GearNode {
   status: string;
 }
 
+/** How fast a wheel turns, as a reader would count it. A wheel that something else carries round is counted on its own arbor
+ *  (the Sun's 56 turns once a year there, though it always points the same way in space; the Moon's crown wheel turns with the
+ *  phases); the ones on the central axis and in the case are counted against the case. Only a wheel fixed to the case is still. */
+export function ownTurn(n: Pick<GearNode, "rate" | "rateRel" | "frame"> & { object: { position: { x: number; y: number } } }): { rate: number; carried: boolean; fixed: boolean } {
+  const carried = n.frame !== "world" && Math.hypot(n.object.position.x, n.object.position.y) > 0.01;
+  return { rate: Math.abs(carried ? n.rateRel : n.rate), carried, fixed: n.frame === "world" && Math.abs(n.rate) < 1e-9 };
+}
+
 export class GearGraph {
   readonly nodes = new Map<string, GearNode>();
   readonly pointers = new Map<string, Object3D[]>();     // display -> pointer/ring objects
