@@ -81,9 +81,10 @@ def pin_travel(pin_r, offset, pin_radius, clearance=0.1):
 
 def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0,
                spokes=0, hub_r=None, rim_w=None, spoke_w=None, tip_r=None, root_r=None,
-               spoke_angle0=0.0, slot=None):
+               spoke_angle0=0.0, slot=None, holes=()):
     """slot: (r_mid, half_len, half_w) of a radial slot along local +x for another gear's pin (pin_travel). A
-    solid gear has it cut through the web; a spoked one through the spoke that lies along +x."""
+    solid gear has it cut through the web; a spoked one through the spoke that lies along +x.
+    holes: (x, y, r) bearings bored through whichever spoke they fall on."""
     kw = {}
     if tip_r is not None:
         kw["tip_r"] = tip_r
@@ -117,14 +118,24 @@ def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0
         hub_r = min(hub_r, r_in - 0.5)
         _annulus(bm, bore_r, hub_r, 48, thick, z0)
         spoke_w = spoke_w if spoke_w is not None else max(1.5 * module, 0.16 * rp)
+        root = lambda hw: math.sqrt(max(0.0, hub_r ** 2 - hw ** 2)) - 0.2      # where a spoke this wide meets the round hub
         for k in range(spokes):
             ang = spoke_angle0 + TAU * k / spokes
             if slot and k == 0:                               # the slotted spoke: metal left either side of the slot
                 hw = max(spoke_w / 2, slot[2] + 1.1)
-                x0, x1 = hub_r - 0.2, r_in + 0.2
+                x0, x1 = root(hw), r_in + 0.2
                 _prism(bm, [[(x0, -hw), (x1, -hw), (x1, hw), (x0, hw)], _slot_loop(*slot)], z0 + 0.02 * thick, 0.96 * thick)
                 continue
-            _box(bm, hub_r - 0.2, r_in + 0.2, spoke_w / 2, z0 + 0.02 * thick, z0 + 0.98 * thick, ang)
+            c, s = math.cos(ang), math.sin(ang)
+            own = [(c * x + s * y, c * y - s * x, r) for x, y, r in holes]          # in the spoke's own frame
+            own = [h for h in own if h[0] > 0 and abs(h[1]) < spoke_w / 2]
+            if own:
+                x0, x1, hw = root(spoke_w / 2), r_in + 0.2, spoke_w / 2
+                loops = [[(x0, -hw), (x1, -hw), (x1, hw), (x0, hw)]]
+                loops += [[(x + r * math.cos(TAU * i / 40), y + r * math.sin(TAU * i / 40)) for i in range(40)] for x, y, r in own]
+                _prism(bm, [[(c * x - s * y, s * x + c * y) for x, y in lp] for lp in loops], z0 + 0.02 * thick, 0.96 * thick)
+                continue
+            _box(bm, root(spoke_w / 2), r_in + 0.2, spoke_w / 2, z0 + 0.02 * thick, z0 + 0.98 * thick, ang)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm

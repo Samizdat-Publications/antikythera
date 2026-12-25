@@ -20,8 +20,11 @@ tools/gen_dial_textures.py   dial faces drawn in mm (Pillow)  -> assets/textures
 tools/narration.py       ElevenLabs narration + sfx -> web/public/audio (needs ELEVENLABS_API_KEY env)
 tools/gem.py, gen_textures_gemini.py   Gemini image textures (key in .env, gitignored)
 tools/bl.py              socket client for the live Blender session (127.0.0.1:9876)
-blender/build_all.py     gears + drivers; blender/dials.py plates/dials/pointers/case;
+blender/build_all.py     gears + drivers; blender/dials.py plates/dials/pointers/case; blender/structure.py (called by
+                         dials.py) arbors, pillars, Strap, Circular Plate, Main Plate; blender/check_fit.py finds clashes
 blender/export_glb.py    -> dist/antikythera.glb + dist/gears.json; blender/fragment.py CT scan
+web/apart/               the main page, "Antikythera, taken apart": same model and code (`npm run apart` 5181, `apart:build`,
+                         `apart:test`, `apart:model` after the GLB changes)
 web/                     Vite + TypeScript + three.js dashboard (`npm run dev` on port 5177,
                          `npm run build`, `npx vitest run`)
 docs/index.html          a redirect to the landing page (GitHub Pages serves `docs/` on `main`, so the old

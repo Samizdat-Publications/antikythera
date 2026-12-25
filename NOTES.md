@@ -918,3 +918,20 @@ nobody knew how to use. Version one stays on `taken-apart`.
 * **CAD copy:** no clashes at 217 positions over the full travel (15 turns). It also showed that in our layout `ve26` cuts
   0.45 mm into the Dragon Hand's tube, and that `fix51`, `nod49`, `ve2` and `ve3` have nothing drawn to hold them. The exhibit's
   model has the same faults; not changed.
+
+## 2026-12-25, later: the layout rebuilt from the supplement, and the new page moves to the root
+
+Stewart: "I need this to be perfect for Dr. Freeth" and "we must also fix the exhibit if it's wrong". It was: the wheels in front
+of b1 had the right teeth at depths and angles of our own, and nothing held them. The ledger is `docs/ACCURACY-2026-12-25.md`.
+
+* **`data/gears.json` has a `structure` section**, and the followers have a thickness, hub and bore. `blender/structure.py` builds
+  everything that is not a wheel from it; `dials.py` calls it. `BORE_R` in `build_all.py` says what each wheel turns on.
+* **z = 0 is the middle of b1.** The central disk ends at 2.55, the Strap is 17.55 to 19.15, the Circular Plate 28.85 to 30.85, the
+  front plate's middle is 36.2 (it was 30.5; `UP` in `dials.py` is the difference, added to the display's old depths).
+* **Roles:** `arbor` (never faded: arbors, pipes, tube, bar, bracket), `frame_b1` (pillars), `plate_b1` (Strap, D-plate, Circular Plate
+  and its studs), `plate` (Main Plate and Sub-Plate). A plate's origin lies in the plate, because the sites lift it by that.
+* **Bearings:** a wheel fixed to its arbor is bored 0.02 mm small, one that runs on a stud 0.02 mm large. `check_fit.py` reports
+  0 of 206 parts touching; run it after any change to a depth.
+* **`drill()` in `dials.py`** bores a finished flat part with an exact boolean and keeps its UVs. It fails on a mesh whose own parts
+  overlap (the Dragon Hand was drawn again as one outline for that reason).
+* **The five-hour window:** Antigravity's quota is one account for every project; it empties in under an hour with several jobs.

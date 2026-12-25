@@ -27,7 +27,8 @@ for p in (REPO + "\\python", REPO + "\\blender"):
 import mech.ratios as ratios     # noqa: E402
 import mech.layout as layout     # noqa: E402
 import gear_gen                  # noqa: E402
-for _m in (ratios, layout, gear_gen):
+import structure                 # noqa: E402
+for _m in (ratios, layout, gear_gen, structure):
     importlib.reload(_m)
 
 TAU = 2 * math.pi
@@ -44,14 +45,13 @@ R = ratios.solve(SPEC)
 OBJ = bpy.data.objects
 sc = bpy.context.scene
 
-FRONT_PLATE_Z = 30.5          # mid-plane of the 1.5 mm front plate
+FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = -38.5
-CP_Z = 24.7                   # circular plate (front assembly)
-STRAP_Z = 15.0
 PLATE_W, PLATE_H = 174.0, 324.0    # let into the case walls, which leave 162 x 322 showing
 BACK_SHOWN_W = 146.0          # the back plate between the rails at its sides, just wider than the two back dials
 PLATE_CY = -10.0
-CASE_W, CASE_H, CASE_D = 180.0, 340.0, 90.0
+CASE_W, CASE_H, CASE_D = 180.0, 340.0, FRONT_PLATE_Z - BACK_PLATE_Z + 21.0
+UP = FRONT_PLATE_Z - 30.5     # the display was drawn for a front plate at 30.5: how far forward it has moved since
 
 # ----------------------------------------------------------------------------- helpers
 def coll(name):
@@ -338,6 +338,31 @@ def pointer_bm(length, w0=2.2, w1=0.9, thick=0.8, hub_r=None, hub_z=0.0, z=0.0, 
     return bm
 
 
+def drill(ob, holes):
+    """Bore round holes, (x, y, r) in the part's own coordinates, right through a flat part that is already made."""
+    bm = bmesh.new()
+    for x, y, r in holes:
+        one = cylinder_bm(r, -20.0, 20.0, 28)
+        bmesh.ops.translate(one, verts=one.verts, vec=(x, y, 0.0))
+        bm = merge(bm, one)
+    me = bpy.data.meshes.new("_drill")
+    bm.to_mesh(me); bm.free()
+    tool = bpy.data.objects.new("_drill", me)
+    sc.collection.objects.link(tool)
+    tool.matrix_world = ob.matrix_world.copy() if ob.parent is None else mathutils.Matrix.Translation(ob.location)
+    parent, ob.parent = ob.parent, None
+    mod = ob.modifiers.new("drill", "BOOLEAN")
+    mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", tool
+    bpy.context.view_layer.update()
+    cut = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    ob.modifiers.remove(mod)
+    assert len(cut.polygons) > len(ob.data.polygons), ob.name + ": nothing was bored"
+    old, ob.data = ob.data, cut
+    cut.name = old.name
+    ob.parent = parent
+    bpy.data.objects.remove(tool); bpy.data.meshes.remove(me); bpy.data.meshes.remove(old)
+
+
 def merge(bm, other):
     me = bpy.data.meshes.new("_tmp")
     other.to_mesh(me); other.free()
@@ -356,10 +381,10 @@ def clear_collection(name):
     if c:
         for ob in list(c.objects):
             # kinematic nodes are build_all's, except the few dials.py makes itself (a saved blend keeps them)
-            if ob.name in KEEP or ("am_id" in ob and not ob.name.startswith(("calendar_ring", "pin_"))):
+            if ob.name in KEEP or ob.name == "arbor_su1_head" or ("am_id" in ob and not ob.name.startswith(("calendar_ring", "pin_"))):
                 continue
             if ob.name.startswith(("ptr_", "ring_", "spoke_", "stone_", "tube_", "pillar_", "case_", "crank_",
-                                   "pin_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
+                                   "pin_", "arbor_", "pipe_", "stud_", "collar_", "bracket_", "mean_sun_", "fixed_tube", "b1_disc", "d_plate", "main_plate", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
                                    "front_plate", "back_plate", "zodiac_ring", "calendar_ring", "parapegma", "back_upper",
                                    "back_lower")):
                 bpy.data.objects.remove(ob, do_unlink=True)
@@ -439,6 +464,9 @@ def build():
     # ---- back plate + spiral dials ----------------------------------------------------
     bp = obj_from_bmesh("back_plate", gridded(box_bm(PLATE_W, PLATE_H, 1.5, 0.0, PLATE_CY, 0.0), 6.0), c_frame, plate_mat)
     bp.location.z = BACK_PLATE_Z
+    bpy.context.view_layer.update()
+    carry = [(L[k].x, L[k].y, 1.05) for k in ("n", "o", "cal", "g", "i")]      # the arbors that carry a hand on the back
+    drill(bp, carry)
     bp["am_role"] = "plate"
     for name, arb, sp in (("back_upper", "n", DIALS["spirals"]["metonic"]), ("back_lower", "g", DIALS["spirals"]["saros"])):
         md = dial_meta[name]
@@ -446,34 +474,25 @@ def build():
         bm = spiral_dial_bm(sp, 0.6, md["span_mm"])
         o = obj_from_bmesh(name + "_dial", bm, c_dial, m)
         o.location = (L[arb].x, L[arb].y, BACK_PLATE_Z - 0.75 - 0.6)   # on the back face
+        bpy.context.view_layer.update()
+        reach = sp["r0"] + sp["pitch"] * sp["turns"]
+        drill(o, [h for h in ((x - L[arb].x, y - L[arb].y, r) for x, y, r in carry) if math.hypot(h[0], h[1]) < reach])
         o["am_role"] = "dial"
 
-    # ---- front assembly frame: pillars, strap, circular plate, sub-plate ---------------
-    for k in range(4):
-        a = math.radians(45 + 90 * k)
-        for r, z0, z1, rad in ((60.0, 1.4, CP_Z - 0.5, 1.6), (52.0, 1.4, STRAP_Z - 0.5, 1.4)):
-            if k % 2 == 1 and r == 52.0:
-                continue                                         # short pillars come in opposed pairs
-            bm = cylinder_bm(rad, z0, z1, 24)
-            o = obj_from_bmesh(f"pillar_{'long' if r == 60 else 'short'}_{k}", bm, c_frame, bronze, parent=OBJ["b1"])
-            o.location = (r * math.cos(a), r * math.sin(a), 0.0)
-            o["am_role"] = "frame_b1"
-    strap = obj_from_bmesh("strap", box_bm(112.0, 16.0, 1.0), c_frame, plate_mat, parent=OBJ["b1"])
-    strap.location.z = STRAP_Z
-    strap.rotation_euler.z = math.radians(11.0)
-    strap["am_role"] = "plate_b1"
-    cp = obj_from_bmesh("circular_plate", annulus_bm(12.0, 62.0, 128, 1.0), c_frame, plate_mat, parent=OBJ["b1"])
-    cp.location.z = CP_Z
-    cp["am_role"] = "plate_b1"
-    sub = obj_from_bmesh("sub_plate", annulus_bm(11.0, 30.0, 96, 1.0), c_frame, plate_mat)
-    sub.location.z = FRONT_PLATE_Z - 2.6
-    sub["am_role"] = "plate"
+    # ---- what holds the wheels: arbors, pillars, Strap, Circular Plate, Main Plate ---------------
+    structure.build(globals(), SPEC, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark)
 
     # ---- central hub: nested output tubes -----------------------------------------------
-    tubes = [("b1", 10.5, 9.6, 26.0, 33.0), ("sa86b", 9.2, 8.4, 23.6, 33.8), ("ju65b", 8.0, 7.3, 21.2, 34.6),
-             ("ma80b", 6.9, 6.2, 18.6, 35.4), ("true_sun_ptr", 5.8, 5.1, 16.1, 36.2), ("venus_ptr", 4.8, 4.2, 12.0, 37.0),
-             ("mercury_ptr", 3.9, 3.3, 10.5, 37.8), ("nod48", 3.1, 2.6, 4.5, 39.2), ("b0", 2.4, 1.9, 1.5, 41.4),
-             ("b3", 1.7, 0.0, -14.0, 43.0)]
+    # Each tube starts at its own wheel or follower and ends at its ring. The nearer the middle, the further back it starts
+    # (2021 SI 6.2.3). The Date tube stands on the front of the Circular Plate and steadies all the others.
+    plate = SPEC["structure"]["circular_plate"]
+    base = lambda gid: GEARS[gid]["z"] - GEARS[gid]["thick"] / 2
+    foot = {f["id"]: f["z"] - f["thick"] / 2 for f in SPEC["followers"]}
+    tubes = [("b1", 10.5, 9.6, plate["z"] + plate["thick"] / 2, 33.0 + UP), ("sa86b", 9.2, 8.4, base("sa86b"), 33.8 + UP),
+             ("ju65b", 8.0, 7.3, base("ju65b"), 34.6 + UP), ("ma80b", 6.9, 6.2, base("ma80b"), 35.4 + UP),
+             ("true_sun_ptr", 5.8, 5.1, foot["true_sun_ptr"], 36.2 + UP), ("venus_ptr", 4.8, 4.2, foot["venus_ptr"], 37.0 + UP),
+             ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], 37.8 + UP), ("nod48", 3.1, 2.6, base("nod48"), 39.2 + UP),
+             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.4 + UP), ("b3", 1.7, 0.0, -15.8, 43.0 + UP)]
     for host, ro, ri, z0, z1 in tubes:
         h = OBJ[host]
         bm = cylinder_bm(ro, 0.0, z1 - z0, 32, r_in=ri)
@@ -506,13 +525,13 @@ def build():
     bm = annulus_bm(ri, ro, 256, 0.6)
     bm = merge(bm, pointer_bm((cal_in + cal_out) / 2 + 1.5 - ro - 1.2, 1.8, 0.8, 0.6, tail=0.0, x0=ro - 0.6))
     o = obj_from_bmesh("ptr_date", bm, c_ptr, bronze, parent=OBJ["b1"])
-    o.location.z = 33.0
+    o.location.z = 33.0 + UP
     o["am_role"] = "pointer"; o["am_pointer"] = "date"
     spoke("spoke_date", "b1", ri + 0.3, o)
     # planet rings, each with its stone at local +x and, for the superior planets, a smaller marker
     # opposite for opposition; scale marks and index letters are in the ring texture
-    for host, zt, name in (("sa86b", 33.8, "saturn"), ("ju65b", 34.6, "jupiter"), ("ma80b", 35.4, "mars"),
-                           ("venus_ptr", 37.0, "venus"), ("mercury_ptr", 37.8, "mercury")):
+    for host, zt, name in (("sa86b", 33.8 + UP, "saturn"), ("ju65b", 34.6 + UP, "jupiter"), ("ma80b", 35.4 + UP, "mars"),
+                           ("venus_ptr", 37.0 + UP, "venus"), ("mercury_ptr", 37.8 + UP, "mercury")):
         h = OBJ[host]
         ri, ro = RINGS[name]
         r = (ri + ro) / 2
@@ -534,7 +553,7 @@ def build():
     ts = OBJ["true_sun_ptr"]
     ri, ro = RINGS["true_sun"]
     ring = obj_from_bmesh("ring_true_sun", annulus_bm(ri, ro, 256, 0.6, 0.0, span_r), c_ptr, rmat, parent=ts)
-    ring.location.z = 36.2 - HOST_Z["true_sun_ptr"]
+    ring.location.z = 36.2 + UP - HOST_Z["true_sun_ptr"]
     ring["am_role"] = "pointer"; ring["am_pointer"] = "true_sun"
     spoke("spoke_true_sun", "true_sun_ptr", ri + 0.3, ring)
     x0 = RINGS["mercury"][0] + 0.6
@@ -556,12 +575,18 @@ def build():
     # the Dragon Hand on the nodes tube: head (the ascending node) at +x, tail opposite
     nd = OBJ["nod48"]
     reach = zod_in + 2.8 - 1.2
-    bm = pointer_bm(reach, 1.8, 0.7, 0.7, hub_r=3.4, tail=0.0)
-    tail_bm = pointer_bm(reach, 1.8, 0.7, 0.7, tail=0.0)
-    bmesh.ops.rotate(tail_bm, verts=tail_bm.verts, cent=(0, 0, 0), matrix=mathutils.Matrix.Rotation(math.pi, 3, "Z"))
-    bm = merge(bm, tail_bm)
+    # one flat hand with two arms, and a hole at its hub for the mean Sun's tube, which comes up through it
+    hub, w0, w1 = 3.4, 0.9, 0.35
+    edge = []
+    for turn in (0.0, math.pi):
+        arm = [(math.sqrt(hub * hub - w0 * w0), -w0), (0.6 * reach, -w0), (reach, -w1), (reach + 1.2, 0.0), (reach, w1), (0.6 * reach, w0),
+               (math.sqrt(hub * hub - w0 * w0), w0)]
+        a0 = math.asin(w0 / hub)
+        arm += [(hub * math.cos(a), hub * math.sin(a)) for a in (a0 + (math.pi - 2 * a0) * i / 16 for i in range(1, 16))]
+        edge += [(x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)) for x, y in arm]
+    bm = merge(flat_bm([edge, circle(2.45, 40)], 0.7), cylinder_bm(hub, 0.65, 0.95, 40, r_in=2.45))
     o = obj_from_bmesh("ptr_dragon", bm, c_ptr, dark, parent=nd)
-    o.location.z = 39.2 - GEARS["nod48"]["z"]
+    o.location.z = 39.2 + UP - GEARS["nod48"]["z"]
     o["am_role"] = "pointer"; o["am_pointer"] = "nodes"
     head = obj_from_bmesh("dragon_head", sphere_bm(2.0, 16, 8), c_ptr, dark, parent=o)
     head.location = (reach - 3.0, 0.0, 0.5)
@@ -578,7 +603,7 @@ def build():
     z_b3 = GEARS["b3"]["z"]
     r_ball = 28.0                                          # near the edge of the cap, as in Fig. 7
     r_cap = RINGS["mercury"][0] - 0.5
-    z0, z1, face = 40.2, 48.3, 0.5                         # the cap's back edge and face, and the face's thickness
+    z0, z1, face = 40.2 + UP, 48.3 + UP, 0.5                         # the cap's back edge and face, and the face's thickness
     # the Moon pointer: silver, from the cap's rim out to the Zodiac, on the lunar arbor
     x0 = r_cap - 0.4
     ptr = merge(pointer_bm(zod_in + 2.8 - 1.2 - x0, 2.2, 0.9, 0.8, tail=0.0, x0=x0, z=-0.6),
@@ -595,7 +620,7 @@ def build():
     bmesh.ops.translate(lip, verts=lip.verts, vec=(r_ball, 0.0, 0.0))
     cap = obj_from_bmesh("moon_cap", merge(merge(wall, lid), lip), c_ptr, plate_mat, parent=o)
     cap["am_role"] = "pointer"
-    r_dome, z_dome = 12.0, 46.5                            # the dome's radius in Fig. 7, its centre just under the face
+    r_dome, z_dome = 12.0, 46.5 + UP                            # the dome's radius in Fig. 7, its centre just under the face
     a_lo = math.asin((z1 - 0.3 - z_dome) / r_dome)
     arc = [a_lo + (math.pi / 2 - a_lo) * i / 24 for i in range(25)]
     shell = [(r_dome * math.cos(a) if i < 24 else 0.0, z_dome + r_dome * math.sin(a) - z_b3) for i, a in enumerate(arc)]

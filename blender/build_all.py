@@ -38,6 +38,15 @@ for _m in (gp, ratios, layout, gear_gen):
 
 TAU = 2 * math.pi
 PIN_R = 0.8                          # radius of the pins of the four pin-and-slot pairs, mm
+FOLLOWER_PIN_R = 0.7                 # and of the pins the three slotted followers ride on
+# What each wheel turns on: the radius of its bore. The wheels at the centre each ride a tube of their own; everything
+# else sits on an arbor of 1 mm radius (blender/structure.py): a wheel fixed to its arbor is bored a hair small, so no gap
+# shows, and one that turns on a stud a hair large, so it runs free (blender/check_fit.py checks that it does).
+BORE_R = {"b1": 3.75, "b2": 3.75, "b3": 1.68, "b0": 1.92, "nod49": 3.58, "fix51": 3.58, "nod48": 2.62, "ma80b": 6.22,
+          "ju65b": 7.32, "sa86b": 8.42, "fix56": 11.0, "nod62": 1.18, "nod64": 1.18, "me72": 2.18, "me89": 2.18,
+          "e2": 1.88, "e5": 1.88, "e3": 5.9, "e4": 5.9, "sa52": 1.18, "sa61": 1.18, "ju64": 1.18, "ju45": 1.18, "ma38": 1.18,
+          "sa68": 2.62, "sa86a": 0.82, "ju43": 4.02, "ju65a": 1.22, "ma71": 8.02, "ma80a": 1.32,
+          "k1": 1.02, "k2": 1.0, "sa40": 1.02, "ju40": 1.02, "ma40": 1.02}
 PROFILE = globals().get("PROFILE", "triangular")
 SAVE = globals().get("SAVE", True)
 OUT_DIR = globals().get("OUT_DIR", os.path.join(REPO, "build"))
@@ -144,6 +153,18 @@ def build():
     pin_slots = {c["b"]: c for c in couplings if c["type"] == "pin_slot"}
     followers = {c["b"]: c for c in couplings if c["type"] == "pin_follower"}
     follower_z = {f["id"]: f["z"] for f in spec.get("followers", [])}
+    follower_spec = {f["id"]: f for f in spec.get("followers", [])}
+
+    def mesh_object(name, bm, parent):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me); bm.free()
+        me.validate()
+        ob = bpy.data.objects.new(name, me)
+        c_ptr.objects.link(ob)
+        ob.parent = parent
+        me.materials.append(bronze)
+        return ob
 
     # --- tooth-phase and object-angle bookkeeping ---------------------------------
     P = {"b1": 0.0}                     # vertex phase baked into the mesh
@@ -219,19 +240,23 @@ def build():
         kind = g.get("kind", "spur")
         module = g.get("module", spec["module_default"])
         pitch_r = module * g["teeth"] / 2
-        on_axis = g["arbor"] == "b"
-        bore = 3.2 if on_axis and gid != "b1" else 1.0
-        spokes = 4 if (pitch_r >= 20.0 and kind == "spur") else 0
+        bore = BORE_R.get(gid, 0.98)
+        spokes = g.get("spokes", 4 if (pitch_r >= 20.0 and kind == "spur") else 0)
         axis = "Z"
         if gid == "a1":
             axis = "-X"
         elif gid == "q1":
             axis = "-X"
         tip_r = root_r = None
+        shape = {}
         if gid == "b1":
             tip_r, root_r = 65.0, 63.8                       # Table S8
+            sb = spec["structure"]["b1"]                     # rim and spokes measured on 2021 SI Fig. S22b
+            shape = {"rim_w": root_r - sb["rim_inner_r"], "spoke_w": sb["spoke_w"], "hub_r": 12.4,
+                     "holes": [(L[k].lx, L[k].ly, r) for k, r in (("nodes", 3.4), ("ve1", 2.0))],    # bearings in Spokes B and C
+                     "spoke_angle0": math.radians(spec["spokes_deg"]["A"] % 90)}
         ob = gear_gen.make_gear(gid, g["teeth"], module, g["thick"], PROFILE, P[gid], bore, spokes,
-                                tip_r=tip_r, root_r=root_r, kind=kind, collection=c_gears, material=bronze, axis=axis,
+                                tip_r=tip_r, root_r=root_r, kind=kind, collection=c_gears, material=bronze, axis=axis, **shape,
                                 **({"slot": gear_gen.pin_travel(pin_slots[gid]["pin_r_mm"], pin_slots[gid]["offset_mm"], PIN_R)}
                                    if gid in pin_slots else {}))
         car = carrier_of(gid)
@@ -344,14 +369,39 @@ def build():
         fol["am_frame"] = "b1"
         fol["am_coupling"] = json.dumps({"type": "pin_follower", "epicycle": c["a"], "cx": cx, "cy": cy, "d": d})
         fol["am_order"] = 10
-        # the pin itself, for the eye
-        pin = box(fid + "_pin", d - 0.4, d + 0.4, 0.4, 1.2, parent=epi, coll=c_ptr, z=0.0, material=bronze)
-        # the slotted rod
-        box(fid + "_rod", 0.0, cx * 0 + math.hypot(cx, cy) + d + 4.0, 0.9, 0.4, parent=fol, coll=c_ptr, material=bronze)
+        # the slotted rod: a hub on its own tube and an arm with a slot long enough for the pin's whole reach
+        f = follower_spec[fid]
+        r = math.hypot(cx, cy)
+        hub, half, end = f["hub_r"], FOLLOWER_PIN_R + 1.7, r + d + FOLLOWER_PIN_R + 1.7
+        a0 = math.asin(half / hub)
+        edge = [(hub * math.cos(a), hub * math.sin(a)) for a in (a0 + (TAU - 2 * a0) * i / 40 for i in range(41))]
+        edge += [(end - half + half * math.cos(a), half * math.sin(a)) for a in (-math.pi / 2 + math.pi * i / 12 for i in range(13))]
+        bore = [(f["bore_r"] * math.cos(TAU * i / 32), f["bore_r"] * math.sin(TAU * i / 32)) for i in range(32)]
+        bm = bmesh.new()
+        gear_gen._prism(bm, [edge, bore, gear_gen._slot_loop(r, d, FOLLOWER_PIN_R + 0.1)], -f["thick"] / 2, f["thick"])
+        mesh_object(fid + "_rod", bm, fol)
+        # what carries the pin. The planets' wheels each have a disk behind them with the pin on its back face (Fragment D,
+        # 2021 SI Figs S13, S14); the Sun's pin stands out of centre on the end of its arbor (Fig. 6c)
+        ze, zf = gears[c["a"]]["z"], follower_z[fid]
+        disk = spec["structure"]["disks"].get(fid.replace("_ptr", ""))
+        bm = bmesh.new()
+        if disk:
+            back = disk["z"] - disk["thick"] / 2
+            gear_gen._annulus(bm, 0.98, disk["r"], 96, disk["thick"], back - ze)
+            mesh_object("disk_" + fid.replace("_ptr", ""), bm, epi)
+        else:
+            back = zf + f["thick"] / 2 + 0.35
+            gear_gen._annulus(bm, 0.05, 3.0, 40, 1.2, back - ze)
+            mesh_object("arbor_su1_head", bm, epi)
+        bm = bmesh.new()
+        tip = zf - f["thick"] / 2 - 0.15
+        gear_gen._annulus(bm, 0.05, FOLLOWER_PIN_R, 20, back + 0.05 - tip, tip - ze)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(d, 0.0, 0.0))
+        mesh_object(fid + "_pin", bm, epi)
         fol_objs[fid] = fol
 
     # --- placeholder pointers (real dials and rings come in M3) ----------------------
-    FRONT_Z = 32.0
+    FRONT_Z = spec["structure"]["front_plate_z"] + 1.5
     ptr_specs = {
         "date":      ("b1",    66.0, 80.0, FRONT_Z + 4.0, 1.0),
         "moon":      ("b3",    0.0, 60.0, FRONT_Z + 3.0, 1.0),
@@ -397,7 +447,7 @@ def build():
     plate_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.55, 0.38, 0.18, 1)
     plate_mat.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
     plate_mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.5
-    for name, z in (("front_plate", 30.5), ("back_plate", -38.5)):
+    for name, z in (("front_plate", spec["structure"]["front_plate_z"]), ("back_plate", -38.5)):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
         pl_me = bpy.data.meshes.new(name)
