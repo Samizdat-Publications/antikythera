@@ -4,35 +4,19 @@ _Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
-## Next: one rebuild, for the back and the front
+## Next: film again, then ask about going live
 
-Found by the reading of the back gearing against the papers, each checked at the figure. The dials and the month names are corrected already;
-the parts below need Blender, so they wait for one rebuild (CLAUDE.md has the order), together with the front display, whose changes are written.
-Nothing is to be deployed until it is done.
+The model is rebuilt with every correction of the reading against the papers (`docs/ACCURACY-2026-12-25.md`, sections 1 to 8). None of it is on the
+site yet: the source is committed here, not pushed and not deployed. Both need a yes from Stewart.
 
-1. `e3`, `d2` and `m1` are solid discs, not four-spoked wheels (SI Figs S10, S16a, S25). Only b1 has spokes. Drop the spoke of e3 from
-   `build_all.py` and from section 2 of `docs/ACCURACY-2026-12-25.md`.
-2. The crown wheel `a1` has a square keyway in a thick hub (SI Figs S10b, S11c). Ours has a 0.98 mm bore with a 2.2 mm round axle through it.
-3. A bridge on the back of `e3` holds `k1` and `k2`, with a pierced lug and a pin; part of it survives (Freeth and Jones 2012, section 2.4.3; SI Figs S1, S25).
-4. The arbor of axis e runs to the back plate, and that of axis m stops behind `m3` (SI Fig. S20). Ours are the other way round.
-5. `k1` and `k2`, `e5` and `e6` stand 0.95 mm apart. The paper has the faces touching (SI 5.5.2). Fill the space with spacers or close it.
-6. The back arbors are plain 1 mm rods. S16a and S16c show square holes and cross pins on m, f, e and d.
-7. The sliding pointers are 4.2 by 2.2 mm and the Exeligmos pointer is 5.4 mm across and 1.0 thick (Freeth and Jones 2012, 2.8); ours are 3.4 by 0.9
-   and 4.6 by 0.6. The guides must open to fit, and the back cover must still clear.
-8. `n3` is marked `derived` in `data/gears.json`; it is as hypothetical as `m3` and `n1`.
+1. **Film again what shows the front, the back or the gears behind b1:** the walkthrough's `view-front`, `view-back`, `leaf06`, `leaf07`, `leaf11`, the landing
+   page's clips and stills, the hero renders, and the showcase's film, poster and `showcase/model.glb`. Keep the machine further from the sides: on a wide
+   screen the hub's stage crops the front disc at its right edge. Bump `?v=` on the landing clips.
+2. **The CAD copy** (`.playwright-mcp/cadgen/gen.py`) from the same data, with its figures in `web/apart/assets/cad-parts.json` and the main page's text.
+3. Build all three parts, `node tools/build-pages.mjs`, `node tools/check-pages.mjs` against the local copy, then deploy and check again.
+4. Still to be read against the papers: the pictures and clips, the CAD copy, and a last pass over the whole.
 
-Ready and waiting for the same rebuild: the eclipse inscriptions beside the Saros dial (Freeth 2014, Figs 8 and 9). `back_inscriptions` is drawn, `dials.py`
-lays it on the back plate, and the back opening is 154 mm wide instead of 148 to match his Fig. 9. When the model is built, look at them on both sites: at the back
-in the vitrine and the manuscript, with Inside on and off again, and on the main page as bronze, as drawing, and with the machine apart.
-
-Written and waiting too, for the front display (section 6 of `docs/ACCURACY-2026-12-25.md`): the Moon's ball the right way round, the marks and
-scales redrawn, round stones and Sun, the Dragon Hand's two silver ends, straight hands, the calendar's clips and pin. Tried in a small build of
-the front alone, beside Fig. 7. **The web code and the model must change together:** `gearGraph.ts` now expects q1 to turn as `b0 - b3`, and
-the model on the site still says `b3 - b0`, so with the old model the Moon is wrong by twice its age. After the rebuild look at the Moon at
-first and last quarter on both sites, at the calendar pin when the ring is lifted, at `check_fit.py` for the hands over the stones, at the
-trails (they start from the stones and the Sun), and film the front clips again: `view-front`, `leaf06`, `leaf07`, `leaf11` and the landing page's.
-
-When the box coming apart is filmed again, keep the machine further from the sides: on a wide screen the hub's stage crops the front disc at its right edge.
+Open with Dr. Freeth: which side of the stone each index letter stands (section 6 of the accuracy record). The angles do not depend on it.
 
 ## Version 1.0, done and live
 

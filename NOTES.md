@@ -1079,3 +1079,19 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
   `UP`, `SUN_Z` and `ROD_Z` in `dials.py` and the z of b0 and q1 in `gears.json` move together.
 * **The calendar's pin** is moved along the ring to the nearest hole when the machine is set (`gearGraph.ts`), since the ring is set by the day and the holes are in the plate.
 * A size given to `Dial.text` is the type size, not the height of a capital, which is 0.69 of it. A finding that the star calendar's letters were too large had read one as the other.
+
+## 2026-12-25, ninth round: the back gearing, the astronomy and the words
+
+* **Square arbors take metal from small wheels.** Half the square's diagonal must stay 0.25 mm inside the root circle (`test_layout.py`). h2 has 15 teeth and p2 12, so
+  axes h and p are thinner than the rest. `structure.back_arbors.squares` has a side for every wheel; `build_all.py` cuts the hole and `structure.py` the arbor from it.
+* **`bearing[...]` in `structure.py`** is the hole each arbor needs in the Main Plate, set where the arbor is made. A new arbor needs an entry or the plate is cut too small.
+* **NASA's canon is in Dynamical Time.** `inUt()` in `truth.ts` takes the difference off as the tables are loaded, so nothing after that has to know.
+  `web/apart/assets/eclipses.json` is stored in Universal Time already: do not convert it twice.
+* **The Moon of the ephemeris library runs about half an hour ahead of NASA's tables around 205 BC** (0.28 degrees; nothing today). The two use different values for the Moon's
+  slowing. The test for the eclipse clock allows 0.4 degrees for it.
+* **`mechanismState` starts from the mean Moon and the mean Sun.** The mean Moon is solved so that mean plus anomaly gives the sky at the epoch.
+* **The planets' error figures move with the fit.** `.playwright-mcp/planet-err.mjs` reads them off the running exhibit: Mars 51.5 degrees within ten years, the Moon 3.5, Venus 7.7,
+  Mercury 13.4, Jupiter 11.5, Saturn 12.9. If `phases.ts` changes, the landing page, the walkthrough and its narration have to say the new figure for Mars.
+* **The month scene of the main page is seen from the front now.** The wheel of 127 is solid, so from behind it hid the four small wheels its own sum names. The chosen wheels get
+  their edges drawn too (`EDGED` in `stage.ts`), because bronze on bronze shows nothing.
+* **A mark on the Saros dial is a possible eclipse**, and the wheel of 63 is Venus's by proposal. Keep both wordings: they are the two that were too strong everywhere.

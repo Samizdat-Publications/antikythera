@@ -260,12 +260,12 @@ function eclipse(years: number): void {
   $("#cell").textContent = `${s.sarosCell} of 223`;
   const g = GLYPHS.get(s.sarosCell);
   $("#eclipse").classList.toggle("hot", !!g);
-  $("#glyph").textContent = !g ? "nothing this month" : g.lunar && g.solar ? "Σ and Η: eclipses of the Moon and the Sun" : g.lunar ? (s.sarosCell === 20 ? "Σ, an eclipse of the Moon, at the 6th hour of the night" : "Σ: an eclipse of the Moon") : "Η: an eclipse of the Sun";
+  $("#glyph").textContent = !g ? "nothing this month" : g.lunar && g.solar ? "Σ and Η: possible eclipses of the Moon and the Sun" : g.lunar ? (s.sarosCell === 20 ? "Σ, a possible eclipse of the Moon, at the 6th hour of the night" : "Σ: a possible eclipse of the Moon") : "Η: a possible eclipse of the Sun";
   const month = TROPICAL_YEAR / RATE.moonSynodic, start = EPOCH.jdn + years * TROPICAL_YEAR - (s.sarosMonthsElapsed % 1) * month;
   const due = (r: { jd: number; type: string }) => r.jd >= start && r.jd < start + month && r.type[0] !== "N";
   const moon = eclipses.lunar.find(due), hit = moon ?? eclipses.solar.find(due);
   const kind = (t: string) => (t[0] === "T" ? "total" : t[0] === "A" ? "annular" : t[0] === "H" ? "hybrid" : "partial");
-  $("#nasa").textContent = hit ? `a ${kind(hit.type)} eclipse of the ${moon ? "Moon" : "Sun"}, ${formatJd(hit.jd)}` : "no eclipse in this cell";
+  $("#nasa").textContent = hit ? `a ${kind(hit.type)} eclipse of the ${moon ? "Moon" : "Sun"}, ${formatJd(hit.jd, true)}` : "no eclipse in this cell";
 }
 
 // ---------------------------------------------------------------- play it for me, and the row of keys that goes with it

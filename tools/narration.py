@@ -81,20 +81,20 @@ TOUR = [
     ("saros", "back",
      "The lower spiral is the eclipse predictor. Its 223 cells are the months of a Saros, after which eclipses repeat. "
      "In Freeth's 2014 reconstruction, fifty-one cells carry glyphs, eighteen of which survive: "
-     "sigma for an eclipse of the Moon, eta for one of the Sun, with the hour. "
+     "sigma for a possible eclipse of the Moon, eta for one of the Sun, with the hour. "
      "A Saros is a third of a day longer than 6,585 days, so the small Exeligmos dial adds nought, eight or sixteen hours. "
      "The panel compares the glyph in the current cell with NASA's catalogue of real eclipses. "
      "We have jumped to the next eclipse of the Moon."),
     ("cosmos", "front",
      "The 2021 reconstruction adds a cosmos on the front: rings for Mercury, Venus, the true Sun, Mars, Jupiter and Saturn, "
      "each planet with its own epicyclic module and a coloured stone. Two periods are read on the cover inscription, "
-     "462 years for Venus and 442 for Saturn; the others, and all the planetary gearing but one wheel, found in Fragment D, are the 2021 team's reconstruction. "
+     "462 years for Venus and 442 for Saturn; the others, and all the planetary gearing but one wheel, found in Fragment D and given to Venus by the paper, are the 2021 team's reconstruction. "
      "The team also proposes that each ring was marked where the Sun stands on it at its planet's greatest elongations, stations, conjunctions "
      "and oppositions, with index letters keying those marks to the lines of the cover inscription. "
      "Here they are cut where this machine puts them. "
      "Watch the red stone of Mars now. Its ring slows, stops, and runs backwards through its retrograde loop."),
     ("sky", "front",
-     "This is the same machine, drawn as a sky. Earth sits in the middle, and each body is placed where its own pin and slot puts it, "
+     "This is the same machine, drawn as a sky. Earth sits in the middle, and each body is placed where its own epicycle puts it, "
      "trailing the path it has followed. The outer planets loop backwards each time the Earth overtakes them. "
      "These are the loops a Greek epicycle predicts: the geometry Apollonius developed and Ptolemy later refined. "
      "The green ticks on the rim are the true sky, so you can see for yourself how close the bronze comes."),
@@ -105,7 +105,7 @@ TOUR = [
      "What remains is the evection and the variation, which the machine does not model, and a slow drift of about a degree "
      "every eighteen years, because two hundred and fifty-four turns in nineteen years is not quite the Moon's true rate. "
      "The planets keep the inscription's period relations exactly, but one epicycle each cannot follow their loops. "
-     "Mars strays by up to fifty-four degrees, nearly two signs, within ten years of the epoch, and the machine brings its "
+     "Mars strays by up to fifty-two degrees, more than a sign and a half, within ten years of the epoch, and the machine brings its "
      "loops round every two point one four years like clockwork, where the real ones come anywhere from two point oh nine "
      "to two point two one years apart. "
      "Over three Saros cycles most of the lunar glyphs land on real eclipses, and every solar glyph falls in a month with an "

@@ -49,7 +49,7 @@ idea. Here they are as stills.
 | ![11](docs/landing/clips/leaf11.jpg) **11. The planets.** Rings for the planets and the true Sun, each planet with its own epicyclic gearing, a coloured stone and the proposed index letters. | ![12](docs/landing/clips/leaf12.jpg) **12. The sky it tracks.** Each body on its epicycle, looping backwards. |
 | ![13](docs/landing/clips/leaf13.jpg) **13. How good was it?** The Moon within about three and a half degrees near the epoch, its slow drift, planets that keep their long cycles but not their loops, and the caveat about hand-filed teeth. | ![14](docs/landing/clips/leaf14.jpg) **14. Explore.** Drag, zoom, click a gear, wind the crank, send the view as a link. |
 
-## Seven ways to look at it
+## Six ways to look at it
 
 Every view is a switch in the exhibit and every one can be sent as a link. These are filmed from the
 running page; each opens the exhibit in that view.
@@ -70,7 +70,7 @@ running page; each opens the exhibit in that view.
   survives** shows the thirty gears found in the fragments with the reconstructed ones as ghosts; the
   Fragment A slider crossfades to the CT scan of the real bronze.
 * **Sky** draws the machine's own cosmos with the retrograde loops and the true sky beside it; the
-  Moon panel is lit from where the machine's Sun pointer stands, and can be turned to the real Moon's
+  Moon panel is lit from the machine's mean Sun, as the 2021 model's phase ball is, and can be turned to the real Moon's
   libration.
 * A narrated fourteen-leaf walkthrough; **Share** copies a link to whatever is set up, and on a phone
   opens the share sheet; **save this view** keeps the stage as a picture; the exhibit installs as an
@@ -92,7 +92,7 @@ Every state is in the address: `?view=front|back|iso|crank|pinslot|front-close|b
   the surviving Saros dial (Freeth 2014 Tables S1, S2).
 * The eclipse ledger holds each month the machine predicts against 23,962 rows of NASA's Five
   Millennium Canon, and says plainly when the machine is wrong.
-* 70 tests in all: `cd python && python -m pytest` (36), `cd web && npx vitest run` (34).
+* 162 tests in all: `cd python && python -m pytest` (77), `cd web && npx vitest run` (59), `npm run apart:test` (26).
 
 ## How it is built
 
@@ -111,7 +111,7 @@ blender/surface.py       UVs, textured bronze, baked ambient occlusion
 blender/export_glb.py    static GLB with the driver rules as node extras
 web/                     Vite + TypeScript + three.js exhibit
 web/apart/               the main page of the site: the machine taken apart as you scroll
-site/                    the landing page: a museum exhibit in five rooms (Cloudflare Pages)
+site/                    the landing page: a museum exhibit in ten rooms (Cloudflare Pages)
 docs/                    the older project page, renders, screenshots, clips, plans and research digests
 ```
 
@@ -183,8 +183,8 @@ order and the conventions that must not drift.
   Layout reference: Thomas Weibel's CC BY reconstruction (thomasweibel.ch).
 * Narration: ElevenLabs, the library voice "David - Documentary".
 
-The parapegma's Greek wording and the Saros glyph hours no longer readable are schematic
-reconstructions; the index letters stand where Bitsakis and Jones 2016 place them (see NOTES.md).
+The parapegma's Greek wording is a schematic reconstruction; the index letters stand where Bitsakis and Jones
+2016 place them, and the Saros glyphs carry an hour only in the 15 cells where it can still be read (see NOTES.md).
 Built by Stewart Gregerson with Claude Code.
 
 ## Licence

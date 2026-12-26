@@ -157,18 +157,18 @@ export class Explorer {
       const names: Record<string, [string, string, boolean?, string?]> = {
         front_plate: ["Front plate", "Carries the zodiac and calendar rings.", true, "Found in the wreck, in part"], back_plate: ["Back plate", "Carries the two spiral dials and, beside the lower one, short notes on the eclipses it predicts.", true, "Found in the wreck, in part"],
         zodiac_ring: ["Zodiac ring", "Twelve signs of 30 degrees, starting from the Ram.", true, "Found in the wreck, in part"], calendar_ring: ["Calendar ring", "The Egyptian year. It lifts off, so it can be slipped a day every four years, and a pin on its back drops into one of 365 holes.", true, "Found in the wreck, in part"],
-        back_upper_dial: ["19-year calendar", "A spiral of 235 months in five turns.", true, "Found in the wreck, in part"], back_lower_dial: ["Eclipse spiral", "223 months in four turns, with a mark where an eclipse is due.", true, "Found in the wreck, in part"],
+        back_upper_dial: ["19-year calendar", "A spiral of 235 months in five turns.", true, "Found in the wreck, in part"], back_lower_dial: ["Eclipse spiral", "223 months in four turns, with a mark where an eclipse is possible.", true, "Found in the wreck, in part"],
         parapegma_upper: ["Star calendar, upper plate", "When which stars rise and set.", true, "Found in the wreck, in part"], parapegma_lower: ["Star calendar, lower plate", "When which stars rise and set.", true, "Found in the wreck, in part"],
         calendar_clip: ["Clip", "One of four around the calendar ring, as the 2021 team draws them. They hold the ring down and let it be lifted out."],
         thumb_catch: ["Thumb catch", "One of four at the corners of the front plate, which they hold on."],
         // what holds the wheels: Freeth et al. 2021, supplement 5.2, 5.3 and 6.2
         pillars: ["Pillars", "Four short and four long, standing on the main wheel to carry the plates in front of it. Two of each survive, one of the long ones only as a stump, and marks on the wheel show where the others stood.", true, "Found in the wreck, in part"],
         strap: ["Strap", "A straight plate on the four short pillars. It rides round on the main wheel and carries wheels for Mercury and Venus.", false],
-        d_plate: ["D-plate", "Holds the last two wheels for Venus against the back of the Strap. It came up in Fragment D, a lump of its own.", true],
+        d_plate: ["D-plate", "It came up in Fragment D, a lump of its own. In the 2021 model it holds the last two wheels for Venus against the back of the Strap.", true, "Found in the wreck, in part"],
         circular_plate: ["Circular Plate", "A round plate on the four long pillars. It carries the wheels for Mars, Jupiter, Saturn and the uneven Sun.", false],
         sub_plate: ["Sub-Plate", "Fixed just behind the front dials. It holds still the wheel of 56 that the Sun, Mars, Jupiter and Saturn all roll round.", false],
         main_plate: ["Main Plate", "Fixed in the middle of the box, behind the main wheel. The wheels that work the back dials turn in it. Its full outline here is ours.", true, "Found in the wreck, in part"],
-        fixed_tube: ["Fixed tube", "Runs through the middle of the main wheel without turning, and holds still the wheel that Mercury and Venus roll round.", true, "Found in the wreck, in part"],
+        fixed_tube: ["Fixed tube", "Runs through the middle of the main wheel without turning. Its front end is lost. In the 2021 model that end holds still two wheels: one that Mercury and Venus roll round, and one for the Dragon Hand.", true, "Found in the wreck, in part"],
         mercury_ptr: ["Mercury's arm", "Slotted, and pushed by a pin on Mercury's wheel.", false], venus_ptr: ["Venus's arm", "Slotted, and pushed by a pin on Venus's wheel.", false], true_sun_ptr: ["The Sun's arm", "Slotted, and pushed by an off-center pin.", false],
       };
       const [t, s, found, how] = names[id] ?? names[p.id] ?? names[id.replace(/_\d$/, "")] ?? ["Part of the case", "Its look is a guess: hardly any wood survives."];

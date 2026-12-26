@@ -16,7 +16,7 @@ export const TRAINS: TrainSpec[] = [
   { name: "Phase ball", gears: ["b0", "q1"], ratio: "differential: 254/19 − 1 = 235/19", note: "the crown gear on the Moon pointer turns once a synodic month" },
   { name: "Nodes (Dragon hand)", gears: ["nod49", "nod62", "nod64", "nod48"], ratio: "1 − 49·64/(62·48) = −5/93", note: "the lunar nodes regress once in 18.6 years" },
   { name: "Mercury", gears: ["fix51", "me72", "me89", "me40", "me20"], ratio: "51·89/(72·20) = 1513/480", note: "1513 synodic cycles in 480 years; pin-and-follower" },
-  { name: "Venus", gears: ["fix51", "ve44", "ve34", "ve26", "r1"], ratio: "51·34/(44·63) = 289/462", note: "462 years read on the front cover inscription; r1 is the Fragment D gear" },
+  { name: "Venus", gears: ["fix51", "ve44", "ve34", "ve26", "r1"], ratio: "51·34/(44·63) = 289/462", note: "462 years read on the front cover inscription; r1, the wheel in Fragment D, is given to Venus by the 2021 paper" },
   { name: "True Sun", gears: ["fix56", "sa52", "su56"], ratio: "56 ~ 52 ~ 56, follower", note: "an eccentric pin gives the Sun its unequal seasons" },
   { name: "Mars", gears: ["fix56", "ju64", "ma38", "ma40", "ma71", "ma80a", "ma80b"], ratio: "56·38/(64·71) = 133/284", note: "pin-and-slot offset 6.58 mm: the largest retrograde loops" },
   { name: "Jupiter", gears: ["fix56", "ju64", "ju45", "ju40", "ju43", "ju65a", "ju65b"], ratio: "56·45/(64·43) = 315/344", note: "offset 1.58 mm" },

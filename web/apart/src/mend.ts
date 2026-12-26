@@ -14,9 +14,9 @@ export const WHEELS: Broken[] = [
   { id: "d2", teeth: 127, kept: 34, start: 104, range: [90, 160], slack: 0.16, name: "127 is half of 254.",
     told: "The Moon goes round the zodiac 254 times in those 19 years. And 127 is prime: no set of smaller wheels multiplies up to it, so somebody had to divide a circle into 127 and file every tooth." },
   { id: "e3", teeth: 223, kept: 37, start: 186, range: [170, 270], slack: 0.37, name: "223 is the eclipse number.",
-    told: "Eclipses come round again after 223 lunar months. Only one of the counts that fit means anything in the sky, so that is the one. This wheel turns the eclipse hand on the back.",
+    told: "Eclipses come round again after 223 lunar months. Only one of the counts that fit means anything in the sky, so that is the one. Through a few smaller wheels, this one drives the eclipse hand on the back.",
     fits: "It fits. So do its neighbors: anything from 221 to 225 lines up, because this piece is short and worn. The metal can't settle it.", ask: "Ask the sky" },
-  { id: "r1", teeth: 63, kept: 60, start: 50, range: [40, 90], slack: 0.16, name: "63 belongs to Venus.",
+  { id: "r1", teeth: 63, kept: 60, start: 50, range: [40, 90], slack: 0.16, name: "63 fits Venus.",
     told: "This one was found on its own, in a separate lump, with nothing left of the wheels it turned with. The front cover names a 462-year cycle for Venus, and 63 and 462 share the factors 3 and 7. That is part of why Freeth's team put it in Venus's gears." },
 ];
 
