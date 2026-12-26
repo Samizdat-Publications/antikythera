@@ -60,12 +60,14 @@ export class GearGraph {
   private phases = new Map<string, number>();            // node -> assembly phase, radians (pin gears of the devices)
   private spiralPhase = new Map<string, number>();       // spiral follower pin -> turns its pointer had made at the epoch
   private calendar0: number | null = null;               // the calendar ring's turn at the epoch, radians (Blender sense)
+  private pin: { object: Object3D; x: number; y: number } | null = null;     // the pin on its back, and where the model has it
   private _years = 0;
   /** Turns of the main wheel the machine is set to. */
   get years(): number { return this._years; }
 
   constructor(root: Object3D) {
     root.traverse((o) => {
+      if (o.name === "calendar_pin") this.pin = { object: o, x: o.position.x, y: o.position.y };
       const u = o.userData as Record<string, unknown>;
       if (typeof u.am_role === "string") {
         const list = this.roles.get(u.am_role) ?? [];
@@ -117,20 +119,28 @@ export class GearGraph {
       this.offsets.set(display, ((zero - deg) * Math.PI) / 180 - parent0);
     }
     // The Moon's phase ball is on q1's axle and turns with it about the Moon's arm, its black half on local +y
-    // (blender/dials.py): at elongation e that half must face the front at e = 0 and the back at e = 180,
-    // so q1 is set to 90 degrees less e, and its rate (235/19 a year against the lunar arbor) keeps it so.
+    // (blender/dials.py). At elongation e, clockwise from the Sun, that half must face the front at e = 0 and the back
+    // at e = 180, and at first quarter lie on the side away from the Sun, which is then on local +y: q1 is set to 90
+    // degrees and e, and its rate (235/19 a year against the lunar arbor) keeps it so.
     // q1 is turned by the difference of the lunar arbor and the mean Sun, which at the epoch is not zero (the
     // lunar arbor carries the anomaly), so that difference is taken off.
     const q1 = this.nodes.get("q1");
     if (q1 && desiredDeg.moon !== undefined && desiredDeg.true_sun !== undefined) {
       const c = q1.coupling;
       const base = c?.type === "differential" ? this.localZ(c.a as string) - this.localZ(c.b as string) : 0;
-      this.phases.set("q1", Math.PI / 2 - ((desiredDeg.moon - desiredDeg.true_sun) * Math.PI) / 180 - base);
+      this.phases.set("q1", Math.PI / 2 + ((desiredDeg.moon - desiredDeg.true_sun) * Math.PI) / 180 - base);
     }
     // The Egyptian calendar ring is loose on the front plate: set it so the Date pointer stands on the middle of
     // the epoch's day (calendar_day0, 1..365; the ring is drawn with 1 Thoth at the Zodiac's zero).
     if (desiredDeg.calendar_day0 !== undefined && desiredDeg.date !== undefined && this.nodes.has("calendar_ring")) {
       this.calendar0 = (((desiredDeg.calendar_day0 - 0.5) * 360) / 365 - desiredDeg.date) * Math.PI / 180;
+      // its pin stands in one of the 365 holes behind it, a day apart from the top: set along the ring to the nearest.
+      // The ring only ever moves by whole days after that, so the pin is over a hole at every date.
+      if (this.pin) {
+        const day = TAU / 365, a = Math.round(this.calendar0 / day) * day - this.calendar0, { object, x, y } = this.pin;
+        object.position.x = x * Math.cos(a) - y * Math.sin(a);
+        object.position.y = x * Math.sin(a) + y * Math.cos(a);
+      }
     }
     // A spiral pointer set to read cell k (deg = its start - 360 k / cells-per-turn, calibration.ts) has made
     // k / cells-per-turn turns since cell 1, and its follower pin rides in that turn of the groove.

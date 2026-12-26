@@ -952,7 +952,7 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The rings lie on one level** (`RING_Z` in `dials.py`), flush with the Zodiac. Their arms start at the tubes' front ends, each
   outer one 0.65 mm further back (`ARM_Z`), pass behind the rings inside them and turn up at the end.
 * **Both sites separate layers by order, not by depth**: the layers at the back are 1.4 mm apart, so a plain stretch leaves a clump.
-* **Back dials**: pitches 5.85 and 7.65 mm, textures 154 mm across, `BACK_SHOWN_W` 148. If an axis at the back moves, run
+* **Back dials**: pitches 5.85 and 7.65 mm, textures 154 mm across, `BACK_SHOWN_W` 148 (154 since the eighth round of 2026-12-25). If an axis at the back moves, run
   `test_back_dials.py`; its message gives the gap left between the spirals.
 * **Shading baked into the display** (`surface.py`): a hand or ring is shaded only by what is fixed to it and by what is the same all
   the way round (`ROUND`). A hand that moves past used to leave its shadow on the rings at the place where it started. The date ring
@@ -1062,3 +1062,20 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The back opening is 154 mm.** The correction of 28 November was that the dials run to the plate's edge. In Freeth 2014, Fig. 9 they do so with 3 to 8 mm to spare, and the text
   stands in the widest of those margins, so 148 was a little tight. `test_back_dials.py` holds the four margins to the figure.
 * `gen_dial_textures.py` takes the names of the faces to draw. Greek upsilon is drawn with the Latin Y of the same face (`cut_forms`), because Palatino's has curled arms.
+
+## 2026-12-25, eighth round: the front display
+
+* **Unroll the figure.** Sampling Fig. 7 along circles about its middle turns the dial into a strip with degrees along it, and the same done to our own
+  textures lies under it. That showed in one look what a list of findings had not: the scales' marks, the letters' places, the hands' shapes.
+* **The marks on the rings come from `python/mech/synodic.py`,** not from a table. The old ones were read off the running machine, whose pins and pointers
+  are fitted to the sky separately (`phases.ts`), so they carried that fit. The circles alone give Fig. 7's angles to 0.2 degrees in most cases, so that is
+  how the figure was made too. The fit itself is left as it is: it is how the machine is set, and it keeps the hands near the sky.
+  So on the running machine the Sun comes to a mark up to about 4 degrees early or late.
+* **Which side of the stone is still open.** Our marks follow the text; the letters in Fig. 7 are on the other side. The angles do not depend on it: `INDEX_LETTERS` has the side.
+* **The Moon's ball was turned by `b3 - b0`;** the teeth make it `b0 - b3`. It passed every look because it is right at New and Full Moon, and a gibbous
+  Moon lit from the wrong side looks like a Moon. `frontDial.test.ts` now checks it against the Sun pointer all the way round and against the teeth.
+* **The ball's arbor stays hidden.** The figures of 2021 draw it as a stalk on the face of the cap; the correction of 28 November puts it behind the cap. The correction wins.
+* **Heights in front of the dial:** ring faces 39.5, stones to 42.15, the Sun's ray 42.3 to 42.9, the Sun to 43.7, the Dragon Hand 43.8 to 45.85, the cap from 45.9.
+  `UP`, `SUN_Z` and `ROD_Z` in `dials.py` and the z of b0 and q1 in `gears.json` move together.
+* **The calendar's pin** is moved along the ring to the nearest hole when the machine is set (`gearGraph.ts`), since the ring is set by the day and the holes are in the plate.
+* A size given to `Dial.text` is the type size, not the height of a capital, which is 0.69 of it. A finding that the star calendar's letters were too large had read one as the other.

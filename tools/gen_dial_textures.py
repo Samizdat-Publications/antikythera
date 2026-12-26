@@ -27,7 +27,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "python"))
 from mech.eym import glyph_table  # noqa: E402
-from mech.ratios import load  # noqa: E402
+from mech.ratios import load, solve  # noqa: E402
+from mech.synodic import events  # noqa: E402
 from mech.layout import solve_layout  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "textures")
@@ -392,23 +393,33 @@ ZODIAC_R = (66.7, 73.9)
 # Keep in step with ZODIAC_ZERO_DEG in web/src/mech/gearGraph.ts.
 ZODIAC_ZERO_DEG = 90.0
 CALENDAR_R = (74.1, 80.0)
+DEGREE_MARK, DAY_MARK = 2.8, 3.1  # how far the marks run out from the inner edge, 40 and 53% of each ring as in Fig. 7
 
-# The Index Letter Scheme (Freeth et al. 2021, Fig. 8): one alphabet run through the synodic events
-# of the planets in the order of the Front Cover Inscription. Each scale mark sits where the Sun
-# pointer stands on that planet's ring at the event, so it was measured on this machine itself:
-# turned through 40 years, the Sun's place on each ring at every event, in degrees clockwise from
-# the planet's stone, averaged (a scatter of a degree or two; the gearing is exact, the events are
-# not quite evenly spaced). Letter, degrees, whether the letter is inferred (Mercury's first three
-# lines of the inscription are lost, so their letters are cut in the faint ink).
-RING_EVENTS = {
-    "mercury": [("Α", -0.44, True), ("Β", -24.55, True), ("Γ", -20.02, True),
-                ("Δ", 0.97, False), ("Ε", 21.37, False), ("Ζ", 16.83, False)],
-    "venus": [("Η", -0.13, False), ("Θ", -46.37, False), ("Ι", -28.57, False),
-              ("Κ", 0.82, False), ("Λ", 45.84, False), ("Μ", 28.04, False)],
-    "mars": [("Ν", -131.71, False), ("Ξ", 0.19, False), ("Ο", 139.98, False), ("Π", -179.33, False)],
-    "jupiter": [("Ρ", -118.69, False), ("Σ", 0.39, False), ("Τ", 112.57, False), ("Υ", -179.43, False)],
-    "saturn": [("Φ", -109.73, False), ("Χ", 0.41, False), ("Ψ", 108.12, False), ("Ω", -179.5, False)],
+# The Index Letter Scheme (Freeth et al. 2021, Fig. 8): one alphabet run through the synodic events of the planets in the
+# order of the Front Cover Inscription. A mark stands where the Sun is on the planet's ring at the event, worked out from
+# the planet's own device (python/mech/synodic.py), as the paper has them laid out by the mechanism itself. The angles are
+# those of its Fig. 7. Letter, event, which side of the stone (+1 clockwise), and whether the letter is inferred: the
+# first three lines on Mercury are lost, so their letters are cut in the faint ink.
+INDEX_LETTERS = {
+    "mercury": [("Α", "conjunction", 1, True), ("Β", "elongation", -1, True), ("Γ", "station", -1, True),
+                ("Δ", "conjunction", -1, False), ("Ε", "elongation", 1, False), ("Ζ", "station", 1, False)],
+    "venus": [("Η", "conjunction", 1, False), ("Θ", "elongation", -1, False), ("Ι", "station", -1, False),
+              ("Κ", "conjunction", -1, False), ("Λ", "elongation", 1, False), ("Μ", "station", 1, False)],
+    "mars": [("Ν", "station", -1, False), ("Ξ", "conjunction", 1, False), ("Ο", "station", 1, False), ("Π", "opposition", 1, False)],
+    "jupiter": [("Ρ", "station", -1, False), ("Σ", "conjunction", 1, False), ("Τ", "station", 1, False), ("Υ", "opposition", 1, False)],
+    "saturn": [("Φ", "station", -1, False), ("Χ", "conjunction", 1, False), ("Ψ", "station", 1, False), ("Ω", "opposition", 1, False)],
 }
+
+
+@lru_cache(maxsize=None)
+def ring_events():
+    """For each planet's ring its letters, each with its mark's place in degrees clockwise from the stone, and whether it is inferred."""
+    spec = load()
+    at = events(spec, solve(spec))
+    return {planet: [(letter, side * {"conjunction": 0.0, "opposition": 180.0, **at[planet]}[event], inferred) for letter, event, side, inferred in letters]
+            for planet, letters in INDEX_LETTERS.items()}
+
+
 STONE_R = 1.8                   # the planet's stone on its ring (dials.py)
 OPP_R = 0.9                     # the smaller marker for opposition, opposite a superior planet's stone
 SYNODIC_DEG_PER_DAY = 360.0 / 29.530589
@@ -430,20 +441,18 @@ def front_dial(zodiac_r=ZODIAC_R, cal_r=CALENDAR_R, calendar_holes=365, zero_deg
     # ring edges
     for r in (ri, ro, ci, co):
         D.circle(r, 0.25)
-    D.circle(ri + 1.35, 0.08)                                  # the degree band's outer edge
-    # zodiac: 12 signs clockwise; degree ticks along the inner edge, where the pointers end
+    # zodiac: 12 signs clockwise; degree marks along the inner edge, where the pointers end, all of one length, as in Fig. 7
     for k in range(360):
         a = zero_deg - k                                       # clockwise
-        L = 1.15 if k % 30 == 0 else 0.85 if k % 10 == 0 else 0.5
-        rr = ri + 0.2
+        rr = ri + 0.1
         D.line(rr * math.cos(math.radians(a)), rr * math.sin(math.radians(a)),
-               (rr + L) * math.cos(math.radians(a)), (rr + L) * math.sin(math.radians(a)), 0.1)
+               (rr + DEGREE_MARK) * math.cos(math.radians(a)), (rr + DEGREE_MARK) * math.sin(math.radians(a)), 0.22)
     for i, name in enumerate(ZODIAC):
         a0 = zero_deg - 30 * i
         # sign boundary
         D.line(ri * math.cos(math.radians(a0)), ri * math.sin(math.radians(a0)),
                ro * math.cos(math.radians(a0)), ro * math.sin(math.radians(a0)), 0.22)
-        D.curved_text(ri + 4.7, a0 - 15, name, 2.1, bold=True)
+        D.curved_text(ri + 5.6, a0 - 15, name, 2.4, bold=True)
     # parapegma index letters, each one immediately clockwise of its graduation mark: read on
     # the bronze in the full ink, resting on a numeral or on the editors' restoration in the
     # faint ink, and a letter whose place is lost not drawn at all.
@@ -451,24 +460,23 @@ def front_dial(zodiac_r=ZODIAC_R, cal_r=CALENDAR_R, calendar_holes=365, zero_deg
         if grad is None:
             continue
         a = zero_deg - 30 * sign - (grad - 1) - 0.55
-        D.text((ri + 2.15) * math.cos(math.radians(a)), (ri + 2.15) * math.sin(math.radians(a)),
-               letter, 1.2, angle=a - 90, faint=status != "scale")
+        D.text((ri + 3.75) * math.cos(math.radians(a)), (ri + 3.75) * math.sin(math.radians(a)),
+               letter, 1.5, angle=a - 90, faint=status != "scale")
     # Egyptian calendar ring: 365 days, 12 x 30 + 5 epagomenal, clockwise
     deg_per_day = 360.0 / calendar_holes
     for k in range(calendar_holes):
         a = zero_deg - k * deg_per_day
-        L = 1.15 if k % 30 == 0 else 0.85 if k % 10 == 0 else 0.45
-        D.line((ci + 0.2) * math.cos(math.radians(a)), (ci + 0.2) * math.sin(math.radians(a)),
-               (ci + 0.2 + L) * math.cos(math.radians(a)), (ci + 0.2 + L) * math.sin(math.radians(a)), 0.09)
+        D.line((ci + 0.1) * math.cos(math.radians(a)), (ci + 0.1) * math.sin(math.radians(a)),
+               (ci + 0.1 + DAY_MARK) * math.cos(math.radians(a)), (ci + 0.1 + DAY_MARK) * math.sin(math.radians(a)), 0.22)
     for i, name in enumerate(EGYPT):
         a0 = zero_deg - 30 * i * deg_per_day
         D.line(ci * math.cos(math.radians(a0)), ci * math.sin(math.radians(a0)),
                co * math.cos(math.radians(a0)), co * math.sin(math.radians(a0)), 0.2)
-        D.curved_text(ci + 3.5, a0 - 15 * deg_per_day, name, 1.9, bold=True)
+        D.curved_text(ci + 4.25, a0 - 15 * deg_per_day, name, 2.0, bold=True)
     a_ep = zero_deg - 360 * deg_per_day
     D.line(ci * math.cos(math.radians(a_ep)), ci * math.sin(math.radians(a_ep)),
            co * math.cos(math.radians(a_ep)), co * math.sin(math.radians(a_ep)), 0.2)
-    D.curved_text(ci + 3.5, a_ep - 2.5 * deg_per_day, "ΕΠΑΓ", 1.4, bold=True)
+    D.curved_text(ci + 4.25, a_ep - 2.5 * deg_per_day, "ΕΠΑΓ", 1.4, bold=True)
     return D.finish()
 
 
@@ -493,29 +501,26 @@ def front_rings():
             continue
         D.circle(ri + 0.12, 0.2)
         D.circle(ro - 0.12, 0.2)
-    # planets: a scale mark across the inner part of the ring at each synodic event and its index
-    # letter beside it, clockwise of the mark; for a conjunction the stone is in the way, so the
-    # letter stands beside the stone on the side the mark falls, and for an opposition beside the marker
-    for name, events in RING_EVENTS.items():
+    # planets: a scale mark across the inner part of the ring at each synodic event with its index letter over it, as in
+    # Fig. 7. At a conjunction the stone is the mark and the letters stand either side of it; at opposition the smaller stone is.
+    for name, marks in ring_events().items():
         ri, ro = FRONT_RINGS[name]
-        rm = (ri + ro) / 2
-        for letter, deg, inferred in events:
-            tick(ri + 0.1, deg, 1.4, 0.18)
-            if abs(deg) < 5:
-                off = math.degrees((STONE_R + 1.0) / rm) * (1 if deg >= 0 else -1)
-            elif abs(abs(deg) - 180) < 5:
-                off = math.degrees((OPP_R + 1.0) / rm)
-            else:
-                off = math.degrees(1.0 / rm)
-            x, y = at(rm + 0.3, deg + off)
-            D.text(x, y, letter, 1.7, angle=-(deg + off) - 90, bold=True, faint=inferred)
+        sides = {letter: side for letter, _, side, _ in INDEX_LETTERS[name]}
+        for letter, deg, inferred in marks:
+            r = ri + 0.67 * (ro - ri)
+            if deg == 0:
+                deg = sides[letter] * math.degrees((STONE_R + 1.2) / r)
+            elif abs(deg) != 180:
+                tick(ri + 0.1, deg, 1.6, 0.2)
+            x, y = at(r, deg)
+            D.text(x, y, letter, 2.0, angle=-deg - 90, bold=True, faint=inferred)
     # the true Sun ring: the Age of the Moon in days, counted clockwise from the Sun pointer and read
     # by the Moon pointer, and the eclipse-limit triangles either side of the pointer
     ri, ro = FRONT_RINGS["true_sun"]
     for d in range(1, 30):
         tick(ri + 0.6, d * SYNODIC_DEG_PER_DAY, 3.6, 0.14)
         x, y = at(ri + 2.6, (d - 0.5) * SYNODIC_DEG_PER_DAY)
-        D.text(x, y, GREEK_NUMERALS[d] if d <= 25 else "Κ" + GREEK_NUMERALS[d - 20], 1.55,
+        D.text(x, y, GREEK_NUMERALS[d] if d <= 25 else "Κ" + GREEK_NUMERALS[d - 20], 2.6,
                angle=-(d - 0.5) * SYNODIC_DEG_PER_DAY - 90, bold=True)
     for lim in ECLIPSE_LIMITS_DEG:
         for side in (-1, 1):

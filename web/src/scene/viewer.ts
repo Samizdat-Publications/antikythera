@@ -857,7 +857,7 @@ export class Viewer {
         if (role === "case") {                                       // the boards part outwards
           const ax = Math.abs(w.x) > Math.abs(w.y) ? "x" : "y";
           d[ax] = Math.sign(w[ax] || 1) * 110;
-        } else if (role === "dial" || /^(front_plate|back_plate|thumb_catch)/.test(o.name)) d.z = (w.z >= 0 ? 1 : -1) * 90;
+        } else if (role === "dial" || /^(front_plate|back_plate|thumb_catch|calendar_clip)/.test(o.name)) d.z = (w.z >= 0 ? 1 : -1) * 90;
         // the plates in between (Strap, Circular Plate, Sub-Plate, brackets) stay where they are and fade: sent out, they would
         // pass through the rings and hands in front of them
         const mats: THREE.Material[] = [];

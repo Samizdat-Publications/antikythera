@@ -13,7 +13,7 @@
     {"id": "b1",  "teeth": 223, "arbor": "b",  "z": 0.0,   "thick": 2.7, "module": 0.578, "pitch_r": 64.4, "status": "surviving", "note": "main drive wheel, 4 spokes; 223/224 disputed"},
     {"id": "b2",  "teeth": 64,  "arbor": "b",  "z": -2.9,  "thick": 2.3, "module": 0.479, "pitch_r": 15.3, "status": "surviving"},
     {"id": "b3",  "teeth": 32,  "arbor": "b",  "tube": "moon", "z": -9.5, "thick": 1.3, "module": 0.546, "pitch_r": 8.7, "status": "surviving", "note": "on the central moon arbor; moon pointer gear"},
-    {"id": "b0",  "teeth": 20,  "arbor": "b",  "tube": "mean_sun", "z": 44.0, "module": 0.5, "thick": 1.2, "status": "hypothesised", "note": "20-tooth spur at the front end of the mean-Sun tube, which runs from the bar on b1 up the centre, next to the lunar arbor (2021 SI 6.2.6); meshes the crown gear q1"},
+    {"id": "b0",  "teeth": 20,  "arbor": "b",  "tube": "mean_sun", "z": 47.7, "module": 0.5, "thick": 1.2, "status": "hypothesised", "note": "20-tooth spur at the front end of the mean-Sun tube, which runs from the bar on b1 up the centre, next to the lunar arbor (2021 SI 6.2.6); meshes the crown gear q1"},
 
     {"id": "c1",  "teeth": 38,  "arbor": "c",  "z": -2.9,  "thick": 1.5, "module": 0.517, "pitch_r": 9.8,  "status": "surviving"},
     {"id": "c2",  "teeth": 48,  "arbor": "c",  "z": -5.0, "thick": 1.3, "module": 0.447, "pitch_r": 10.7, "status": "surviving"},
@@ -46,7 +46,7 @@
     {"id": "p1",  "teeth": 60,  "arbor": "p",  "z": -11.1, "thick": 1.4, "module": 0.5,   "status": "hypothesised"},
     {"id": "p2",  "teeth": 12,  "arbor": "p",  "z": -12.7, "thick": 1.4, "module": 0.5,   "status": "hypothesised"},
     {"id": "cal1","teeth": 60,  "arbor": "cal","z": -12.7, "thick": 1.4, "module": 0.5,   "status": "hypothesised", "note": "Callippic dial (76 yr)"},
-    {"id": "q1",  "teeth": 20,  "arbor": "q",  "carrier": "b3", "kind": "contrate", "z": 49.0, "module": 0.5, "thick": 1.0, "status": "surviving", "note": "Fragment C crown gear on the lunar disc at the front, its lowest tooth in b0; its axle carries the phase ball out along the Moon pointer (Fig. 7)"},
+    {"id": "q1",  "teeth": 20,  "arbor": "q",  "carrier": "b3", "kind": "contrate", "z": 52.7, "module": 0.5, "thick": 1.0, "status": "surviving", "note": "Fragment C crown gear on the lunar disc at the front, its lowest tooth in b0; its axle carries the phase ball out along the Moon pointer (Fig. 7)"},
 
     {"id": "nod49", "teeth": 49, "arbor": "b", "fixed": true, "z": 5.0, "thick": 1.0, "module": 0.482, "status": "hypothesised", "note": "fixed at the centre, Nodes train; on the fixed tube through b1, in front of 51 (2021 SI Fig. S22d)"},
     {"id": "nod62", "teeth": 62, "arbor": "nodes", "carrier": "b1", "z": 5.0, "thick": 1.0, "module": 0.482, "note": "its arbor turns in the large bearing on Spoke B, 27.0 mm from the centre (2021 SI Fig. S12b)", "status": "hypothesised"},

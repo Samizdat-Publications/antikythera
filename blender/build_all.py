@@ -352,10 +352,12 @@ def build():
             ob["am_coupling"] = json.dumps({"type": "chain", "from": y, "ratio": ratio,
                                             "carrierFrom": cy, "carrierTo": cx, "how": how})
         elif gid == "q1":
-            # phase-ball crown gear on the moon pointer: turns with (moon - mean sun)
-            add_driver(ob, "rotation_euler", 0, "b - s", [("b", "rot", objs["b3"], "ROT_Z"),
+            # phase-ball crown gear on the moon pointer: turns with (moon - mean sun). b0 meets it at its lowest tooth, on the
+            # side away from the middle, and carries that tooth its own way round, so about local x it turns as b0 does
+            # seen from the Moon's arm: mean sun less moon, both counted anticlockwise
+            add_driver(ob, "rotation_euler", 0, "s - b", [("b", "rot", objs["b3"], "ROT_Z"),
                                                           ("s", "rot", objs["b0"], "ROT_Z")])
-            ob["am_coupling"] = json.dumps({"type": "differential", "a": "b3", "b": "b0", "axis": "x"})
+            ob["am_coupling"] = json.dumps({"type": "differential", "a": "b0", "b": "b3", "axis": "x"})
             ob["am_order"] = 30
         elif gid in pin_slots:
             c = pin_slots[gid]

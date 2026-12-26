@@ -4,10 +4,10 @@ _Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
-## Next: one rebuild for the back of the machine
+## Next: one rebuild, for the back and the front
 
 Found by the reading of the back gearing against the papers, each checked at the figure. The dials and the month names are corrected already;
-the parts below need Blender, so they wait for one rebuild (CLAUDE.md has the order), together with whatever the front display turns up.
+the parts below need Blender, so they wait for one rebuild (CLAUDE.md has the order), together with the front display, whose changes are written.
 Nothing is to be deployed until it is done.
 
 1. `e3`, `d2` and `m1` are solid discs, not four-spoked wheels (SI Figs S10, S16a, S25). Only b1 has spokes. Drop the spoke of e3 from
@@ -24,6 +24,13 @@ Nothing is to be deployed until it is done.
 Ready and waiting for the same rebuild: the eclipse inscriptions beside the Saros dial (Freeth 2014, Figs 8 and 9). `back_inscriptions` is drawn, `dials.py`
 lays it on the back plate, and the back opening is 154 mm wide instead of 148 to match his Fig. 9. When the model is built, look at them on both sites: at the back
 in the vitrine and the manuscript, with Inside on and off again, and on the main page as bronze, as drawing, and with the machine apart.
+
+Written and waiting too, for the front display (section 6 of `docs/ACCURACY-2026-12-25.md`): the Moon's ball the right way round, the marks and
+scales redrawn, round stones and Sun, the Dragon Hand's two silver ends, straight hands, the calendar's clips and pin. Tried in a small build of
+the front alone, beside Fig. 7. **The web code and the model must change together:** `gearGraph.ts` now expects q1 to turn as `b0 - b3`, and
+the model on the site still says `b3 - b0`, so with the old model the Moon is wrong by twice its age. After the rebuild look at the Moon at
+first and last quarter on both sites, at the calendar pin when the ring is lifted, at `check_fit.py` for the hands over the stones, at the
+trails (they start from the stones and the Sun), and film the front clips again: `view-front`, `leaf06`, `leaf07`, `leaf11` and the landing page's.
 
 When the box coming apart is filmed again, keep the machine further from the sides: on a wide screen the hub's stage crops the front disc at its right edge.
 
