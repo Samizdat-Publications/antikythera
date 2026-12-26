@@ -1041,3 +1041,15 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
   files by the date of their last commit.
 * **The two dev servers need a cache each** (`cacheDir` in `web/apart/vite.config.ts`). On one cache the second to start threw out the
   exhibit's chart library, and its accuracy chart stayed blank. The built site was never affected.
+
+## 2026-12-25, seventh round: the back dials, and what the back gearing still needs
+
+* **The back dials are redrawn; the model file is not rebuilt yet.** `assets/textures/back_*.png`, the month table of the exhibit and the
+  landing text are ahead of the GLB until the rebuild listed at the top of NEXT_STEPS.md is run. Do not deploy between the two.
+* **The repeated month is Machaneus (4), not Eukleios (6).** It is the one place where a later reading replaces the 2008 paper. The table of preserved
+  months in Jones 2020 is in `test_metonic.py` and `web/src/mech/metonic.test.ts`, so the dial and the panel cannot part.
+* **`excluded_days()`** spreads 22 numerals over 47 months; it gives the eight that survive and every one that can be read in the 2021 figure.
+  The one it cannot settle is day 26 in cell 13 (25 is possible). The 2008 supplement, section 3.2, would: archive.nyu.edu was down.
+* **Month 143 has a lunar glyph only.** Freeth 2014, Fig. 4 draws a solar one there too, against the paper's own rule and count. We follow the text.
+* **The dial tests read the drawing itself:** `Recorder` in `test_back_dials.py` stands in for `Dial` and notes every piece of lettering with its place
+  and angle. Use it for anything that has to stand a certain way up.

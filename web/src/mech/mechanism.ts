@@ -41,13 +41,14 @@ export const CORINTHIAN_MONTHS = [
  *  tools/gen_dial_textures.py. */
 export const SPIRAL_START_DEG = { metonic: 90, saros: -90 } as const;
 
-/** The Metonic calendar of Freeth et al. 2008 SI 3.3: the 13-month years are 1, 3, 6, 9, 11, 14 and 17, repeating
- *  month 6 (Eukleios, the SI's "simple hypothesis"). Keep in exact step with metonic_cells() in tools/gen_dial_textures.py. */
+/** The Metonic calendar: the 13-month years are 1, 3, 6, 9, 11, 14 and 17 (Freeth et al. 2008 SI 3.3), repeating month 4,
+ *  Machaneus, which stands twice in year 11 on Fragment B (Jones 2020, Table 3) and in year 14 in Freeth et al. 2021,
+ *  Fig. 1a. Keep in exact step with metonic_cells() in tools/gen_dial_textures.py. */
 export const METONIC_LONG_YEARS = [1, 3, 6, 9, 11, 14, 17];
 const METONIC_CELLS: { year: number; month: number }[] = [];
 for (let y = 1; y <= 19; y++) {
   const months = Array.from({ length: 12 }, (_, i) => i + 1);
-  if (METONIC_LONG_YEARS.includes(y)) months.splice(6, 0, 6);
+  if (METONIC_LONG_YEARS.includes(y)) months.splice(4, 0, 4);
   for (const m of months) METONIC_CELLS.push({ year: y, month: m });
 }
 /** Year (1..19) and month (1..12) of Metonic cell 1..235. */

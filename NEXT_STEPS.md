@@ -4,6 +4,25 @@ _Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
+## Next: one rebuild for the back of the machine
+
+Found by the reading of the back gearing against the papers, each checked at the figure. The dials and the month names are corrected already;
+the parts below need Blender, so they wait for one rebuild (CLAUDE.md has the order), together with whatever the front display turns up.
+Nothing is to be deployed until it is done.
+
+1. `e3`, `d2` and `m1` are solid discs, not four-spoked wheels (SI Figs S10, S16a, S25). Only b1 has spokes. Drop the spoke of e3 from
+   `build_all.py` and from section 2 of `docs/ACCURACY-2026-12-25.md`.
+2. The crown wheel `a1` has a square keyway in a thick hub (SI Figs S10b, S11c). Ours has a 0.98 mm bore with a 2.2 mm round axle through it.
+3. A bridge on the back of `e3` holds `k1` and `k2`, with a pierced lug and a pin; part of it survives (Freeth and Jones 2012, section 2.4.3; SI Figs S1, S25).
+4. The arbor of axis e runs to the back plate, and that of axis m stops behind `m3` (SI Fig. S20). Ours are the other way round.
+5. `k1` and `k2`, `e5` and `e6` stand 0.95 mm apart. The paper has the faces touching (SI 5.5.2). Fill the space with spacers or close it.
+6. The back arbors are plain 1 mm rods. S16a and S16c show square holes and cross pins on m, f, e and d.
+7. The sliding pointers are 4.2 by 2.2 mm and the Exeligmos pointer is 5.4 mm across and 1.0 thick (Freeth and Jones 2012, 2.8); ours are 3.4 by 0.9
+   and 4.6 by 0.6. The guides must open to fit, and the back cover must still clear.
+8. `n3` is marked `derived` in `data/gears.json`; it is as hypothetical as `m3` and `n1`.
+
+A choice, not a fault: the eclipse inscriptions that survive beside the Saros dial (Freeth 2014, Figs 4 and 8) are not on our back plate.
+
 ## Version 1.0, done and live
 
 The exhibit: https://antikytheraexhibit.com (landing page at /landing)

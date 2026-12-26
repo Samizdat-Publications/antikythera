@@ -52,3 +52,86 @@ def test_the_dial_plate_is_square_and_the_parapegma_fills_the_rest():
     # the shares of the plate's height in Freeth et al. 2021, Fig. 1a, measured off the figure: 23, 50 and 27%
     shown = 322.0
     assert abs((151 - up["y0"]) / shown - 0.226) < 0.02 and abs((lo["y1"] + 171) / shown - 0.276) < 0.02
+
+
+class Recorder(T.Dial):
+    """The dial as it is drawn, with every piece of lettering noted: text, place, angle, size."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **{**k, "px": 256})
+        self.said = []
+        Recorder.last = self
+
+    def text(self, x, y, s, mm, angle=0.0, **k):
+        self.said.append((s, x, y, angle % 360, mm))
+
+    def finish(self, patina=True):
+        return {}
+
+
+def drawn(monkeypatch, make, *axes):
+    monkeypatch.setattr(T, "Dial", Recorder)
+    make(*axes)
+    return Recorder.last
+
+
+def tops(x, y, angle):
+    """+1 if the tops of the letters point away from the centre, -1 if toward it, 0 if neither."""
+    a = math.radians(angle + 90)
+    c = (x * math.cos(a) + y * math.sin(a)) / math.hypot(x, y)
+    return 1 if c > 0.99 else -1 if c < -0.99 else 0
+
+
+XY = {k: (L[k].x, L[k].y) for k in ("n", "o", "cal", "g", "i")}
+
+
+def test_the_glyphs_stand_with_their_tops_outward_and_the_index_letter_inmost(monkeypatch):
+    """Freeth 2014, Fig. 4, traced from the fragments; Freeth et al. 2021, Fig. 1a."""
+    D = drawn(monkeypatch, T.back_lower, XY["g"], XY["i"])
+    r0 = T.SAROS_R0
+    glyphs = [(s, x, y, a) for s, x, y, a, _ in D.said if math.hypot(x, y) > r0]
+    assert len(glyphs) > 100
+    assert all(tops(x, y, a) == 1 for _, x, y, a in glyphs)
+    # cell 2, the first glyph: Sigma outside, its index letter Alpha inside
+    near = sorted((g for g in glyphs if math.hypot(g[1], g[2]) < r0 + T.SAROS_PITCH * 1.1 and g[1] > 0 and g[2] > 0
+                   and abs(math.degrees(math.atan2(g[1], g[2])) - 1.5 * 360 / 55.75) < 2), key=lambda g: -math.hypot(g[1], g[2]))
+    assert [g[0] for g in near] == ["Σ ωρ", "Α"]
+
+
+def test_all_51_glyphs_carry_an_index_mark():
+    """Two alphabets and three further symbols, in months 213, 214 and 219 (Freeth 2014, Fig. 4 and Table S1)."""
+    marks = T.saros_index()
+    assert len(marks) == 51 and len(set(marks.values())) == 51
+    assert [marks[m] for m in (2, 102, 107, 208)] == [("Α", False), ("Ω", False), ("Α", True), ("Ω", True)]
+    assert all(marks[m][0] in T.EXTRA_INDEX for m in (213, 214, 219))
+
+
+def test_a_restored_glyph_with_one_eclipse_keeps_the_hour_sign(monkeypatch):
+    """Freeth 2014, Fig. 4: the hour sign without a number where a cell has one eclipse and its time is lost, and no
+    room for it where there are two."""
+    D = drawn(monkeypatch, T.back_lower, XY["g"], XY["i"])
+    glyphs = {g.month: g for g in T.glyph_table()}
+    single = [m for m, g in glyphs.items() if g.lunar != g.solar and m not in T.OBSERVED_HOURS]
+    double = [m for m, g in glyphs.items() if g.lunar and g.solar and m not in T.OBSERVED_HOURS]
+    said = [s for s, x, y, *_ in D.said if math.hypot(x, y) > T.SAROS_R0]
+    assert sum(s in ("Σ ωρ", "Η ωρ") for s in said) == len(single)
+    assert 67 in single and len(double) > 0
+
+
+def test_the_exeligmos_numerals_follow_the_rim(monkeypatch):
+    """Freeth 2014, Fig. 4: Eta and Iota-stigma near the rim, tops outward."""
+    D = drawn(monkeypatch, T.back_lower, XY["g"], XY["i"])
+    cx, cy = -(XY["i"][0] - XY["g"][0]), XY["i"][1] - XY["g"][1]
+    said = {s: (x - cx, y - cy, a) for s, x, y, a, _ in D.said if math.hypot(x - cx, y - cy) < T.SUBDIAL_R}
+    assert set(said) == {"Η", "ΙϚ"}
+    for x, y, a in said.values():
+        assert tops(x, y, a) == 1 and math.hypot(x, y) > 0.75 * T.SUBDIAL_R
+
+
+def test_the_excluded_days_stand_with_their_tops_outward(monkeypatch):
+    """Freeth et al. 2021, Fig. 1a, as the month names above them do."""
+    D = drawn(monkeypatch, T.back_upper, XY["n"], XY["o"], XY["cal"])
+    ring = [(s, x, y, a) for s, x, y, a, _ in D.said if T.METONIC_R0 - 3 < math.hypot(x, y) < T.METONIC_R0 + T.METONIC_PITCH - 1.2
+            and s in {g for g, _ in T.METONIC_EXCLUDED.values()}]
+    assert len(ring) == 22
+    assert all(tops(x, y, a) == 1 for _, x, y, a in ring)

@@ -49,7 +49,8 @@ CORINTH = ["ΦΟΙΝΙΚΑΙΟΣ", "ΚΡΑΝΕΙΟΣ", "ΛΑΝΟΤΡΟΠΙΟΣ",
 GREEK_LETTERS = list("ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ")
 GREEK_NUMERALS = {1: "Α", 2: "Β", 3: "Γ", 4: "Δ", 5: "Ε", 6: "Ϛ", 7: "Ζ", 8: "Η", 9: "Θ", 10: "Ι",
                   11: "ΙΑ", 12: "ΙΒ", 13: "ΙΓ", 14: "ΙΔ", 15: "ΙΕ", 16: "ΙϚ", 17: "ΙΖ", 18: "ΙΗ",
-                  19: "ΙΘ", 20: "Κ", 21: "ΚΑ", 22: "ΚΒ", 23: "ΚΓ", 24: "ΚΔ", 25: "ΚΕ"}
+                  19: "ΙΘ", 20: "Κ", 21: "ΚΑ", 22: "ΚΒ", 23: "ΚΓ", 24: "ΚΔ", 25: "ΚΕ",
+                  26: "ΚϚ", 27: "ΚΖ", 28: "ΚΗ", 29: "ΚΘ", 30: "Λ"}
 # Eclipse-glyph hours that actually survive on the Saros dial (Freeth 2014, Table S3):
 # Saros cell number -> hour of day (1..24) of the lunar (Sigma) and/or solar (Eta) event.
 # Keep this in exact step with OBSERVED_HOURS in web/src/astro/eym.ts.
@@ -63,9 +64,10 @@ OBSERVED_HOURS = {
 GAMES = [("ΙΣΘΜΙΑ", "ΟΛΥΜΠΙΑ"), ("ΝΕΜΕΑ", "ΝΑΑ"), ("ΙΣΘΜΙΑ", "ΠΥΘΙΑ"), ("ΝΕΜΕΑ", "ΑΛΙΕΙΑ")]
 
 # The Metonic calendar (Freeth et al. 2008 SI 3.2, 3.3): 19 years, the seven 13-month ones being years
-# 1, 3, 6, 9, 11, 14 and 17, the one intercalary-year pattern the inscriptions allow; the repeated month
-# is taken as month 6 (Eukleios) every time, the SI's "simple hypothesis", which puts Eukleios in both
-# cells 31 and 32. The first cell of each year carries the L-shaped etos sign and the year's numeral.
+# 1, 3, 6, 9, 11, 14 and 17, the evenly spread pattern the inscriptions allow. The month that is repeated is
+# the fourth, Machaneus: it stands twice in year 11 on Fragment B, in cells 128 and 129 (Anastasiou et al. 2016;
+# Jones 2020, Table 3), and Freeth et al. 2021, Fig. 1a, repeats it in year 14 as well. (The 2008 SI had taken it to
+# be the sixth, Eukleios.) The first cell of each year carries the L-shaped etos sign and the year's numeral.
 # Keep in exact step with METONIC_* in web/src/mech/mechanism.ts.
 METONIC_LONG_YEARS = (1, 3, 6, 9, 11, 14, 17)
 # The two back dials fill the back plate from edge to edge and interlock where they meet (Freeth 2014, Fig. 4;
@@ -94,7 +96,7 @@ METONIC_LINES = {"ΦΟΙΝΙΚΑΙΟΣ": ["ΦΟΙΝΙ", "ΚΑΙΟΣ"], "ΚΡΑΝ
                  "ΑΡΤΕΜΙΣΙΟΣ": ["ΑΡΤΕ", "ΜΙΣΙ", "ΟΣ"], "ΨΥΔΡΕΥΣ": ["ΨΥ", "ΔΡΕΥΣ"],
                  "ΓΑΜΕΙΛΙΟΣ": ["ΓΑΜΕ", "ΙΛΙΟΣ"], "ΑΓΡΙΑΝΙΟΣ": ["ΑΓΡΙ", "ΑΝΙΟΣ"],
                  "ΠΑΝΑΜΟΣ": ["ΠΑΝΑ", "ΜΟΣ"], "ΑΠΕΛΛΑΙΟΣ": ["ΑΠΕΛ", "ΛΑΙΟΣ"]}
-METONIC_REPEATED_MONTH = 6
+METONIC_REPEATED_MONTH = 4
 
 
 def metonic_cells():
@@ -109,10 +111,41 @@ def metonic_cells():
     return out
 
 
-# Numerals for the excluded days cut inside (below) cells of the innermost turn (2008 SI 3.2): cell -> numeral,
-# and whether the reading is only probable (cell 1), which is cut in the faint ink.
-METONIC_EXCLUDED = {1: ("Α", True), 33: ("Β", False), 35: ("Ϛ", False), 37: ("ΙΑ", False), 39: ("ΙΕ", False),
-                    41: ("ΙΘ", False), 43: ("ΚΓ", False), 45: ("ΚΖ", False)}
+# Numerals for the excluded days, cut inside (below) 22 cells of the innermost turn, each standing for the five months
+# on its radius: cell -> numeral, and whether it is restored, which is cut in the faint ink. Of the 22 hollow months in
+# each turn of 47, eight still have or probably have their numeral (2008 SI 3.2): days 1 (probable), 2, 6, 11, 15, 19,
+# 23 and 27, in cells 1 and 33 to 45. Spreading 22 numerals evenly over 47 months gives all of those, and every other
+# numeral that can be read in Freeth et al. 2021, Fig. 1a, which has the whole ring; one there is too small to read
+# with certainty (day 26 in cell 13, by the same rule).
+METONIC_EXCLUDED_SURVIVE = {33, 35, 37, 39, 41, 43, 45}
+
+
+def excluded_days():
+    out = {}
+    for i in range(22):
+        cell = 1 + i * 47 // 22
+        day = (round(i * 90 / 22) % 30) + 1             # 22 steps of 64 days and a little: 3 months over in the day count
+        out[cell] = (GREEK_NUMERALS[day], cell not in METONIC_EXCLUDED_SURVIVE)
+    return out
+
+
+METONIC_EXCLUDED = excluded_days()
+
+# The index marks of the Saros glyphs: one alphabet, a second whose letters carry a bar, and three further symbols that
+# are not letters (Freeth 2014, Fig. 4). The first of the three survives in line 29 of the inscriptions beside the dial;
+# the other two are as the figure draws them. Strokes in a box one letter high, x to the right and y up.
+EXTRA_INDEX = {
+    "sym1": [[(-.32, .22), (-.24, .42), (-.04, .52), (.16, .42), (.18, .2), (.02, -.08), (-.5, -.46)], [(0, -.06), (.5, -.52)]],
+    "sym2": [[(-.26, .42), (0, .52), (.24, .36), (.16, .14), (-.04, .06), (.22, -.06), (.28, -.28), (.1, -.48), (-.14, -.48), (-.3, -.34)]],
+    "sym3": [[(.14, -.52), (.14, .52), (-.36, -.12), (.4, -.12)]],
+}
+
+
+def saros_index():
+    """Month -> (index mark, whether it carries a bar) for the 51 glyphs, in order round the dial."""
+    marks = [(c, False) for c in GREEK_LETTERS] + [(c, True) for c in GREEK_LETTERS] + [(c, False) for c in EXTRA_INDEX]
+    return dict(zip(sorted(g.month for g in glyph_table()), marks))
+
 
 # ------------------------------------------------------------------- parapegma
 # Bitsakis and Jones, "The Front Dial and Parapegma Inscriptions", Almagest 7.1 (2016).
@@ -482,7 +515,7 @@ def spiral_edge(r0, pitch, turns, start, back_deg):
     return r0 + pitch * (turns + ((start - back_deg) % 360.0) / 360.0)
 
 
-def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph_fn=None, labels_outward=False):
+def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph_fn=None, labels_outward=False, glyphs_outward=True):
     """Archimedean spiral r = r0 + pitch * t/(2pi), CLOCKWISE in back-view coordinates
     (angle decreasing), cells numbered from 1 at the inner start, which stands at `start` degrees:
     the Metonic's at the bottom, the Saros's at the top."""
@@ -515,7 +548,7 @@ def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph
             am = a0 - tm
             x, y = rm * math.cos(am), rm * math.sin(am)
             width = 0.9 * rm * 2 * math.pi / cells_per_turn
-            for fn, size, bold, outward in ((label_fn, mm, False, labels_outward), (glyph_fn, mm * 1.05, True, False)):
+            for fn, size, bold, outward in ((label_fn, mm, False, labels_outward), (glyph_fn, mm * 1.05, True, glyphs_outward)):
                 lines = fn(k) if fn else None
                 if not lines:
                     continue
@@ -528,9 +561,17 @@ def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph
                     rr = rm + ((len(lines) - 1) / 2 - j if outward else j - (len(lines) - 1) / 2) * lh
                     lx, ly = rr * math.cos(am), rr * math.sin(am)
                     text, bar = (line, False) if isinstance(line, str) else line
+                    if text in EXTRA_INDEX:                    # one of the three marks that are not letters
+                        ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+                        for stroke in EXTRA_INDEX[text]:
+                            on = [(lx + size * 0.8 * (u * ca - v * sa), ly + size * 0.8 * (u * sa + v * ca)) for u, v in stroke]
+                            for p, q in zip(on, on[1:]):
+                                D.line(*p, *q, 0.16)
+                        continue
                     D.text(lx, ly, text, size, angle=rot, bold=bold, fit=width)
                     if bar:                                    # a bar over the letter (second alphabet)
-                        ux, uy = -math.cos(am), -math.sin(am)
+                        up = 1 if outward else -1              # above the letter, whichever way its top points
+                        ux, uy = up * math.cos(am), up * math.sin(am)
                         tx, ty = -math.sin(am), math.cos(am)
                         cx, cy = lx + ux * 0.62 * size, ly + uy * 0.62 * size
                         D.line(cx - tx * 0.35 * size, cy - ty * 0.35 * size, cx + tx * 0.35 * size, cy + ty * 0.35 * size, 0.1)
@@ -587,11 +628,17 @@ def back_upper(n_xy, o_xy, cal_xy):
 
     # the month names are cut with the tops of the letters outward, as in the 2008 reconstruction
     spiral_dial(D, R0, PITCH, METONIC_TURNS, 235, METONIC_START, label_fn=label, mm=1.05, labels_outward=True)
-    for cell, (numeral, probable) in METONIC_EXCLUDED.items():   # inside the innermost turn
+    # inside the innermost turn, the excluded days between short divisions, tops outward like the names (2021, Fig. 1a)
+    for cell, (numeral, restored) in METONIC_EXCLUDED.items():
+        for edge in (cell - 1, cell):
+            t = 2 * math.pi * edge / 47
+            a, re = math.radians(METONIC_START) - t, R0 + PITCH * t / (2 * math.pi)
+            D.line((re - 2.4) * math.cos(a), (re - 2.4) * math.sin(a), re * math.cos(a), re * math.sin(a), 0.16,
+                   ink=INK_FAINT if restored else INK)
         tm = 2 * math.pi * (cell - 0.5) / 47
-        rr = R0 + PITCH * tm / (2 * math.pi) - 1.4
+        rr = R0 + PITCH * tm / (2 * math.pi) - 1.5
         am = math.radians(METONIC_START) - tm
-        D.text(rr * math.cos(am), rr * math.sin(am), numeral, 1.15, angle=math.degrees(am) + 90, faint=probable)
+        D.text(rr * math.cos(am), rr * math.sin(am), numeral, 1.15, angle=math.degrees(am) - 90, faint=restored)
     # Games dial (o) and Callippic (cal), positions relative to n, mirrored for back view
     ox, oy = -(o_xy[0] - nx), o_xy[1] - ny
     cxp, cyp = -(cal_xy[0] - nx), cal_xy[1] - ny
@@ -620,35 +667,34 @@ def back_lower(g_xy, i_xy):
     R0, PITCH = SAROS_R0, SAROS_PITCH
     glyphs = {g.month: g for g in glyph_table()}
 
-    order = {m: i for i, m in enumerate(sorted(glyphs))}
+    index = saros_index()
 
     def glyph(k):
         """The glyph in Saros cell k+1, one line to a prediction and the index letter at the bottom
         (Freeth et al. 2008 SI 4.1, 4.4; Freeth 2014). The index letters run in alphabetical order through
-        the glyphs, one alphabet and then a second whose letters carry a bar (Freeth 2014, Fig. 6); the last three
-        glyphs have symbols that are not letters, not drawn. Times are on a 12-hour scale: H over M ("of the
+        the glyphs, one alphabet and then a second whose letters carry a bar (Freeth 2014, Fig. 6), then three
+        symbols that are not letters. The tops of the letters point outward, so the event stands outermost and the
+        index mark nearest the centre (Freeth 2014, Fig. 4; Freeth et al. 2021, Fig. 1a). Times are on a 12-hour scale: H over M ("of the
         day") marks a lunar eclipse in daylight, N over Y ("of the night") a solar one at night. Only the 15
-        cells in OBSERVED_HOURS keep their times; the reconstructed glyphs carry none, as in the 2008
-        reconstruction ("the process of their generation has not been discovered")."""
+        cells in OBSERVED_HOURS keep their times. The rest carry no number, and keep the hour sign where the cell has
+        one eclipse, as Freeth 2014, Fig. 4 draws them."""
         g = glyphs.get(k + 1)
         if not g:
             return None
         obs = OBSERVED_HOURS.get(k + 1, {})
         lines = []
+        untimed = "" if g.lunar and g.solar else " ωρ"
         for kind, sym, mark in (("lunar", "Σ", "ΗΜ"), ("solar", "Η", "ΝΥ")):
             if not getattr(g, kind):
                 continue
             v = obs.get(kind)
             if v is None:
-                lines.append(sym)
+                lines.append(sym + untimed)
                 continue
             day = v <= 12                                      # stored 1..24 from dawn: 1..12 day, 13..24 night
             flag = (kind == "lunar" and day) or (kind == "solar" and not day)
             lines.append(sym + (" " + mark if flag else "") + " ωρ" + GREEK_NUMERALS[v if day else v - 12])
-        i = order[k + 1]
-        if i < 48:
-            lines.append((GREEK_LETTERS[i % 24], i >= 24))
-        return lines
+        return lines + [index[k + 1]]
 
     spiral_dial(D, R0, PITCH, SAROS_TURNS, 223, SAROS_START, glyph_fn=glyph, mm=1.3)
     # the quarter turns of the Saros dial, each a Full Moon Cycle, marked inside the first turn at 3, 6 and 9
@@ -668,8 +714,8 @@ def back_lower(g_xy, i_xy):
         a = 60.0 - 120.0 * i
         D.line(ix, iy, ix + r * math.cos(math.radians(a)), iy + r * math.sin(math.radians(a)), 0.16)
         am = a - 60.0
-        if s:
-            D.text(ix + 0.6 * r * math.cos(math.radians(am)), iy + 0.6 * r * math.sin(math.radians(am)), s, 2.6, bold=True)
+        if s:                                                  # near the rim, tops outward (Freeth 2014, Fig. 4)
+            D.text(ix + 0.8 * r * math.cos(math.radians(am)), iy + 0.8 * r * math.sin(math.radians(am)), s, 2.4, angle=am - 90, bold=True)
     return D.finish()
 
 
