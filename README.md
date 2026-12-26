@@ -46,7 +46,7 @@ idea. Here they are as stills.
 | ![5](docs/landing/clips/leaf05.jpg) **5. Why everything is counted from an epoch.** The machine has no clock; it was set once, by hand. | ![6](docs/landing/clips/leaf06.jpg) **6. The front dial is the sky.** The zodiac, the Egyptian calendar and the parapegma. |
 | ![7](docs/landing/clips/leaf07.jpg) **7. The Moon and its phase.** Exactly 254/19, and a half-dark ball that turns once a month. | ![8](docs/landing/clips/leaf08.jpg) **8. The pin and slot.** Two gears 1.1 mm off axis make the Moon speed up and slow down. |
 | ![9](docs/landing/clips/leaf09.jpg) **9. The calendars on the back.** The Metonic spiral, the games, the Callippic cycle. | ![10](docs/landing/clips/leaf10.jpg) **10. Predicting eclipses.** The Saros spiral, its glyphs checked against NASA. |
-| ![11](docs/landing/clips/leaf11.jpg) **11. The planets.** Rings for the planets and the true Sun, each planet with its own epicyclic gearing, a coloured stone and the proposed index letters. | ![12](docs/landing/clips/leaf12.jpg) **12. The sky it tracks.** Each body on its epicycle, looping backwards. |
+| ![11](docs/landing/clips/leaf11.jpg) **11. The planets.** Rings for the planets and the true Sun, each planet with its own epicyclic gearing, a coloured stone and the proposed index letters. | ![12](docs/landing/clips/leaf12.jpg) **12. The sky it tracks.** The planets on their epicycles, looping backwards as they go. |
 | ![13](docs/landing/clips/leaf13.jpg) **13. How good was it?** The Moon within about three and a half degrees near the epoch, its slow drift, planets that keep their long cycles but not their loops, and the caveat about hand-filed teeth. | ![14](docs/landing/clips/leaf14.jpg) **14. Explore.** Drag, zoom, click a gear, wind the crank, send the view as a link. |
 
 ## Six ways to look at it
@@ -57,7 +57,7 @@ running page; each opens the exhibit in that view.
 | | |
 |---|---|
 | [![The front dial](docs/landing/clips/view-front.webp)](https://antikytheraexhibit.com/exhibit/?view=front) **The front dial.** The zodiac, the Egyptian calendar (365 days, as the 2021 model has it), and the 2021 model's cosmos: rings for the planets, the true Sun and the date, with their index letters, under the Moon pointer and the Dragon Hand (the 2021 team's own suggestion: nothing of it survives). | [![The back dials](docs/landing/clips/view-back.webp)](https://antikytheraexhibit.com/exhibit/?view=back) **The back dials.** The Metonic and Saros spirals, cut as slots for the pointers' pins to ride in, with the games, Callippic and Exeligmos dials. |
-| [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/exhibit/?apart=1) **Taken apart.** Every wheel slides out along its arbor and keeps turning, so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/exhibit/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
+| [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/exhibit/?apart=1) **Taken apart.** Every wheel slides out along its own axis and keeps turning (the arbors and plates are left out), so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/exhibit/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
 | [![The sky it tracks](docs/landing/clips/view-sky.webp)](https://antikytheraexhibit.com/exhibit/?sky=1) **The sky it tracks.** The machine's cosmos drawn from its own gears; bronze is what the machine shows, verdigris the real sky. | [![The manuscript](docs/landing/clips/view-manuscript.webp)](https://antikytheraexhibit.com/exhibit/?theme=manuscript&view=front) **The manuscript.** The same exhibit as a scholar's copy of Ptolemy: parchment, iron-gall ink, red ochre, gold leaf for the Sun. |
 
 ## What a visitor can do
@@ -66,7 +66,7 @@ running page; each opens the exhibit in that view.
   or press the space bar; jump to the next eclipse, type a year, or press **today** and see how far
   twenty-two centuries have carried the pointers (the Sun a few degrees, the Moon over a hundred).
 * Hover a gear for its tooth count and rate; click it to see its train alone. **Inside** lifts the
-  plates away; **Taken apart** spreads all 69 wheels along their arbors, still turning; **only what
+  plates away; **Taken apart** spreads all 69 wheels along their axes, still turning; **only what
   survives** shows the thirty gears found in the fragments with the reconstructed ones as ghosts; the
   Fragment A slider crossfades to the CT scan of the real bronze.
 * **Sky** draws the machine's own cosmos with the retrograde loops and the true sky beside it; the
