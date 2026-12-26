@@ -4,7 +4,7 @@
 async (page) => {
   const OUT = 'C:/Users/stewa/Documents/Claude/Blender Tests/antikythera/.playwright-mcp/apart_raw.glb';
   const HIDE = ['main_plate', 'back_plate', 'front_plate', 'sub_plate', 'parapegma_upper', 'parapegma_lower', 'back_upper_dial', 'back_lower_dial',
-    'thumb_catch_0', 'thumb_catch_1', 'thumb_catch_2', 'thumb_catch_3', 'ptr_metonic', 'ptr_metonic_bar', 'ptr_saros', 'ptr_saros_bar', 'ptr_exeligmos', 'ptr_callippic', 'ptr_games'];
+    'thumb_catch_0', 'thumb_catch_1', 'thumb_catch_2', 'thumb_catch_3', 'calendar_clip_0', 'calendar_clip_1', 'calendar_clip_2', 'calendar_clip_3', 'calendar_pin', 'ptr_metonic', 'ptr_metonic_bar', 'ptr_saros', 'ptr_saros_bar', 'ptr_exeligmos', 'ptr_callippic', 'ptr_games'];
   await page.goto('http://localhost:5181/');
   await page.waitForFunction(() => window.__apart && window.__apart.ready, null, { timeout: 90000 });
   const wait = page.waitForEvent('download');

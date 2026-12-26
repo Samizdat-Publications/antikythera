@@ -48,9 +48,10 @@ async (page) => {
       window.__y = y;
       app.setYears(P.pristine ? P.y0 : y, true);
       for (const o of v.set) o.visible = false;
-      const a = (P.yaw0 + P.yawA * Math.cos(2 * Math.PI * (t + P.phase) / P.dur)) * Math.PI / 180, [tx, ty, tz] = P.c;
+      const a = (P.yaw0 + P.yawA * Math.cos(2 * Math.PI * (t + P.phase) / P.dur)) * Math.PI / 180, [tx, ty, z0] = P.c;
       // further back while the tall closed box is in frame, closer while the wheels are spread out along their arbors
       const shut = 1 - sm(P.near[0], P.near[1], t) * (1 - sm(P.near[2], P.near[3], t));
+      const tz = z0 + (P.cApart - z0) * (1 - shut);                             // the spread wheels reach further to the front than to the back
       const r = P.r + (P.rBox - P.r) * shut, h = r * Math.tan(P.pitch * Math.PI / 180);
       v.camera.position.set(tx + r * Math.sin(a), ty + h, tz + r * Math.cos(a));
       v.controls.target.set(tx, ty, tz); v.controls.update();
