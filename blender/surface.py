@@ -40,7 +40,8 @@ log: list[str] = []
 
 
 def meshes():
-    return [o for o in bpy.data.objects if o.type == "MESH" and o.name != "fragment_a"]
+    """Every part, less the scan and the back plate's lettering, which is ink and takes no shading of its own."""
+    return [o for o in bpy.data.objects if o.type == "MESH" and o.name not in ("fragment_a", "back_inscriptions")]
 
 
 def is_static(o) -> bool:
@@ -243,6 +244,9 @@ if BAKE:
     frag_hidden = frag.hide_render if frag else None
     if frag:
         frag.hide_render = True
+    ink = bpy.data.objects.get("back_inscriptions")             # it lies on the plate and would shade it black
+    if ink:
+        ink.hide_render = True
     static = [o for o in all_meshes if is_static(o)]
     moving = [o for o in all_meshes if not is_static(o)]
     for o in all_meshes:
@@ -298,6 +302,8 @@ if BAKE:
         o.hide_render = False
     if frag is not None:
         frag.hide_render = frag_hidden
+    if ink:
+        ink.hide_render = False
     sc.render.engine = engine0
     log.append(f"moving baked: {len(moving)} in {time.time() - t0:.0f}s")
 

@@ -1053,3 +1053,12 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **Month 143 has a lunar glyph only.** Freeth 2014, Fig. 4 draws a solar one there too, against the paper's own rule and count. We follow the text.
 * **The dial tests read the drawing itself:** `Recorder` in `test_back_dials.py` stands in for `Dial` and notes every piece of lettering with its place
   and angle. Use it for anything that has to stand a certain way up.
+* **The eclipse inscriptions are ink, not a plate.** `back_inscriptions()` draws the lettering alone on a clear ground (`back_inscriptions.png`, one colour, the text in its
+  alpha), and `lettering_bm` lays two flat pieces 0.2 mm above the back plate as its child, so the bronze under them is the plate's own in every theme and nothing has a seam.
+  `INK` in `web/src/scene/materials.ts` is what both sites know it by: it is see-through, throws no shadow, lets a click through to the plate and gets no outline.
+  `surface.py` leaves it out of the shading bake, where it would turn the plate black. A new part with see-through ink should use the same material name.
+* **Text and places are data:** `ECLIPSE_LINES`, `ECLIPSE_INDEX` and `ECLIPSE_RULES`, in the pixels of Freeth 2014, Fig. 8, with the editors' brackets. `[ ]` is restored and `( )` read
+  with doubt; both are cut faint. Lines are spread between the ends they have in the figure, kept clear of our dial, which is up to 0.8 mm wider at the upper right than his.
+* **The back opening is 154 mm.** The correction of 28 November was that the dials run to the plate's edge. In Freeth 2014, Fig. 9 they do so with 3 to 8 mm to spare, and the text
+  stands in the widest of those margins, so 148 was a little tight. `test_back_dials.py` holds the four margins to the figure.
+* `gen_dial_textures.py` takes the names of the faces to draw. Greek upsilon is drawn with the Latin Y of the same face (`cut_forms`), because Palatino's has curled arms.

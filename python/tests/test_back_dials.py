@@ -38,10 +38,12 @@ def test_the_two_dials_interlock_without_touching():
 
 
 def test_the_dials_reach_the_edges_of_the_back_plate():
-    half = 148.0 / 2                                   # BACK_SHOWN_W in blender/dials.py
-    for sp in (METONIC, SAROS):
+    """As near as Freeth 2014, Fig. 9 has them: measured there from each dial's rim to the plate's edge, right and left,
+    at the scale of the Saros dial. The inscriptions need the room at the right."""
+    half = 154.0 / 2                                   # BACK_SHOWN_W in blender/dials.py
+    for sp, figure in ((METONIC, (2.9, 5.6)), (SAROS, (8.4, 3.6))):
         reach = [max(T.spiral_edge(*sp, a) * math.cos(math.radians(a)) * s for a in range(360)) for s in (1, -1)]
-        assert all(half - 7.0 < r < half - 1.0 for r in reach)
+        assert all(abs(half - r - f) < 1.8 for r, f in zip(reach, figure))
 
 
 def test_the_dial_plate_is_square_and_the_parapegma_fills_the_rest():

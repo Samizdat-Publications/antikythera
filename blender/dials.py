@@ -48,7 +48,7 @@ sc = bpy.context.scene
 FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = SPEC["structure"]["back_plate_z"]
 PLATE_W, PLATE_H = 174.0, 324.0    # let into the case walls, which leave 162 x 322 showing
-BACK_SHOWN_W = 148.0          # the back plate between the rails at its sides, just wider than the two back dials
+BACK_SHOWN_W = 154.0          # the back plate between the rails at its sides, as wide against the dials as in Freeth 2014, Fig. 9
 PLATE_CY = -10.0
 CASE_W, CASE_H, CASE_D = 180.0, 340.0, FRONT_PLATE_Z - BACK_PLATE_Z + 21.0
 # The Cosmos display is a set of flat rings on one level, flush with the Zodiac (2021 paper, Figs 5 to 7: a ring display does away
@@ -124,6 +124,40 @@ def image_material(name, albedo, bump=None, roughness=0.45, metallic=1.0):
             nt.links.new(bt.outputs["Color"], bn.inputs["Height"])
             nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
+
+
+def ink_material(name, png):
+    """Lettering on a clear ground: the ink where the picture has it, and nothing at all round it."""
+    mat = bpy.data.materials.get(name)
+    if mat:
+        return mat
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat.surface_render_method = "BLENDED"
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.8
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(png, check_existing=True)
+    tex.location = (-500, 300)
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    return mat
+
+
+def lettering_bm(blocks, cy, z):
+    """Flat pieces facing the back, one to a block of lettering on the sheet `gen_dial_textures.py` draws (`blocks`: mm
+    from (0, cy) seen from the back, and where each lies on the sheet)."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    for b in blocks:
+        (x0, x1), (y0, y1), (u0, u1), (v0, v1) = b["x"], b["y"], b["u"], b["v"]
+        corners = [(x0, y0, u0, v0), (x1, y0, u1, v0), (x1, y1, u1, v1), (x0, y1, u0, v1)]
+        f = bm.faces.new([bm.verts.new((-x, cy + y, z)) for x, y, _, _ in corners])
+        for lp, (_, _, u, v) in zip(f.loops, corners):
+            lp[uv].uv = (u, v)
+    return bm
 
 
 def plain_material(name, rgb, metallic=1.0, roughness=0.4, emission=None):
@@ -401,7 +435,7 @@ def clear_collection(name):
                 continue
             if ob.name.startswith(("ptr_", "ring_", "spoke_", "stone_", "tube_", "pillar_", "case_", "crank_",
                                    "pin_", "arbor_", "pipe_", "stud_", "collar_", "bracket_", "mean_sun_", "fixed_tube", "b1_disc", "d_plate", "main_plate", "strap", "circular_plate", "sub_plate", "spacer_", "rim_bracket_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
-                                   "front_plate", "back_plate", "zodiac_ring", "calendar_ring", "parapegma", "back_upper",
+                                   "front_plate", "back_plate", "back_inscriptions", "zodiac_ring", "calendar_ring", "parapegma", "back_upper",
                                    "back_lower")):
                 bpy.data.objects.remove(ob, do_unlink=True)
 
@@ -489,6 +523,10 @@ def build():
     carry = [(L[k].x, L[k].y, 1.05) for k in ("n", "o", "cal", "g", "i")]      # the arbors that carry a hand on the back
     drill(bp, carry)
     bp["am_role"] = "plate"
+    # the eclipse inscriptions, in the two corners at the right of the lower dial: ink laid a hair above the plate, which it goes with
+    ink = obj_from_bmesh("back_inscriptions", lettering_bm(DIALS["back_inscriptions"]["blocks"], L["g"].y, -0.75 - 0.2), c_frame,
+                         ink_material("Inscriptions", os.path.join(TEX, "back_inscriptions.png")), parent=bp)
+    ink["am_found"] = 1
     for name, arb, sp in (("back_upper", "n", DIALS["spirals"]["metonic"]), ("back_lower", "g", DIALS["spirals"]["saros"])):
         md = dial_meta[name]
         m = image_material(name.capitalize(), os.path.join(TEX, name + ".png"), os.path.join(TEX, name + "_bump.png"))
@@ -760,9 +798,10 @@ def build():
              ("case_right", t, CASE_H, CASE_D, CASE_W / 2 - t / 2, PLATE_CY, zc, "y", 0.37),
              ("case_top", CASE_W, t, CASE_D, 0.0, PLATE_CY + CASE_H / 2 - t / 2, zc, "x", 0.0),
              ("case_bottom", CASE_W, t, CASE_D, 0.0, PLATE_CY - CASE_H / 2 + t / 2, zc, "x", 0.55)]
-    # rails holding the back plate in: they leave it showing just as wide as its two dials, which therefore
-    # run to its edges as they should. The dials cannot be made larger: the gearing fixes the distance between
-    # their centres, and they already interlock.
+    # rails holding the back plate in: they leave it showing as wide against its two dials as Freeth 2014, Fig. 9
+    # draws it (1362 px where the Saros dial reaches 610 px to the right of its centre), which is also what the
+    # inscriptions beside the lower dial take up. The dials cannot be made larger: the gearing fixes the distance
+    # between their centres, and they already interlock.
     in_w, in_h, rd = CASE_W - 2 * t, CASE_H - 2 * t, 7.5
     rw = (in_w - BACK_SHOWN_W) / 2
     rz = BACK_PLATE_Z - 0.75 - rd / 2

@@ -21,7 +21,11 @@ Nothing is to be deployed until it is done.
    and 4.6 by 0.6. The guides must open to fit, and the back cover must still clear.
 8. `n3` is marked `derived` in `data/gears.json`; it is as hypothetical as `m3` and `n1`.
 
-A choice, not a fault: the eclipse inscriptions that survive beside the Saros dial (Freeth 2014, Figs 4 and 8) are not on our back plate.
+Ready and waiting for the same rebuild: the eclipse inscriptions beside the Saros dial (Freeth 2014, Figs 8 and 9). `back_inscriptions` is drawn, `dials.py`
+lays it on the back plate, and the back opening is 154 mm wide instead of 148 to match his Fig. 9. When the model is built, look at them on both sites: at the back
+in the vitrine and the manuscript, with Inside on and off again, and on the main page as bronze, as drawing, and with the machine apart.
+
+When the box coming apart is filmed again, keep the machine further from the sides: on a wide screen the hub's stage crops the front disc at its right edge.
 
 ## Version 1.0, done and live
 

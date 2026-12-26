@@ -11,7 +11,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { corrode } from "../../src/scene/fragment";
 import { GearGraph } from "../../src/mech/gearGraph";
 import { restorePointerPivots } from "../../src/mech/pivots";
-import { dressMaterials } from "../../src/scene/materials";
+import { dressMaterials, INK } from "../../src/scene/materials";
 import { AO } from "../../src/scene/shaders";
 import { studioEnvironment } from "../../src/scene/room";
 import { spread } from "./story";
@@ -87,7 +87,7 @@ const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const inside = (chunk: string) => chunk.replaceAll("varying", "centroid varying");
 /** Adds the fade (a fine screen, so nothing needs sorting) and the change from bronze to drawn paper. */
 function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material {
-  const m = src.clone();
+  const m = src.clone(), ink = INK.test(src.name);
   const before = src.onBeforeCompile, key = src.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     before.call(src, sh, r);
@@ -104,8 +104,8 @@ function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material
         }`)
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
         {
-          vec3 drawn = uPaper;
-          ${dial ? `
+          vec3 drawn = ${ink ? "uInk" : "uPaper"};
+          ${dial && !ink ? `
           #ifdef USE_MAP
             // engraving is darker than the metal round it, whatever shade that metal is
             vec3 lum = vec3( 0.3, 0.59, 0.11 );
@@ -116,10 +116,10 @@ function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material
           gl_FragColor.rgb = mix( gl_FragColor.rgb, drawn, uPaint );
         }`);
   };
-  m.customProgramCacheKey = () => key + (dial ? "|dial" : "|part");
+  m.customProgramCacheKey = () => key + (ink ? "|ink" : dial ? "|dial" : "|part");
   (m as THREE.MeshStandardMaterial).polygonOffset = true;
-  (m as THREE.MeshStandardMaterial).polygonOffsetFactor = 1;
-  (m as THREE.MeshStandardMaterial).polygonOffsetUnits = 1;
+  (m as THREE.MeshStandardMaterial).polygonOffsetFactor = ink ? -1 : 1;          // the lettering stays in front of its plate
+  (m as THREE.MeshStandardMaterial).polygonOffsetUnits = ink ? -1 : 1;
   return m;
 }
 
@@ -273,6 +273,7 @@ export class Stage {
     let n = 0;
     const fresh: THREE.BufferGeometry[] = [];
     for (const p of this.parts.values()) for (const m of p.meshes) {
+      if (INK.test((m.material as THREE.Material).name)) continue;       // lettering has no edges to outline
       const tris = (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3;
       const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, LINE_ANGLE), p.lineMat);
       l.raycast = () => undefined;

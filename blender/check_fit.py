@@ -21,7 +21,7 @@ YEARS = [float(a) for a in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.a
 meshed = {frozenset(p) for p in SPEC["meshes"]}
 same = {frozenset((c["a"], c["b"])) for c in SPEC["couplings"] if c["type"] == "same_arbor"}
 arbor = {g["id"]: g["arbor"] for g in SPEC["gears"]}
-SKIP = ("zodiac_ring", "calendar_ring", "parapegma", "fragment_a")
+SKIP = ("zodiac_ring", "calendar_ring", "parapegma", "fragment_a", "back_inscriptions")
 # joined on purpose, though neither is the other's child
 JOINED = [("sub_plate", "fix56"), ("sub_plate", "front_plate"), ("fixed_tube", "main_plate"), ("fixed_tube", "nod49"), ("fixed_tube", "fix51"),
           ("b1_disc", "b2"), ("bracket_foot", "bracket_venus"), ("spacer_", "main_plate"), ("rim_bracket_", "main_plate"), ("circular_plate", "tube_b1"), ("strap", "d_plate"), ("mean_sun_bar", "tube_b0"), ("pipe_b", "b2"), ("thumb_catch", "front_plate"),

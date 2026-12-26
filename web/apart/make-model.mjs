@@ -21,7 +21,7 @@ for (const m of doc.getRoot().listMaterials()) {
   const dial = DIAL.test(m.getName());
   if (dial) { m.setMetallicRoughnessTexture(null); m.setMetallicFactor(0.72); m.setRoughnessFactor(0.6); }
   const set = (t, n) => { if (t) size.set(t, Math.max(size.get(t) ?? 0, n)); };
-  set(m.getBaseColorTexture(), dial ? 2048 : 1024);
+  set(m.getBaseColorTexture(), dial || /^Inscriptions/.test(m.getName()) ? 2048 : 1024);
   set(m.getNormalTexture(), 1024);
   set(m.getMetallicRoughnessTexture(), 512);
 }

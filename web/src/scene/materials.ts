@@ -6,6 +6,14 @@ import type { Theme } from "./room";
 /** The parts that glow in the selective bloom: the golden Sun, the stones, the Moon's ball. */
 export const BLOOM_NAMES = /^(sun_ball|stone_|moon_ball)/;
 
+/** The lettering beside the lower back dial: ink on a clear ground, lying on the plate (blender/dials.py). */
+export const INK = /^Inscriptions/;
+/** Ink has no body: it throws no shadow, whoever turns the shadows on again after a fade, and a click goes through to the plate. */
+function asInk(m: THREE.Mesh): void {
+  Object.defineProperty(m, "castShadow", { get: () => false, set: () => undefined, configurable: true });
+  m.raycast = () => undefined;
+}
+
 export interface Dressed {
   /** the plates' bronze and its colour as exported, which the theme scales */
   plate: { mat: THREE.MeshPhysicalMaterial; base: THREE.Color } | null;
@@ -47,6 +55,8 @@ export function dressMaterials(root: THREE.Object3D, theme: Theme): Dressed {
     RedOnyx: (s) => physical(s, { metalness: 0, roughness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.05, ior: 1.65 }),
     Crystal: (s) => physical(s, { color: new THREE.Color(0xf4f2ff), metalness: 0.05, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.03, ior: 1.55, specularIntensity: 1.2 }),
     Obsidian: (s) => physical(s, { color: new THREE.Color(0x0b0b10), metalness: 0.15, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.04 }),
+    // drawn after the plate it lies on, and a little nearer than it is, so that the two never fight for a pixel
+    Inscriptions: (s) => { s.transparent = true; s.depthWrite = false; s.metalness = 0; s.roughness = 0.8; s.envMapIntensity = 0.4; s.polygonOffset = true; s.polygonOffsetFactor = s.polygonOffsetUnits = -2; return s; },
     // the boards' baked occlusion is near zero where they meet the plates; the loader would multiply it
     // into the wood and paint the case black, so the wood ignores the bake (GTAO handles its contacts)
     Wood: (s) => { s.metalness = 0; s.roughness = 0.82; s.envMapIntensity = 0.55; s.vertexColors = false; s.needsUpdate = true; dressed.wood = { mat: s, base: s.color.clone() }; s.color.multiplyScalar(theme === "manuscript" ? 1.15 : 0.85); return s; },
@@ -63,6 +73,7 @@ export function dressMaterials(root: THREE.Object3D, theme: Theme): Dressed {
     m.receiveShadow = true;
     const hasAO = !!m.geometry.attributes.color;
     const mats = Array.isArray(m.material) ? m.material : [m.material];
+    if (mats.some((x) => INK.test(x.name))) asInk(m);
     const out = mats.map((mat) => {
       const name = mat.name.replace(/\.\d+$/, "");
       const polished = name === "Bronze" && /^(ring_|spoke_)/.test(m.name);

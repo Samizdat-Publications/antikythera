@@ -1,10 +1,11 @@
 """Draw the dial faces as textures, in millimetre coordinates, so that every
 inscription lands exactly where the pointers expect it.
 
-    python tools/gen_dial_textures.py
+    python tools/gen_dial_textures.py [face ...]
 
-Writes assets/textures/{front_dial,back_upper,back_lower,parapegma_upper,parapegma_lower}.png
-plus *_bump.png (white = raised bronze, dark = engraved) and a JSON with the spans used.
+Writes assets/textures/{front_dial,front_rings,back_upper,back_lower,parapegma_upper,parapegma_lower}.png
+plus *_bump.png (white = raised bronze, dark = engraved), back_inscriptions.png (ink on a clear ground) and a
+JSON with the spans used. With names, only those faces are drawn.
 
 Conventions: front textures are drawn as seen from the FRONT (x right, y up).
 Back textures are composed as seen from the BACK (so text reads correctly and the
@@ -17,7 +18,9 @@ import json
 import math
 import os
 import sys
+from collections import namedtuple
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -137,7 +140,7 @@ METONIC_EXCLUDED = excluded_days()
 EXTRA_INDEX = {
     "sym1": [[(-.32, .22), (-.24, .42), (-.04, .52), (.16, .42), (.18, .2), (.02, -.08), (-.5, -.46)], [(0, -.06), (.5, -.52)]],
     "sym2": [[(-.26, .42), (0, .52), (.24, .36), (.16, .14), (-.04, .06), (.22, -.06), (.28, -.28), (.1, -.48), (-.14, -.48), (-.3, -.34)]],
-    "sym3": [[(.14, -.52), (.14, .52), (-.36, -.12), (.4, -.12)]],
+    "sym3": [[(.14, -.52), (.14, .52)], [(.14, .52), (-.36, -.12)], [(-.36, -.12), (.4, -.12)]],
 }
 
 
@@ -243,6 +246,20 @@ PP2_COL_IV = [
 ]
 
 
+def cut_forms(s):
+    """The letters as they are cut: the face's Greek upsilon has curled arms, and the mechanism's is a plain Y."""
+    return s.replace("Υ", "Y")
+
+
+def rounded(stroke, times=3):
+    """A stroke drawn as a curve: its corners cut again and again, its ends kept."""
+    for _ in range(times):
+        mid = [q for (x0, y0), (x1, y1) in zip(stroke, stroke[1:])
+               for q in ((0.75 * x0 + 0.25 * x1, 0.75 * y0 + 0.25 * y1), (0.25 * x0 + 0.75 * x1, 0.25 * y0 + 0.75 * y1))]
+        stroke = [stroke[0], *mid[1:-1], stroke[-1]]
+    return stroke
+
+
 class Dial:
     """A square texture covering `span` mm centred on (cx, cy) mm."""
 
@@ -294,6 +311,7 @@ class Dial:
         """
         if faint and ink is INK:
             ink = INK_FAINT
+        s = cut_forms(s)
         f = self.font(mm, bold)
         bbox = f.getbbox(s)
         if fit is not None and (bbox[2] - bbox[0]) > fit * self.scale:
@@ -564,7 +582,7 @@ def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph
                     if text in EXTRA_INDEX:                    # one of the three marks that are not letters
                         ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
                         for stroke in EXTRA_INDEX[text]:
-                            on = [(lx + size * 0.8 * (u * ca - v * sa), ly + size * 0.8 * (u * sa + v * ca)) for u, v in stroke]
+                            on = [(lx + size * 0.8 * (u * ca - v * sa), ly + size * 0.8 * (u * sa + v * ca)) for u, v in rounded(stroke)]
                             for p, q in zip(on, on[1:]):
                                 D.line(*p, *q, 0.16)
                         continue
@@ -719,6 +737,164 @@ def back_lower(g_xy, i_xy):
     return D.finish()
 
 
+# ------------------------------------------------------- the eclipse inscriptions
+# Beside the lower dial, at the right, the plate carries four short texts on the solar eclipses the dial predicts, each
+# followed by the index letters of the glyphs it speaks of and closed by a rule (Freeth 2014, Fig. 8; read, transcribed
+# and translated there by Charles Crowther). From the north the shadow ends in the south-west, "medium" and black; from
+# the north-north-west in the east, large and red; from the west in the east, medium and black; from the south in the
+# east, small and black. Lines 1 to 4 are the end of something else, too broken to read.
+#
+# Square brackets hold what the editors restore and round ones what they read with doubt (blue and green in the figure):
+# both are cut in the faint ink. A blank is a letter lost. The three numbers are the line's left end, right end and
+# middle on the 1708 px wide copy of the figure, whose upper and lower halves are placed on the plate by ECLIPSE_FIG.
+ECLIPSE_LINES = {
+    1: ("ΙΤΟ", 565, 632, 118), 2: ("(Μ)ΙΚΡΑΙΤ", 400, 672, 157), 3: ("ΙΝΟΝ", 400, 565, 208), 4: ("Ο", 366, 393, 252),
+    5: ("ΑΠΟΒΟ[ΡΕΟΥ](Π)Ε(Ρ)ΙΙ(Σ)ΤΑΝΤ[ΑΙ]", 30, 750, 310), 6: ("ΔΕΚΑΙ[ΚΑΤΑ]ΛΗΓΟΥΣΙΠΡ[ΟΣ]", 78, 760, 350),
+    7: ("ΛΙΒΑ  (ΩΕ)ΑΙΤ[ΟΔΕ]ΧΡΩ", 78, 745, 387), 8: ("ΜΑΜΕΛΑΝ", 160, 473, 435),
+    10: ("ΑΠΟΘΡΑΙΚΙ[ΟΥ](ΠΕΡΙ)", 208, 725, 530), 11: ("ΙΣΤΑΝΤΑΙΔΕΚ[ΑΙ]", 308, 762, 582), 12: ("ΚΑΤΑΛΗ(Γ)Ο[ΥΣΙ]", 355, 738, 630),
+    13: ("ΠΡΟΣΑ(ΠΗ)[ΛΙ]", 365, 700, 675), 14: ("ΩΤΗΝ[ΜΕΓΑ]", 410, 738, 711), 15: ("ΛΗΝΤΟ(Δ)[Ε]", 435, 700, 757),
+    16: ("ΧΡΩΜΑ", 455, 663, 803), 17: ("ΠΥΡΡ[ΟΝ]", 487, 690, 851),
+    19: ("[ΑΠΟΖΕ]", 567, 707, 1003), 20: ("Φ(Υ)[ΡΟΥΠΕ]", 547, 718, 1050), 21: ("ΡΙΙΣ(Τ)[ΑΝ]", 522, 700, 1091), 22: ("ΤΑΙΔΕ", 512, 662, 1133),
+    23: ("ΝΟΤΟΝ(Κ)[ΑΙ]", 478, 717, 1180), 24: ("ΚΑΤΑΛΗΓΟΥ", 437, 716, 1228), 25: ("ΣΙΝΠΡΟΣΑ[ΠΗ]", 417, 735, 1270),
+    26: ("ΛΙΩΤΗΝΜ[Ε]", 383, 717, 1320), 27: ("ΣΑΙΤΟΔΕΧΡΩ", 355, 720, 1360), 28: ("ΜΑΜΕΛΑΝ", 310, 632, 1407),
+    30: ("ΑΠΟΝΟΤΟΥΠΕΡΙ", 215, 655, 1504), 31: ("ΙΣΤΑΝΤΑΙΔΕΚΑΙ", 265, 723, 1550), 32: ("ΚΑΤΑΛΗΓΟΥΣΙΝ", 255, 700, 1596),
+    33: ("ΠΡΟΣΑΠΗΛΙΩΤΗΝ", 242, 723, 1639), 34: ("ΜΙΚΡΑΝΤΟΔΕΧΡΩΜΑ", 222, 750, 1685), 35: ("ΜΕΛΑΝ", 230, 430, 1735),
+}
+# The index letters under each text: the mark, its bar for the second alphabet (None, "cut" or "faint"), whether the mark
+# itself is doubtful or restored. The Theta of line 18 has no bar in the tracing, where half of it is lost; the
+# transcription gives it to the second alphabet, and so does the rule by which the letters are ordered (Fig. 7).
+ECLIPSE_INDEX = {
+    9: [("Ν", None, False), ("Λ", "faint", True), ("Β", None, True), ("Φ", "faint", True)],
+    18: [("Ζ", None, False), ("Θ", "faint", True), ("Σ", "faint", True), ("Ρ", None, True), ("Χ", None, True)],
+    29: [("sym1", None, False), ("Π", "cut", False), ("Κ", None, False), ("Ζ", "faint", False), ("Φ", None, False)],
+    36: [("Τ", None, False), ("Η", "cut", False), ("Θ", None, False), ("Ρ", "cut", False), ("Ψ", "faint", True)],
+}
+ECLIPSE_INDEX_PLACE = {9: (323, 503, 479), 18: (518, 708, 911), 29: (420, 693, 1452), 36: (303, 597, 1783)}
+ECLIPSE_RULES = {9: (195, 497), 18: (515, 930), 29: (235, 1476), 36: (228, 1811)}       # left end and height; each runs to the plate's edge
+# The figure's scale and place: the plate's edge stands at x = 770 px there, and at 685 px right of the dial's centre in
+# Fig. 9, which gives the lettering's place against the whole dial; the dial's reach to the right (610 px there) sets mm.
+_FIG9_MM = (SAROS_R0 + SAROS_PITCH * (SAROS_TURNS + 0.25)) / 610.0
+ECLIPSE_FIG = {"mm": 0.4728 * _FIG9_MM, "edge_x": 685 * _FIG9_MM, "upper": (803, 272.5 * _FIG9_MM), "lower": (1685, -560 * _FIG9_MM)}
+ECLIPSE_CAP_MM = 1.6                                           # "the letters average 1.6 mm high"
+ECLIPSE_RIGHT = 76.4                                           # the last place a letter may reach: the case shows 77 mm (dials.py)
+Piece = namedtuple("Piece", "line mark x y w cap faint bar")
+
+
+def eclipse_letters(n):
+    """The letters of a line of text as [(letter, faint), ...]; a blank stands for a letter that is lost."""
+    out, faint = [], False
+    for c in ECLIPSE_LINES[n][0]:
+        if c in "[]()":
+            faint = c in "[("
+        else:
+            out.append((c, faint))
+    return out
+
+
+def _eclipse_xy(x, y):
+    """A point of Fig. 8 on the plate, in mm from the Saros dial's centre, seen from the back."""
+    row, at = ECLIPSE_FIG["upper" if y < 960 else "lower"]
+    return ECLIPSE_FIG["edge_x"] - (770 - x) * ECLIPSE_FIG["mm"], at - (y - row) * ECLIPSE_FIG["mm"]
+
+
+def _saros_side(y0, y1):
+    """How far right the Saros dial reaches between two heights."""
+    pts = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in (k / 4 - 90 for k in range(721))
+           for r in [spiral_edge(SAROS_R0, SAROS_PITCH, SAROS_TURNS, SAROS_START, a)]]
+    return max([x for x, y in pts if y0 <= y <= y1], default=0.0)
+
+
+@lru_cache(maxsize=None)
+def _cap_font():
+    """The lettering's face at a thousand units to the capital's height, for measuring."""
+    f = ImageFont.truetype(FONT, 1000)
+    box = f.getbbox("Η")
+    return f, float(box[3] - box[1])
+
+
+def _letter_w(c, cap):
+    f, unit = _cap_font()
+    if c in EXTRA_INDEX or c == " ":
+        return 0.9 * cap
+    box = f.getbbox(cut_forms(c))
+    return (box[2] - box[0]) / unit * cap
+
+
+def eclipse_layout():
+    """Every letter of the inscriptions with its place on the plate: each line spread between the ends it has in Fig. 8,
+    begun clear of the dial and ended on the plate, and cut a little smaller where it would otherwise run together."""
+    out = []
+    for n in range(1, 37):
+        group = n in ECLIPSE_INDEX
+        fx0, fx1, fy = ECLIPSE_INDEX_PLACE[n] if group else ECLIPSE_LINES[n][1:]
+        letters = [(m, faint, bar) for m, bar, faint in ECLIPSE_INDEX[n]] if group else [(c, f, None) for c, f in eclipse_letters(n)]
+        x0, y = _eclipse_xy(fx0, fy)
+        x1 = min(_eclipse_xy(fx1, fy)[0], ECLIPSE_RIGHT)
+        x0 = max(x0, _saros_side(y - ECLIPSE_CAP_MM * 0.7, y + ECLIPSE_CAP_MM * 0.7) + 0.6)
+        cap = ECLIPSE_CAP_MM
+        least = 0.12 * cap                                     # between two letters
+        need = sum(_letter_w(c, cap) for c, *_ in letters) + least * (len(letters) - 1)
+        if need > x1 - x0:
+            cap *= (x1 - x0) / need
+        ws = [_letter_w(c, cap) for c, *_ in letters]
+        gap = (x1 - x0 - sum(ws)) / (len(ws) - 1) if len(ws) > 1 else 0.0
+        x = x0
+        for (c, faint, bar), w in zip(letters, ws):
+            if c != " ":
+                out.append(Piece(n, c, x + w / 2, y, w, cap, faint, bar))
+            x += w + gap
+    return out
+
+
+def eclipse_sheet():
+    """The two blocks of lettering, above and below the dial's widest part, side by side on one sheet: where each lies on
+    the plate (mm from the Saros dial's centre, seen from the back) and on the sheet (u to the right, v up)."""
+    x0, x1 = 36.6, 77.0
+    rows = [(23.3, 68.7), (-70.4, -25.0)]                      # both of one height
+    w, h = 2 * (x1 - x0), rows[0][1] - rows[0][0]
+    px = (2048, round(2048 * h / w))
+    return {"px": list(px), "blocks": [{"x": [x0, x1], "y": list(r), "u": [k / 2, (k + 1) / 2], "v": [0.0, 1.0]} for k, r in enumerate(rows)]}
+
+
+def back_inscriptions():
+    """The lettering alone, ink on a clear ground, so that whatever bronze the plate has shows round it. dials.py lays it
+    on the plate. Drawn at twice the size it is kept in."""
+    sheet = eclipse_sheet()
+    wide, high = (2 * v for v in sheet["px"])
+    blocks = sheet["blocks"]
+    span = 2 * (blocks[0]["x"][1] - blocks[0]["x"][0])
+    D = Dial("back_inscriptions", span, px=wide)
+    D.d.rectangle([0, 0, wide, wide], fill=(0, 0, 0))
+    shade = lambda faint: (140,) * 3 if faint else (255,) * 3  # how much of the ink there is
+    unit = _cap_font()[1] / 1000.0
+
+    def at(x, y):
+        k = 0 if y > 0 else 1
+        b = blocks[k]
+        return x - b["x"][0] + (k - 1) * span / 2, y - (b["y"][0] + b["y"][1]) / 2
+
+    for p in eclipse_layout():
+        x, y = at(p.x, p.y)
+        if p.mark in EXTRA_INDEX:
+            for stroke in EXTRA_INDEX[p.mark]:
+                stroke = rounded(stroke)
+                for (u0, v0), (u1, v1) in zip(stroke, stroke[1:]):
+                    D.line(x + p.cap * u0, y + p.cap * v0, x + p.cap * u1, y + p.cap * v1, 0.17, ink=shade(p.faint))
+        else:
+            D.text(x, y, p.mark, p.cap / unit, ink=shade(p.faint))
+        if p.bar:
+            D.line(x - 0.42 * p.cap, y + 0.78 * p.cap, x + 0.42 * p.cap, y + 0.78 * p.cap, 0.14, ink=shade(p.bar == "faint"))
+    for n, (fx, fy) in ECLIPSE_RULES.items():
+        x0, y = _eclipse_xy(fx, fy)
+        x0 = max(x0, _saros_side(y - 0.2, y + 0.2) + 0.3)
+        D.line(*at(x0, y), *at(blocks[0]["x"][1], y), 0.12, ink=shade(False))
+    ink = D.img.convert("L").crop((0, (wide - high) // 2, wide, (wide + high) // 2)).resize(sheet["px"], Image.LANCZOS)
+    out = Image.new("RGBA", ink.size, INK)
+    out.putalpha(ink)
+    out.save(os.path.join(OUT, "back_inscriptions.png"), optimize=True)
+    return {"name": "back_inscriptions", **sheet}
+
+
 def segments(s):
     """Split a line on the editors' brackets, so that what they restore comes back faint."""
     parts, faint = [], False
@@ -774,27 +950,40 @@ def parapegma(name, left, right):
     return meta
 
 
-def main():
+def main(only=()):
+    """Draw every face, or those named; the others keep the files and the entries they have."""
     spec = load()
     L = solve_layout(spec)
-    # six independent faces: drawn side by side, since each takes the better part of a minute on its own
-    jobs = [(front_dial, ()), (front_rings, ()),
-            (back_upper, ((L["n"].x, L["n"].y), (L["o"].x, L["o"].y), (L["cal"].x, L["cal"].y))),
-            (back_lower, ((L["g"].x, L["g"].y), (L["i"].x, L["i"].y))),
-            (parapegma, ("parapegma_upper", PP1_COL_I, PP1_COL_II)),
-            (parapegma, ("parapegma_lower", PP2_COL_III, PP2_COL_IV))]
+    # independent faces: drawn side by side, since each takes the better part of a minute on its own
+    jobs = {"front_dial": (front_dial, ()), "front_rings": (front_rings, ()),
+            "back_upper": (back_upper, ((L["n"].x, L["n"].y), (L["o"].x, L["o"].y), (L["cal"].x, L["cal"].y))),
+            "back_lower": (back_lower, ((L["g"].x, L["g"].y), (L["i"].x, L["i"].y))),
+            "parapegma_upper": (parapegma, ("parapegma_upper", PP1_COL_I, PP1_COL_II)),
+            "parapegma_lower": (parapegma, ("parapegma_lower", PP2_COL_III, PP2_COL_IV)),
+            "back_inscriptions": (back_inscriptions, ())}
+    unknown = set(only) - set(jobs)
+    if unknown:
+        raise SystemExit(f"no such face: {', '.join(sorted(unknown))}; there are {', '.join(jobs)}")
+    path = os.path.join(OUT, "dials.json")
+    meta = {}
+    if only:
+        with open(path, encoding="utf-8") as fh:
+            old = json.load(fh)
+        meta = {d["name"]: d for d in [*old["dials"], old.get("back_inscriptions")] if d}
     with ProcessPoolExecutor(max_workers=2) as pool:            # each face takes a few GB at its peak: six at once ran out
-        meta = [f.result() for f in [pool.submit(fn, *args) for fn, args in jobs]]
-    with open(os.path.join(OUT, "dials.json"), "w", encoding="utf-8") as fh:
-        json.dump({"dials": meta, "front_rings": FRONT_RINGS, "zodiac_r": ZODIAC_R, "calendar_r": CALENDAR_R,
+        made = {k: pool.submit(fn, *args) for k, (fn, args) in jobs.items() if not only or k in only}
+        meta.update({k: f.result() for k, f in made.items()})
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"dials": [meta[k] for k in jobs if k in meta and k != "back_inscriptions"], "back_inscriptions": meta.get("back_inscriptions"),
+                   "front_rings": FRONT_RINGS, "zodiac_r": ZODIAC_R, "calendar_r": CALENDAR_R,
                    "dial_plate_half": DIAL_PLATE_HALF, "parapegma_plates": PARAPEGMA_PLATES,
                    "spirals": {"metonic": {"r0": METONIC_R0, "pitch": METONIC_PITCH, "turns": METONIC_TURNS, "cells": 235,
                                            "start_deg": METONIC_START},
                                "saros": {"r0": SAROS_R0, "pitch": SAROS_PITCH, "turns": SAROS_TURNS, "cells": 223,
                                          "start_deg": SAROS_START}}}, fh, indent=1)
-    for m in meta:
-        print(m)
+    for k in made:
+        print(meta[k])
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

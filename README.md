@@ -172,7 +172,8 @@ order and the conventions that must not drift.
 * Eclipse ground truth: "Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC)", Five
   Millennium Canon of Solar and Lunar Eclipses. Ephemeris: astronomy-engine (Don Cross, MIT).
 * Parapegma and front dial inscriptions: Bitsakis and Jones, "The Front Dial and Parapegma
-  Inscriptions", Almagest 7.1 (2016), CC BY-NC 4.0.
+  Inscriptions", Almagest 7.1 (2016), CC BY-NC 4.0. Eclipse inscriptions on the back plate: Freeth 2014, PLOS ONE 9(7),
+  CC BY 4.0, read and translated there by Charles Crowther.
 * The games and the calendar: Iversen 2017, Hesperia 86. The calendar ring's holes: Budiselic et al. 2020 (the
   measurements) and Woan & Bayley 2024 (their statistical analysis). The teeth: Edmunds 2011 (JHA 42) and
   Szigety & Arenas 2025 (a preprint simulating his error estimates).

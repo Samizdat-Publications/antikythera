@@ -155,7 +155,7 @@ export class Explorer {
     const g = gear(id), was = (found: boolean, s = found ? "Found in the wreck" : "Proposed, not found") => `<p class="was ${found ? "found" : ""}">${s}</p>`;
     if (!g) {
       const names: Record<string, [string, string, boolean?, string?]> = {
-        front_plate: ["Front plate", "Carries the zodiac and calendar rings.", true, "Found in the wreck, in part"], back_plate: ["Back plate", "Carries the two spiral dials.", true, "Found in the wreck, in part"],
+        front_plate: ["Front plate", "Carries the zodiac and calendar rings.", true, "Found in the wreck, in part"], back_plate: ["Back plate", "Carries the two spiral dials and, beside the lower one, short notes on the eclipses it predicts.", true, "Found in the wreck, in part"],
         zodiac_ring: ["Zodiac ring", "Twelve signs of 30 degrees, starting from the Ram.", true, "Found in the wreck, in part"], calendar_ring: ["Calendar ring", "The Egyptian year. It lifts off, so it can be slipped a day every four years.", true, "Found in the wreck, in part"],
         back_upper_dial: ["19-year calendar", "A spiral of 235 months in five turns.", true, "Found in the wreck, in part"], back_lower_dial: ["Eclipse spiral", "223 months in four turns, with a mark where an eclipse is due.", true, "Found in the wreck, in part"],
         parapegma_upper: ["Star calendar, upper plate", "When which stars rise and set.", true, "Found in the wreck, in part"], parapegma_lower: ["Star calendar, lower plate", "When which stars rise and set.", true, "Found in the wreck, in part"],
