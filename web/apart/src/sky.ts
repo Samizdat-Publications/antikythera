@@ -29,7 +29,7 @@ export class SkyChart {
   private body = "mars";
   private on = 0;
   private drawn = "";
-  private curve: { body: string; from: number; to: number; pts: [number, number][] } | null = null;
+  private curve: { body: string; from: number; to: number; pts: [number, number][]; worst: number } | null = null;
   private geom = new Map<string, { a: [number, number]; r: number; pin: string; k: number }>();
   /** Where each body stood at even steps of time: scrolling adds a sample now and then instead of working the whole trail out again. */
   private past = new Map<string, Map<number, { lon: number; rho: number }>>();
@@ -172,9 +172,14 @@ export class SkyChart {
     const k = this.curve;
     if (!k || k.body !== this.body || k.from !== from) {
       const b = BODIES.find((q) => q.id === this.body)!, pts: [number, number][] = [], n = this.body === "moon" ? 480 : 260;
-      for (let i = 0; i <= n; i++) { const y = from + (15 * i) / n; g.setYears(y); pts.push([y, wrap(g.reading(b.display) - skyLongitudes(this.epoch + y * TROPICAL_YEAR)[b.id])]); }
+      const off = (y: number): number => { g.setYears(y); return wrap(g.reading(b.display) - skyLongitudes(this.epoch + y * TROPICAL_YEAR)[b.id]); };
+      for (let i = 0; i <= n; i++) { const y = from + (15 * i) / n; pts.push([y, off(y)]); }
+      // the curve steps over the very tip of a peak, so the worst is looked for again, finely, round the highest point it has
+      const peak = pts.reduce((a, q) => (Math.abs(q[1]) > Math.abs(a[1]) ? q : a));
+      let worst = Math.abs(peak[1]);
+      for (let i = -12; i <= 12; i++) { const y = peak[0] + (i / 12) * (15 / n); if (y >= from && y <= to) worst = Math.max(worst, Math.abs(off(y))); }
       g.setYears(years);
-      this.curve = { body: this.body, from, to, pts };
+      this.curve = { body: this.body, from, to, pts, worst };
     }
     const { pts } = this.curve!, x = pen(c, w, h), ink = "#e4e9f6";
     const top = Math.max(2, ...pts.map((q) => Math.abs(q[1]))), tick = [180, 90, 45, 30, 20, 10, 5, 2, 1].find((q) => q <= top)!;
@@ -187,11 +192,10 @@ export class SkyChart {
     pts.forEach(([y, d], i) => { const jump = i && Math.abs(d - pts[i - 1][1]) > 180; if (!i || jump) x.moveTo(X(y), Y(d)); else x.lineTo(X(y), Y(d)); });
     x.stroke();
     x.globalAlpha = 0.9; x.strokeStyle = REAL; x.lineWidth = 1.5; seg(x, [X(years), 4], [X(years), h - 18]);
-    const worst = Math.max(...pts.map((q) => Math.abs(q[1])));
     const b = BODIES.find((q) => q.id === this.body)!;
     const more = document.createElement("span");
     more.className = "more"; more.textContent = from < 150 ? WHY[this.body] : "Set right on day one, it has had centuries for small errors to add up.";
-    $("#residual-cap").replaceChildren(`${b.name}, machine minus sky, years ${from} to ${to}. Worst here: ${worst.toFixed(worst < 10 ? 1 : 0)}°. `, more);
+    $("#residual-cap").replaceChildren(`${b.name}, machine minus sky, years ${from} to ${to}. Worst here: ${this.curve!.worst.toFixed(1)}°. `, more);
   }
 }
 const WHY: Record<string, string> = {
