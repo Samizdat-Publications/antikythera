@@ -1,6 +1,6 @@
 # Where things stand, and how to keep it
 
-_Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this first in a new
+_Updated 2026-12-26. Version 1.0 is finished, deployed and written up. Read this first in a new
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
@@ -10,8 +10,10 @@ The corrected machine is on antikytheraexhibit.com and the code is on GitHub: Pa
 live site. The record of what was corrected is `docs/ACCURACY-2026-12-25.md`.
 
 1. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
-2. Still to be read against the papers: our pictures and clips, the papers' figures on the main page, its design, and a last pass over the whole.
-3. Small and known: the case boards overlap at the corners in the drawing, the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm
+2. **Waiting for Stewart's yes to deploy and push:** the ninth round of corrections (pictures, captions, credits, the main page on phones), committed on this computer
+   on 2026-12-26. No new model, so no new model address; the landing clips are at `?v=18`.
+3. Still to be read against the papers: one last pass over the whole.
+4. Small and known: the case boards overlap at the corners in the drawing, the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm
    off its bed. None of it shows. `docs/screens/` and `docs/landing/clips/view-inside.*` are pictures of older machines that no page links to.
 
 Open with Dr. Freeth: which side of the stone each index letter stands (section 6 of the accuracy record). The angles do not depend on it.

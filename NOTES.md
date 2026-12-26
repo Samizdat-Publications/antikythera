@@ -1117,3 +1117,16 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **Start the local Pages server again after `build-pages.mjs`.** Left running over a new `site-dist`, it fails the edge cache checks and then stops answering; a fresh one passes all 602.
 * **After a deploy, the bare address of a landing clip or picture still gives the old one for up to a week** (Cloudflare keeps `/media/` that long). The pages ask with `?v=17`, so no visitor
   sees it; `tools/check-pages.mjs` asks the same way now. Cloudflare also adds tags of its own to every page it serves, so a live page is about 1 KB longer than ours.
+
+## 2026-12-26, eleventh round: the pictures against the papers, and the main page on phones
+
+* **`epoch_pose.json` has two parts now**: `turn`, each part's rotation, and `place`, where the three parts that slide stand (`pin_metonic`, `pin_saros`, `calendar_pin`).
+  Rotations alone left the followers at the start of their spirals. One view alone: run Blender with
+  `--python-expr "VIEWS='back'; exec(open('blender/hero_render.py').read())"`; it takes about 45 seconds.
+* **The `crank` clip keeps the roles `arbor`, `tube`, `frame_b1` and `plate_b1`.** With `plate_b1` hidden the planets' wheels hang in the air. Media addresses are at `?v=18`.
+* **Check the main page with a touch screen, not only a narrow window.** The larger touch sizes sit behind `(pointer: coarse)`, so a narrow desktop window never shows them.
+  `.playwright-mcp/shots/touch.js` opens such a window; bring it to the front first, since a hidden page does not finish loading.
+* **Grid columns on the phone controls are `minmax(0, 1fr) auto`.** With a plain `1fr` the slider's own width pushed the zoom buttons off the screen.
+* **The short text of a scene (`.gist`) shows while the page plays itself, and in the sky scene on short screens.** The long one is hidden then.
+* **The active tooth of the rack takes whichever of two bronzes has more contrast with the ground**, not a fixed threshold: on the pale ground and on the night the darker one scores almost the same.
+* **An old service worker can make the dev page look wrong** (weights of 0 grams, a date a day late): one left on the same port by an old version serves stale data. Unregister it in that browser.
