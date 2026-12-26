@@ -20,8 +20,8 @@ export interface StepHooks {
   fragment(opacity: number): void;
   /** the Sky view on the stage */
   sky(on: boolean): void;
-  /** the room's light: "spot" brings it down around the exhibit */
-  mood(name: "room" | "spot"): void;
+  /** the room's light: "spot" brings it down around the exhibit, "bench" lights the wheels at the back from one side */
+  mood(name: "room" | "spot" | "bench"): void;
   /** put the scene back the way a visitor expects after the tour */
   reset(): void;
 }
@@ -75,7 +75,7 @@ export const STEPS: Step[] = [
   {
     id: "pinslot", title: "The pin and slot", clip: "pinslot",
     body: "Hidden at the back are two 50-tooth gears face to face on axes offset by 1.1 mm, a pin on one riding in a slot on the other. As they turn, the slotted gear speeds up and slows down by ±6.5°: the Moon's own acceleration near perigee. The pair rides on a 223-tooth platform that creeps round in just under nine years, so the swing follows the slowly turning lunar orbit. Nothing this intricate survives from the next thousand years.",
-    run: (h) => { h.mood("spot"); h.play(true, 0.0821918); h.xray(true); h.isolate(LUNAR_TRAIN); h.view("pinslot"); h.focus("#train-lunar-anomaly"); },
+    run: (h) => { h.mood("bench"); h.play(true, 0.0821918); h.xray(true); h.isolate(LUNAR_TRAIN); h.view("pinslot"); h.focus("#train-lunar-anomaly"); },
   },
   {
     id: "backdials", title: "The calendars on the back", clip: "backdials",

@@ -39,6 +39,14 @@ export const REDUCE_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
 
 interface RevealItem { o: THREE.Object3D; mats: THREE.Material[]; p0: THREE.Vector3; d: THREE.Vector3 }
 type Mood = { env: number; key: number; back: number };
+export type Lighting = "room" | "spot" | "bench";
+/** The same metal two stops down, for a wheel that others are to be read against. */
+const inShade = new Map<THREE.Material, THREE.Material>();
+function darker(src: THREE.MeshStandardMaterial): THREE.Material {
+  let d = inShade.get(src) as THREE.MeshStandardMaterial | undefined;
+  if (!d) { d = src.clone(); d.color.multiplyScalar(0.34); d.onBeforeCompile = src.onBeforeCompile; d.customProgramCacheKey = src.customProgramCacheKey; inShade.set(src, d); }
+  return d;
+}
 
 export interface ViewerOptions {
   canvas: HTMLCanvasElement;
@@ -387,7 +395,8 @@ export class Viewer {
     L.frontRake.intensity = m ? 0.5 : 0.9;
     L.backKey.intensity = 1.9;
     // at night the back key rakes the spirals from the left; by day it comes from behind, or the opened back is lit only at a grazing angle and reads rust
-    L.backKey.position.set(...(m ? [-200, 260, -560] : [-420, 280, -170]) as [number, number, number]);
+    this.backAt = m ? [[-200, 260, -560], [-200, 260, -560]] : [[-420, 280, -170], [-420, 280, -260]];
+    this.turnBackLight(this.insideOn ? 1 : 0);
     this.setMats.floor.color.set(m ? 0xcdbfa2 : 0x241d18);
     this.setMats.floor.roughness = m ? 0.95 : 0.9;
     this.setMats.plinth.color.set(m ? 0x6b5238 : 0x2a2624);        // a scholar's oak table by day, a stone plinth at night
@@ -683,9 +692,9 @@ export class Viewer {
 
   /** A glyph on the Saros dial has come round and NASA agrees: the lights dip for a breath and come back. */
   eclipseBeat(): void { this.beat = performance.now(); }
-  /** "spot": the room goes down and the exhibit light stays, as a gallery does for a talk; "room": everything as lit. */
-  setMood(name: "room" | "spot"): void {
-    const to = name === "spot" ? { env: 0.42, key: 1.15, back: 0.9 } : { env: 1, key: 1, back: 1 };
+  /** "spot": the room goes down and the exhibit light stays, as a gallery does for a talk; "bench": one light from behind, for the wheels at the back; "room": everything as lit. */
+  setMood(name: Lighting): void {
+    const to = name === "bench" ? (this.theme === "manuscript" ? { env: 0.45, key: 1, back: 0.95 } : { env: 0.25, key: 1.15, back: 1.75 }) : name === "spot" ? { env: 0.42, key: 1.15, back: 0.9 } : { env: 1, key: 1, back: 1 };
     if (to.env === this.mood.env && to.key === this.mood.key && !this.moodTween) return;
     this.moodTween = { from: { ...this.mood }, to, start: performance.now() };
   }
@@ -829,6 +838,13 @@ export class Viewer {
     };
     for (const n of this.graph.nodes.values()) if (!keep.has(n.id)) ghost(n.object, n.object);
     if (foundOnly) this.root.traverse((o) => { if (o.userData.am_found === 0 && (o as THREE.Mesh).material !== this.ghostMat) ghost(o, o); });
+    // e3 is the turntable the pin and slot ride on, a solid wheel twice their size: in the same bronze it swallows them
+    if (keep.has("k1") && keep.has("e3")) for (const o of [this.graph.get("e3")!.object, ...this.graph.get("e3")!.object.children]) {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || o.userData.am_role === "arbor" || (o !== this.graph.get("e3")!.object && typeof o.userData.am_id === "string") || Array.isArray(m.material)) continue;
+      this.ghosted.push([m, m.material]);
+      m.material = darker(m.material as THREE.MeshStandardMaterial);
+    }
   }
   private isolated = false;
   private isolatedIds: string[] = [];
@@ -891,12 +907,22 @@ export class Viewer {
     for (const o of this.graph.roles.get("case") ?? []) o.visible = on;
   }
 
+  /** Where the back light stands with the plates on and with them off: it comes round a little, and its shadows are let nearer, so that thin wheels on a solid one stand off it. */
+  private backAt = [[-420, 280, -170], [-420, 280, -260]];
+  private turnBackLight(open: number): void {
+    const L = this.lights.backKey, [a, b] = this.backAt;
+    L.position.set(a[0] + (b[0] - a[0]) * open, a[1] + (b[1] - a[1]) * open, a[2] + (b[2] - a[2]) * open);
+    L.shadow.normalBias = 0.8 - 0.68 * open;
+    L.shadow.bias = -0.0004 + 0.0002 * open;
+  }
+
   private stepReveal(now: number): void {
     const rv = this.reveal;
     if (!rv) return;
     const u = Math.min(1, (now - rv.start) / 1100);
     const e = 1 - Math.pow(1 - u, 3);
     const k = rv.on ? e : 1 - e;
+    this.turnBackLight(k);
     for (const it of rv.items) {
       it.o.position.copy(it.p0).addScaledVector(it.d, k * k);
       for (const m of it.mats) m.opacity = 1 - k;
@@ -919,7 +945,7 @@ export class Viewer {
       it.o.visible = abort ? !this.insideOn : !rv.on;
       if (role === "case" && !this.caseShown) it.o.visible = false;
     }
-    if (this.reveal === rv) this.reveal = null;
+    if (this.reveal === rv) { this.reveal = null; this.turnBackLight(this.insideOn ? 1 : 0); }
   }
 
   /** Paint everything but the glowing parts black, render the bloom, restore. */
