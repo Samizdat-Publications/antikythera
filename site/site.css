@@ -48,7 +48,7 @@ p { margin: 0 0 1em; }
   padding: 20px var(--gutter);
 }
 .mark { font-family: var(--display); font-size: 1.25rem; color: var(--vellum); text-decoration: none; letter-spacing: 0.06em; }
-.top-go { font-size: 1rem; color: var(--bronze-hi); }
+.top-go { font-size: 1rem; color: var(--vellum); }
 
 /* ---- hero ---- */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; }
@@ -200,6 +200,7 @@ figcaption { margin-top: 0.8em; font-size: 0.95rem; font-style: italic; color: v
   .hero-video { left: 30%; width: 70%; object-position: 50% 50%; }
   .hero::after {
     background:
+      linear-gradient(180deg, rgba(20, 16, 12, 0.72) 0, rgba(20, 16, 12, 0.5) 50px, rgba(20, 16, 12, 0) 110px),
       linear-gradient(90deg, var(--ink) 0%, var(--ink) 30%, rgba(20, 16, 12, 0.55) 40%, rgba(20, 16, 12, 0) 56%),
       linear-gradient(0deg, rgba(20, 16, 12, 0.85) 0%, rgba(20, 16, 12, 0) 30%);
   }
@@ -210,7 +211,12 @@ figcaption { margin-top: 0.8em; font-size: 0.95rem; font-style: italic; color: v
   .room-flip .room-media { order: 0; }
   .proof-figures { grid-template-columns: 1fr; gap: 28px; }
   .editions-pair { grid-template-columns: 1fr; }
-  .hero::after { background: linear-gradient(0deg, rgba(20, 16, 12, 0.97) 0%, rgba(20, 16, 12, 0.88) 50%, rgba(20, 16, 12, 0.15) 82%); }
+  .hero::after {
+    background:
+      linear-gradient(180deg, rgba(20, 16, 12, 0.72) 0, rgba(20, 16, 12, 0.5) 50px, rgba(20, 16, 12, 0) 110px),
+      linear-gradient(0deg, rgba(20, 16, 12, 0.97) 0%, rgba(20, 16, 12, 0.88) 50%, rgba(20, 16, 12, 0.66) 78%, rgba(20, 16, 12, 0) 90%);
+  }
+  .status { color: #d9ccb4; }
   .hero-video { object-position: 50% 30%; }
   .year-stage { aspect-ratio: auto; overflow: visible; background: none; }
   .year-canvas, .year-fallback { position: relative; aspect-ratio: 16 / 9; height: auto; }
