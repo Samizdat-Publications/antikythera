@@ -3,14 +3,14 @@
  * real sky with astronomy-engine, plus the calendar-dial cells at the epoch.
  *
  * At years = 0 every gear sits at its zero, so each pointer needs a fixed
- * rotation on its arbor equal to what the real sky showed on the epoch date.
- * That is exactly how the ancient maker calibrated it, and it means the
- * mechanism's error is zero at the epoch and grows away from it.
+ * rotation on its arbor equal to what the real sky showed on the epoch date,
+ * so the mechanism's error is zero at the epoch and grows away from it. The
+ * Date pointer shows the mean Sun and is set to that, not to the true one.
  */
 import * as Astronomy from "astronomy-engine";
-import { timeFromJd, moonApogeeLon, moonNodeLon } from "./truth";
+import { timeFromJd, meanSunLon, moonApogeeLon, moonNodeLon } from "./truth";
 import { julianToJdn } from "./jd";
-import { RATE, SPIRAL_START_DEG, metonicCellInfo } from "../mech/mechanism";
+import { RATE, SPIRAL_START_DEG, anomalyCorrection, metonicCellInfo } from "../mech/mechanism";
 import { TROPICAL_YEAR } from "./jd";
 import { EYU_PER_MONTH, FULL_MOON_OFFSET, NEW_MOON_OFFSET } from "./eym";
 
@@ -30,7 +30,8 @@ export interface CalibrationSet {
   sarosMonth0: number;     // 1..224, fractional
   exeligmos0: number;      // 0..2
   egyptianDay0: number;    // 1..365
-  sunLon0: number; moonLon0: number; apogee0: number; node0: number;
+  sunLon0: number; moonLon0: number;   // the mean Sun and the mean Moon: mechanismState adds the anomaly
+  apogee0: number; node0: number;
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -65,6 +66,10 @@ export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): Calibratio
   const sun = Astronomy.SunPosition(t).elon;
   const moon = Astronomy.EclipticGeoMoon(t).lon;
   const apogee = moonApogeeLon(jd);
+  const meanSun = meanSunLon(jd);
+  // the mean Moon that the pin and slot turns into the real one: moon = mean + correction(mean - apogee)
+  let meanMoon = moon;
+  for (let i = 0; i < 30; i++) meanMoon = moon - (anomalyCorrection(((meanMoon - apogee) * Math.PI) / 180) * 180) / Math.PI;
   const node = moonNodeLon(jd);
   const planets = {
     mercury: geoLon(Astronomy.Body.Mercury, t),
@@ -97,7 +102,7 @@ export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): Calibratio
   const egyptianDay0 = mod(epochJdn - nab, 365) + 1;
   return {
     pointers: {
-      date: sun, true_sun: sun, moon, nodes: node, calendar_day0: egyptianDay0,
+      date: meanSun, true_sun: sun, moon, nodes: node, calendar_day0: egyptianDay0,
       ...planets,
       // Back dials (tools/gen_dial_textures.py, drawn seen from the back): a pointer set to `deg` faces the
       // front-view angle -deg, and a back-view angle a is the front-view angle 180 - a. The Metonic
@@ -111,6 +116,6 @@ export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): Calibratio
     },
     metonicMonth0: metonicIdx + 1, metonicYear0, callippicQuarter0, callippicYears0: callippicF * 19, gamesYear0,
     sarosMonth0: sarosIdx + 1, exeligmos0, egyptianDay0,
-    sunLon0: sun, moonLon0: moon, apogee0: apogee, node0: node,
+    sunLon0: meanSun, moonLon0: mod(meanMoon, 360), apogee0: apogee, node0: node,
   };
 }

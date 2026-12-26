@@ -26,7 +26,8 @@ describe("the story", () => {
     expect(s.sarosCell).toBe(20);
     const jd = e + at * TROPICAL_YEAR, hit = eclipses.lunar.find((r) => Math.abs(r.jd - jd) < 3)!;
     expect(hit.type[0]).toBe("T");
-    expect(formatJd(hit.jd)).toBe("25 Nov 204 BC");
+    expect(Math.abs(hit.jd - jd) * 24).toBeLessThan(0.5);                                         // the Moon on the chart stands opposite the Sun
+    expect(formatJd(hit.jd, true)).toBe("24 Nov 204 BC 22:45\u00a0UT");                                // midnight in Greece: the glyph's 6th hour of the night
   });
 });
 

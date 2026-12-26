@@ -28,7 +28,7 @@ export interface Epoch {
 }
 export const EPOCHS: Epoch[] = [
   { id: "carman-evans", label: "12 May 205 BC (Carman & Evans 2014; Freeth 2014)", jdn: 1646679, note: "Full Moon of Saros month 1, Exeligmos at 0" },
-  { id: "voulgaris", label: "22 Dec 178 BC (Voulgaris et al. 2023)", jdn: 1656764, note: "Annular solar eclipse, winter solstice next day" },
+  { id: "voulgaris", label: "22 Dec 178 BC (Voulgaris et al. 2023)", jdn: 1656764, note: "Annular solar eclipse, two days before the winter solstice" },
 ];
 
 export const CORINTHIAN_MONTHS = [
@@ -80,7 +80,7 @@ export interface MechanismState {
   years: number;
   jd: number;
   /** ecliptic longitudes shown on the front dial, degrees, from the zodiac zero (Aries 0) */
-  sunMean: number;
+  sunMean: number;              // the Date pointer: the main wheel's own even motion
   moonMean: number;
   moon: number;
   moonAnomaly: number;          // degrees, the pin-and-slot correction applied
@@ -91,7 +91,7 @@ export interface MechanismState {
   illuminated: number;          // fraction 0..1
   moonAgeDays: number;
   phaseName: string;
-  egyptianDay: number;          // 1..365 on the calendar ring (leap slip ignored)
+  egyptianDay: number;          // 1..365, what the Date pointer reads on the calendar ring
   egyptianMonth: string;
   egyptianDayOfMonth: number;
   metonicCell: number;          // 1..235
@@ -109,6 +109,10 @@ export interface MechanismState {
 }
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
+
+/** Days the owner has turned the calendar ring back since it was set: one every fourth year (2021 SI 6.4.2), the first
+ *  two years after the setting, so that it is never as much as half a day out when it is turned. The 3D ring uses this too. */
+export const leapDays = (years: number): number => Math.floor((years + 2) / 4);
 
 /** The sign and degree a longitude falls in. On the bronze the true-Sun pointer reads the zodiac (Freeth 2021, SI 6.4). */
 export function zodiacAt(lon: number): { sign: string; deg: number } {
@@ -145,7 +149,8 @@ export function mechanismState(years: number, epochJdn: number, calib: Partial<C
   const synodicDays = TROPICAL_YEAR / RATE.moonSynodic;
   const moonAgeDays = (elongation / 360) * synodicDays;
 
-  const egyptianDay = Math.floor(mod(c.egyptianDay0 - 1 + years * 365.25, 365)) + 1;
+  // the pointer is set to the middle of the epoch's day, at noon, and goes 365 of the ring's days a turn
+  const egyptianDay = Math.floor(mod(c.egyptianDay0 - 0.5 + years * 365 + leapDays(years), 365)) + 1;
   const em = Math.min(12, Math.floor((egyptianDay - 1) / 30));
   const months = years * RATE.moonSynodic;                 // synodic months since epoch
   const metonicIdx = mod(c.metonicMonth0 - 1 + months, 235);

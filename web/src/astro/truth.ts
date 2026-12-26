@@ -9,7 +9,7 @@ import * as Astronomy from "astronomy-engine";
 import { J2000 } from "./jd";
 
 export interface EclipseRow {
-  jd: number;       // TD of greatest eclipse
+  jd: number;       // greatest eclipse, UT once inUt() has read the file, which has NASA's TD
   y: number; m: number; d: number; hh: number;
   type: string;     // solar: P A T H (+ suffix); lunar: N P T (+ suffix)
   saros: number;
@@ -22,6 +22,10 @@ export interface EclipseRow {
 }
 export interface Canon { source: string; rows: EclipseRow[] }
 
+/** NASA gives greatest eclipse in Terrestrial Dynamical Time, about three and a half hours ahead of UT in 205 BC; every
+ *  date on the pages is UT, and astronomy-engine adds its own difference to it. dT is TD less UT, in seconds. */
+export const inUt = (rows: EclipseRow[]): EclipseRow[] => rows.map((r) => ({ ...r, jd: r.jd - r.dT / 86400 }));
+
 let solar: EclipseRow[] | null = null;
 let lunar: EclipseRow[] | null = null;
 
@@ -31,8 +35,8 @@ export async function loadCanon(base = "./data"): Promise<{ solar: EclipseRow[];
       fetch(`${base}/eclipses_solar.json`).then((r) => r.json() as Promise<Canon>),
       fetch(`${base}/eclipses_lunar.json`).then((r) => r.json() as Promise<Canon>),
     ]);
-    solar = s.rows;
-    lunar = l.rows;
+    solar = inUt(s.rows);
+    lunar = inUt(l.rows);
   }
   return { solar, lunar };
 }
@@ -114,17 +118,26 @@ export function skyLongitudes(jd: number): Record<string, number> {
   };
 }
 
+/** Julian centuries of Dynamical Time from J2000, which Meeus's polynomials run on. */
+const centuries = (jd: number) => timeFromJd(jd).tt / 36525;
+
+/** The mean Sun: where the Sun would be if it moved evenly, which is how the main wheel moves it (Meeus ch. 25). */
+export function meanSunLon(jd: number): number {
+  const T = centuries(jd);
+  return (((280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360) + 360) % 360;
+}
+
 /** Longitude of the Moon's apogee (from the anomaly): the mechanism's e3 carrier. */
 export function moonApogeeLon(jd: number): number {
   // Meeus ch. 47 mean perigee longitude; apogee = perigee + 180
-  const T = (jd - J2000) / 36525;
+  const T = centuries(jd);
   const perigee = 83.3532465 + 4069.0137287 * T - 0.0103200 * T * T - (T * T * T) / 80053 + (T ** 4) / 18999000;
   return (((perigee + 180) % 360) + 360) % 360;
 }
 
 /** Mean longitude of the ascending node (Meeus ch. 47). */
 export function moonNodeLon(jd: number): number {
-  const T = (jd - J2000) / 36525;
+  const T = centuries(jd);
   const omega = 125.0445479 - 1934.1362891 * T + 0.0020754 * T * T + (T * T * T) / 467441 - (T ** 4) / 60616000;
   return ((omega % 360) + 360) % 360;
 }

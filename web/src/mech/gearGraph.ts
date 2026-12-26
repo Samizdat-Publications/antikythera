@@ -21,7 +21,7 @@
  * Pointers additionally carry an assembly offset (calibration, degrees clockwise) set at runtime.
  */
 import type { Object3D } from "three";
-import { SPIRAL_START_DEG } from "./mechanism";
+import { SPIRAL_START_DEG, leapDays } from "./mechanism";
 
 const TAU = Math.PI * 2;
 /** Where 0 degrees of Aries stands on the Zodiac dial: at the top, 90 degrees anticlockwise from +X seen from the front
@@ -121,14 +121,15 @@ export class GearGraph {
     // The Moon's phase ball is on q1's axle and turns with it about the Moon's arm, its black half on local +y
     // (blender/dials.py). At elongation e, clockwise from the Sun, that half must face the front at e = 0 and the back
     // at e = 180, and at first quarter lie on the side away from the Sun, which is then on local +y: q1 is set to 90
-    // degrees and e, and its rate (235/19 a year against the lunar arbor) keeps it so.
+    // degrees and e, and its rate (235/19 a year against the lunar arbor) keeps it so. The Sun here is the mean one, the
+    // Date pointer's, which is what drives the ball (2021 SI 6.2.6).
     // q1 is turned by the difference of the lunar arbor and the mean Sun, which at the epoch is not zero (the
     // lunar arbor carries the anomaly), so that difference is taken off.
     const q1 = this.nodes.get("q1");
-    if (q1 && desiredDeg.moon !== undefined && desiredDeg.true_sun !== undefined) {
+    if (q1 && desiredDeg.moon !== undefined && desiredDeg.date !== undefined) {
       const c = q1.coupling;
       const base = c?.type === "differential" ? this.localZ(c.a as string) - this.localZ(c.b as string) : 0;
-      this.phases.set("q1", Math.PI / 2 + ((desiredDeg.moon - desiredDeg.true_sun) * Math.PI) / 180 - base);
+      this.phases.set("q1", Math.PI / 2 + ((desiredDeg.moon - desiredDeg.date) * Math.PI) / 180 - base);
     }
     // The Egyptian calendar ring is loose on the front plate: set it so the Date pointer stands on the middle of
     // the epoch's day (calendar_day0, 1..365; the ring is drawn with 1 Thoth at the Zodiac's zero).
@@ -188,7 +189,7 @@ export class GearGraph {
         const angle = -TAU * n.rateRel * years + (this.phases.get(n.id) ?? 0);
         if (n.id === "calendar_ring" && this.calendar0 !== null) {
           // 365 days to a ring, 365.2422 to a turn of the Date pointer: the owner slips the ring back a day every four years
-          n.object.rotation.z = this.calendar0 + Math.floor(years / 4) * TAU / 365;
+          n.object.rotation.z = this.calendar0 + leapDays(years) * TAU / 365;
         } else if (n.kind === "contrate") n.object.rotation.x = angle;
         else n.object.rotation.z = angle;
         continue;

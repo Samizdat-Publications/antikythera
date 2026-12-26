@@ -87,7 +87,7 @@ export function formatJd(jd: number, withTime = false): string {
   const h = c.frac * 24;
   const hh = Math.floor(h);
   const mm = Math.floor((h - hh) * 60);
-  return `${base} ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} UT`;
+  return `${base} ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}\u00a0UT`;          // the zone stays with the time when a line breaks
 }
 
 export function daysSinceJ2000(jd: number): number {

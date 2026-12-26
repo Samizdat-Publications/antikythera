@@ -34,7 +34,7 @@ const wrap = (d: number) => ((d + 540) % 360) - 180;
  * Sets the phases on the graph and re-applies the pointer calibration. Returns the fit
  * report (RMS and worst error over the window) for the UI and the console.
  */
-export function fitDevicePhases(graph: GearGraph, epochJdn: number, pointers: Record<string, number>, samples = 24): PhaseFit[] {
+export function fitDevicePhases(graph: GearGraph, epochJdn: number, pointers: Record<string, number>, samples = 145): PhaseFit[] {
   const out: PhaseFit[] = [];
   for (const d of DEVICES) {
     const pin = graph.get(d.pin);
@@ -48,24 +48,28 @@ export function fitDevicePhases(graph: GearGraph, epochJdn: number, pointers: Re
       truth.push(skyLongitudes(epochJdn + y * TROPICAL_YEAR)[d.truth]);
     }
     const desired = { [d.display]: pointers[d.display] };
-    const rms = (phase: number): number => {
+    // every sixth date finds the right 10 degrees; all of them settle it and measure it, close enough together
+    // (7.5 degrees of the pin) to catch the steep part of a loop, which Venus runs through in a few weeks
+    const rms = (phase: number, step = 1): number => {
       graph.setPhase(d.pin, phase);
       graph.setCalibration(desired);
-      let s = 0;
-      for (let i = 0; i < ys.length; i++) {
+      let s = 0, n = 0;
+      for (let i = 0; i < ys.length; i += step) {
         graph.setYears(ys[i]);
         const e = wrap(graph.reading(d.display) - truth[i]);
-        s += e * e;
+        s += e * e; n++;
       }
-      return Math.sqrt(s / ys.length);
+      return Math.sqrt(s / n);
     };
     let best = 0, bestRms = Infinity;
     for (let k = 0; k < 36; k++) {
-      const r = rms((k * TAU) / 36);
+      const r = rms((k * TAU) / 36, 6);
       if (r < bestRms) { bestRms = r; best = (k * TAU) / 36; }
     }
+    const coarse = best;
+    bestRms = Infinity;
     for (let k = -8; k <= 8; k++) {                                     // refine within the winning 10° step
-      const p = best + (k * TAU) / 36 / 8;
+      const p = coarse + (k * TAU) / 36 / 8;
       const r = rms(p);
       if (r < bestRms) { bestRms = r; best = p; }
     }

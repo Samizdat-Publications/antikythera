@@ -26,7 +26,7 @@ export function drawErrorChart(canvas: HTMLCanvasElement, bands: ErrorBands, exi
   // the legend is drawn in the column's own voice (a line of swatches under the chart), not Chart.js's boxes
   const legend = canvas.parentElement?.nextElementSibling?.classList.contains("chart-legend") ? canvas.parentElement.nextElementSibling : null;
   if (legend) {
-    const rows: [string, string, boolean][] = [[DARK.moon, "Moon, with the pin-and-slot", true], [DARK.moonMean, "Moon, mean motion only", true], [DARK.sun, "Sun", true]];
+    const rows: [string, string, boolean][] = [[DARK.moon, "Moon, with the pin-and-slot", true], [DARK.moonMean, "Moon, mean motion only", true], [DARK.sun, "Mean Sun, the Date pointer", true]];
     legend.replaceChildren(...rows.map(([c, t, band]) => {
       const s = document.createElement("span"); const i = document.createElement("i"); i.style.background = c; if (band) i.classList.add("band"); s.append(i, t); return s;
     }));
