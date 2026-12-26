@@ -1031,8 +1031,8 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The film for samizdatpublications.com is the closed box coming apart again** (`showcase_story.json`), filmed from the corrected machine
   with the camera nearer while the wheels are out. Write the shot scripts into `.playwright-mcp/shots/` with the frames split in two
   (`only`), a last one with `pristine`, and one with `png` for frame 0. Two browsers at once and no more: each takes 2.5 GB.
-* **The CAD copy** is made by `.playwright-mcp/cadgen/gen.py` from the same data and passes the solid check at five positions of the crank:
-  225 parts. Its figures go to `web/apart/assets/cad-parts.json`, its two files to `web/apart/public/`.
+* **The CAD copy** is made by `.playwright-mcp/cadgen/gen.py` from the same data and passes the solid check at 25 positions of the crank:
+  257 parts. Its figures go to `web/apart/assets/cad-parts.json`, its two files to `web/apart/public/`.
 * **The Sky view's true positions ran behind the machine.** `Cosmos.tick` refreshed them every 120 ms to save time it did not need to save
   (a tenth of a millisecond each). With the crank at a year a second that is up to six weeks: the ring drew a false error, and kept it if the crank stopped
   in between. It reads the sky at every tick now, with a test (`cosmos.test.ts`). The main page's own sky always did.
@@ -1095,3 +1095,23 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The month scene of the main page is seen from the front now.** The wheel of 127 is solid, so from behind it hid the four small wheels its own sum names. The chosen wheels get
   their edges drawn too (`EDGED` in `stage.ts`), because bronze on bronze shows nothing.
 * **A mark on the Saros dial is a possible eclipse**, and the wheel of 63 is Venus's by proposal. Keep both wordings: they are the two that were too strong everywhere.
+
+## 2026-12-25, tenth round: the light on the new parts, and the films
+
+* **Solid wheels hid the pin and slot.** With e3 and e4 solid, as the papers have them, k1, k2 and the bridge stood in front of a disc of the same bronze under an even light,
+  and all that could be read was the gap under the bridge. Three things bring them out: the back light comes round while the plates are off (`backAt`, `turnBackLight` in
+  `viewer.ts`) with its shadow bias let down, so that a 1 mm step throws a shadow; the walkthrough's leaf has a mood of its own, `bench`, with little light from the room; and
+  with the Moon's train alone on show, e3 wears a darker copy of its metal. The shape is untouched.
+* **A shadow bias made for plates swallows gears.** `normalBias` 0.8 is the thickness of two wheels. It is 0.12 with the plates off and 0.8 with them on, where it keeps the spirals clean.
+* **The stones do not shine.** Their glow was set when they were a third of the size. At the size of Fig. 7 the rock crystal for Saturn lit its own ring like a lamp, so the
+  bloom takes 8 percent of a stone's colour now. The golden Sun and the Moon's ball keep theirs.
+* **The showcase film** stands further back (`r` 560) and looks at a point 48 mm further forward while the wheels are apart (`cApart`), since they spread further to the front than to the back.
+* **The studio renders are set to a date.** The Blender file knows how fast each hand turns, not where it is set, so the Sun, the Moon and the Moon's ball contradicted one another
+  in every render so far, the share picture among them. `tools/landing/epoch_pose.mjs` reads every part's place on 12 May 205 BC off the running exhibit, and
+  `hero_render.py` takes it from there at `YEARS=0`: a full Moon opposite the Sun. Run it again when `phases.ts` or a hand changes.
+* **The hub's reel** is cut from the landing clips: 3 s each of `fragment`, `xray` and `apart` from 0.5 s in, and 3.4 s of `sky` from 4 s in.
+* **The CAD copy has 257 parts and 685 g of wheels** (565 before: e3, d2 and m1 are solid now and a1 has its hub). It leaves out the inscriptions, which are ink.
+* **The worst error on the main page is looked for between the samples** (`residual` in `web/apart/src/sky.ts`): the drawn curve steps over the tip of Mars's peak and said 51 where
+  the landing page says 52. It is 51.5.
+* **The dip in the light in some clips** is the exhibit's own, when an eclipse month comes round (`eclipseBeat`). It is not a fault of the filming.
+* **Start the local Pages server again after `build-pages.mjs`.** Left running over a new `site-dist`, it fails the edge cache checks and then stops answering; a fresh one passes all 602.

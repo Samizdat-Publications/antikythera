@@ -4,24 +4,24 @@ _Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
-## Next: film again, then ask about going live
+## Next: ask about going live
 
-The model is rebuilt with every correction of the reading against the papers (`docs/ACCURACY-2026-12-25.md`, sections 1 to 8). None of it is on the
-site yet: the source is committed here, not pushed and not deployed. Both need a yes from Stewart.
+Everything is corrected, rebuilt, filmed again and checked here: the model, the CAD copy (257 parts), every clip and still of the landing page and the README,
+the renders, the share pictures, and the showcase's film, poster and model. The record is `docs/ACCURACY-2026-12-25.md`. The three parts are built and
+`tools/check-pages.mjs` passes against the local copy. **None of it is on the site or on GitHub yet: both need a yes from Stewart.**
 
-1. **Film again what shows the front, the back or the gears behind b1:** the walkthrough's `view-front`, `view-back`, `leaf06`, `leaf07`, `leaf11`, the landing
-   page's clips and stills, the hero renders, and the showcase's film, poster and `showcase/model.glb`. Keep the machine further from the sides: on a wide
-   screen the hub's stage crops the front disc at its right edge. Bump `?v=` on the landing clips.
-2. **The CAD copy** (`.playwright-mcp/cadgen/gen.py`) from the same data, with its figures in `web/apart/assets/cad-parts.json` and the main page's text.
-3. Build all three parts, `node tools/build-pages.mjs`, `node tools/check-pages.mjs` against the local copy, then deploy and check again.
-4. Still to be read against the papers: the pictures and clips, the CAD copy, and a last pass over the whole.
+1. **After the yes:** `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.
+2. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
+3. Still to be read against the papers: the pictures and clips, the CAD copy, and a last pass over the whole.
+4. Small and known: the case boards overlap at the corners in the drawing, the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm
+   off its bed. None of it shows. `docs/screens/` and `docs/landing/clips/view-inside.*` are pictures of older machines that no page links to.
 
 Open with Dr. Freeth: which side of the stone each index letter stands (section 6 of the accuracy record). The angles do not depend on it.
 
 ## Version 1.0, done and live
 
 The exhibit: https://antikytheraexhibit.com (landing page at /landing)
-The landing page (2026-10-18): https://antikythera-5fq.pages.dev, a museum exhibit in five rooms from `site/`,
+The landing page (2026-10-18): https://antikythera-5fq.pages.dev, a museum exhibit in ten rooms from `site/`,
 its clips filmed frame by frame off the live exhibit. It replaces the project page below as the public link.
 The older project page address, https://samizdat-publications.github.io/antikythera/, now only redirects to the
 landing page (`docs/index.html`, 2026-10-23); the September page is in git history.
