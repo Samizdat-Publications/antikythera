@@ -142,7 +142,7 @@ for (const name of names) await redirects(`/?${name}=1`, `/exhibit/?${name}=1`, 
 await all(files.filter((f) => f.startsWith('exhibit/') && !/^exhibit\/(assets\/|sw\.js)/.test(f)), async (f) => {
   await redirects(`/${f.slice('exhibit/'.length)}`, `/${f}`, 302);
 });
-await redirects('/og.jpg?v=2', '/exhibit/og.jpg?v=2', 302);
+await redirects('/og.jpg?v=3', '/exhibit/og.jpg?v=3', 302);
 
 // the other names for the site, followed through the code itself, since a local server only has one name
 const { onRequest } = await import(pathToFileURL(path.join(root, 'functions/_middleware.js')).href);

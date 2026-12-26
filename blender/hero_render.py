@@ -129,6 +129,23 @@ master = bpy.data.objects.get("MASTER")
 if master is not None:
     master["years"] = YEARS
     master.update_tag()
+# The hands and the Moon's ball as they stand on 12 May 205 BC (tools/landing/epoch_pose.mjs). The drivers know the rates, not the
+# setting, so without this the Sun, the Moon and the Moon's phase contradict one another. At any other date the drivers are left alone.
+POSE = os.path.join(REPO, "tools", "landing", "epoch_pose.json")
+posed = 0
+if YEARS == 0.0 and os.path.exists(POSE):
+    import json
+    from mathutils import Quaternion
+    pose = json.load(open(POSE, encoding="utf-8"))
+    for o in bpy.data.objects:
+        if o.type not in ("MESH", "EMPTY") or o.name == "MASTER":
+            continue
+        x, y, z, w_ = pose.get(o.name) or pose.get(o.name.replace(".", "")) or (0, 0, 0, 1)
+        if o.animation_data:
+            for d in [d for d in o.animation_data.drivers if d.data_path == "rotation_euler"]:
+                o.animation_data.drivers.remove(d)
+        o.rotation_euler = Quaternion((w_, x, y, z)).to_euler("XYZ")
+        posed += 1
 frag = bpy.data.objects.get("fragment_a")
 frag_hidden = frag.hide_render if frag else None
 if frag:
@@ -186,6 +203,10 @@ CAMS = {
     "back":    ((20, 40, -260), (0, 20, -40), 60, 8.0),
     "pinslot": ((75, -70, -150), (28, -32, -25), 85, 4.0),
 }
+# stops down from the common exposure, where a plate faces a softbox and would burn out
+STOPS = {"front": -0.2, "iso": -0.85, "back": -0.5, "pinslot": -1.05}
+# the Moon's train, and e3, the turntable it rides on, darkened as the exhibit does it: bronze on bronze hides the pin and slot
+e3 = bpy.data.objects.get("e3")
 rendered = []
 for v in VIEWS:
     v = v.strip()
@@ -211,9 +232,30 @@ for v in VIEWS:
     for o in bpy.data.objects:
         if o.get("am_role") in ("plate", "plate_b1", "dial", "frame_b1", "case"):
             o.hide_render = xray
+    sc.view_settings.exposure = STOPS.get(v, 0.0)
+    if xray:                                         # one hard light from the side, so that a wheel throws its shadow on the next
+        key.location = (-420, 280, -230); aim(key, tgt); key.data.size = 60; key.data.energy = 9.0e6
+        fill.data.energy = 2.0e5; back_key.hide_render = True
+        envbg.inputs[1].default_value = 0.25 * HDRI_STRENGTH if hdri_path else 0.0
+        plain = e3.material_slots[0].material
+        shade = plain.copy()
+        bsdf = next(n for n in shade.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        base = bsdf.inputs["Base Color"]
+        if base.is_linked:
+            src = base.links[0].from_socket
+            dim = shade.node_tree.nodes.new("ShaderNodeVectorMath"); dim.operation = "SCALE"; dim.inputs["Scale"].default_value = 0.34
+            shade.node_tree.links.new(src, dim.inputs[0]); shade.node_tree.links.new(dim.outputs[0], base)
+        else:
+            base.default_value = [c * 0.34 for c in base.default_value[:3]] + [1.0]
+        e3.material_slots[0].link = "OBJECT"; e3.material_slots[0].material = shade
     sc.render.filepath = os.path.join(OUT, f"{v}.jpg")
     bpy.ops.render.render(write_still=True)
     rendered.append((v, round(time.time() - t0)))
+    if xray:
+        e3.material_slots[0].material = plain; e3.material_slots[0].link = "DATA"
+        key.data.size, key.data.energy, fill.data.energy = 520, 6.0e6, 1.6e6
+        if hdri_path: envbg.inputs[1].default_value = HDRI_STRENGTH
+sc.view_settings.exposure = 0.0
 for o in bpy.data.objects:
     if o.get("am_role") in ("plate", "plate_b1", "dial", "frame_b1", "case"):
         o.hide_render = False
