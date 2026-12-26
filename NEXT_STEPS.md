@@ -4,16 +4,14 @@ _Updated 2026-12-25. Version 1.0 is finished, deployed and written up. Read this
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
-## Next: ask about going live
+## Live since 2026-12-26, all corrections in
 
-Everything is corrected, rebuilt, filmed again and checked here: the model, the CAD copy (257 parts), every clip and still of the landing page and the README,
-the renders, the share pictures, and the showcase's film, poster and model. The record is `docs/ACCURACY-2026-12-25.md`. The three parts are built and
-`tools/check-pages.mjs` passes against the local copy. **None of it is on the site or on GitHub yet: both need a yes from Stewart.**
+The corrected machine is on antikytheraexhibit.com and the code is on GitHub: Pages deployment `70a91749`, the one before it `9a0bd1c0`. `tools/check-pages.mjs` passes on the
+live site. The record of what was corrected is `docs/ACCURACY-2026-12-25.md`.
 
-1. **After the yes:** `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.
-2. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
-3. Still to be read against the papers: the pictures and clips, the CAD copy, and a last pass over the whole.
-4. Small and known: the case boards overlap at the corners in the drawing, the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm
+1. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
+2. Still to be read against the papers: our pictures and clips, the papers' figures on the main page, its design, and a last pass over the whole.
+3. Small and known: the case boards overlap at the corners in the drawing, the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm
    off its bed. None of it shows. `docs/screens/` and `docs/landing/clips/view-inside.*` are pictures of older machines that no page links to.
 
 Open with Dr. Freeth: which side of the stone each index letter stands (section 6 of the accuracy record). The angles do not depend on it.

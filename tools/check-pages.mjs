@@ -187,14 +187,17 @@ check('the 404 page needs no script', !/<script/i.test(missing));
 for (const way of ways) await isFile(way, 'asked for by the 404 page');
 
 // ---- byte ranges, for the narration, the videos and the models
+// a clip is asked for with the number the landing page puts after it: Cloudflare keeps the bare address a week, old clip and all
+const clipNumber = local('landing.html').toString().match(/\.mp4(\?v=\d+)/)?.[1];
+check('the landing page numbers its clips', Boolean(clipNumber));
 await all(files.filter((f) => /^(exhibit\/audio\/.*\.mp3|media\/.*\.mp4|(exhibit\/models|assets)\/.*\.glb)$/.test(f)), async (f) => {
-  const whole = local(f);
+  const whole = local(f), address = f.endsWith('.mp4') ? `/${f}${clipNumber}` : `/${f}`;
   for (const [range, from, to] of [['0-1', 0, 2], ['1000-1999', 1000, 2000], [`${whole.length - 5}-`, whole.length - 5, whole.length], ['-100', whole.length - 100, whole.length]]) {
-    const res = await ask(`/${f}`, { headers: { Range: `bytes=${range}` } });
+    const res = await ask(address, { headers: { Range: `bytes=${range}` } });
     const body = Buffer.from(await res.arrayBuffer());
     check(`/${f} bytes=${range}`, res.status === 206 && res.headers.get('Content-Range') === `bytes ${from}-${to - 1}/${whole.length}` && body.equals(whole.subarray(from, to)), `${res.status} ${res.headers.get('Content-Range')} ${body.length} bytes`);
   }
-  const past = await ask(`/${f}`, { headers: { Range: `bytes=${whole.length}-` } });
+  const past = await ask(address, { headers: { Range: `bytes=${whole.length}-` } });
   check(`/${f} refuses a range past its end`, past.status === 416, past.status);
 });
 const old = await ask('/audio/tour_welcome.mp3', { redirect: 'follow', headers: { Range: 'bytes=0-1' } });
@@ -218,7 +221,8 @@ for (const f of ['exhibit/models/antikythera.glb', 'exhibit/models/fragment_a.gl
   }
   check(`/${f} is answered from the edge cache the next time, whole and alike`, hit && ['Content-Type', 'Cache-Control', 'ETag'].every((h) => hit.headers.get(h) === res.headers.get(h)));
   const again = await ask(`/${f}`, { headers: { 'If-None-Match': res.headers.get('ETag') } });
-  check(`/${f} answers 304 to a browser that has it`, again.status === 304 && again.headers.get('Cache-Control') === keep, `${again.status} ${again.headers.get('Cache-Control')}`);
+  // Cloudflare drops the header from some of its 304s; the browser then goes by the one it already has
+  check(`/${f} answers 304 to a browser that has it`, again.status === 304 && [keep, null].includes(again.headers.get('Cache-Control')), `${again.status} ${again.headers.get('Cache-Control')}`);
   const weak = await ask(`/${f}`, { headers: { 'If-None-Match': `W/${res.headers.get('ETag').replace(/^W\//, '')}` } });
   check(`/${f} answers 304 to a browser that has a compressed copy`, weak.status === 304, weak.status);
 }

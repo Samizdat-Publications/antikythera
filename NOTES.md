@@ -1115,3 +1115,5 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
   the landing page says 52. It is 51.5.
 * **The dip in the light in some clips** is the exhibit's own, when an eclipse month comes round (`eclipseBeat`). It is not a fault of the filming.
 * **Start the local Pages server again after `build-pages.mjs`.** Left running over a new `site-dist`, it fails the edge cache checks and then stops answering; a fresh one passes all 602.
+* **After a deploy, the bare address of a landing clip or picture still gives the old one for up to a week** (Cloudflare keeps `/media/` that long). The pages ask with `?v=17`, so no visitor
+  sees it; `tools/check-pages.mjs` asks the same way now. Cloudflare also adds tags of its own to every page it serves, so a live page is about 1 KB longer than ours.
