@@ -8,7 +8,7 @@ import machineUrl from "../assets/machine.glb?url";
 import eclipses from "../assets/eclipses.json";
 import scanUrl from "../../public/models/fragment_a.glb?url";
 import { Stage, type Look } from "./stage";
-import { FIRST, HALTS, KEYS, SKY, SPANS, STOPS, TOTAL, place, presence, rest, sets, sheet, spanAt, type Depth } from "./story";
+import { FIRST, HALTS, KEYS, SKY, SPANS, STOPS, TOTAL, contrast, place, presence, rest, sets, sheet, spanAt, type Depth } from "./story";
 import { FOUND } from "./data";
 import { Notes } from "./notes";
 import { Explorer } from "./explore";
@@ -195,6 +195,7 @@ function colour(l: Look): void {
   const g = css(l.ground), ink = css(l.ink);
   if (g + ink === lastInk) return;
   lastInk = g + ink;
+  document.documentElement.style.setProperty("--here", contrast(l.ground, [0.69, 0.42, 0.13]) >= contrast(l.ground, [0.93, 0.71, 0.41]) ? "#b06c22" : "#eeb469");      // the tooth in mesh, in whichever bronze shows better on this ground
   const s = $("#stage").style;
   s.setProperty("--ground", g); s.setProperty("--ink", ink);
   const r = document.documentElement.style;
@@ -354,7 +355,7 @@ function rackAt(n: number): void {
 const settled = (n: number) => HALTS[STOPS.findIndex(([id]) => id === beats[n].id)];
 {
   const name = $("#rack-name"), under = (e: PointerEvent) => { const r = teeth[0].getBoundingClientRect(), z = teeth[teeth.length - 1].getBoundingClientRect(); return Math.round(clamp((e.clientX - r.left) / (z.right - r.left) * beats.length - 0.5, 0, beats.length - 1)); };
-  const say = (n: number) => { name.textContent = titles[n]; name.style.left = `${((n + 0.5) / beats.length) * 100}%`; };
+  const say = (n: number) => { name.textContent = `${n + 1} of ${beats.length}: ${titles[n]}`; name.style.left = `${((n + 0.5) / beats.length) * 100}%`; };
   rack.addEventListener("pointermove", (e) => { const n = under(e); say(n); teeth.forEach((t, i) => t.classList.toggle("near", i === n)); });
   rack.addEventListener("pointerleave", () => { for (const t of teeth) t.classList.remove("near"); });
   rack.addEventListener("focus", () => say(Math.max(0, inMesh)));
@@ -375,12 +376,13 @@ story1.observe(story);
 function spy(): void {
   const past = (id: string) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight * 0.5;
   let on = links.filter((a) => a.offsetWidth && past(a.dataset.from!)).at(-1);
-  if (on?.dataset.from === "sky" && past("close")) on = undefined;                    // the last scene has no link of its own
+  if ((on?.dataset.from === "sky" && past("close")) || (on?.dataset.from === "power" && past("drawing"))) on = undefined;      // the drawing and the last scene have no link of their own
   if (on ? on.hasAttribute("aria-current") : !links.some((a) => a.hasAttribute("aria-current"))) return;
   for (const a of links) if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
-  const nav = links[0].parentElement!;
-  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - nav.offsetLeft - 20 });
+  if (nav.scrollWidth > nav.clientWidth && (on || !past("wreck"))) nav.scrollTo({ left: on ? on.offsetLeft - nav.offsetLeft - 28 : 0 });
 }
+const nav = links[0].parentElement!;
+nav.addEventListener("scroll", () => nav.classList.toggle("slid", nav.scrollLeft > 6), { passive: true });
 addEventListener("scroll", spy, { passive: true });
 
 // ---------------------------------------------------------------- go

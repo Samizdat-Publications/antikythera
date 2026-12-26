@@ -13,7 +13,7 @@ interface Body { id: string; name: string; display: string; device: string; R: n
 const BODIES: Body[] = [
   { id: "moon", name: "Moon", display: "moon", device: "k2", R: 0.15, span: 0.07, n: 40, colour: "#f3efe2" },
   { id: "mercury", name: "Mercury", display: "mercury", device: "mercury_ptr", R: 0.26, span: 0.45, n: 70, colour: "#6fd6c8" },
-  { id: "venus", name: "Venus", display: "venus", device: "venus_ptr", R: 0.35, span: 1.6, n: 90, colour: "#8aa4ff" },
+  { id: "venus", name: "Venus", display: "venus", device: "venus_ptr", R: 0.35, span: 1.6, n: 90, colour: "#f58fc4" },
   { id: "sun", name: "Sun", display: "true_sun", device: "true_sun_ptr", R: 0.44, span: 0.8, n: 40, colour: "#ffd36b" },
   { id: "mars", name: "Mars", display: "mars", device: "ma80a", R: 0.57, span: 2.2, n: 110, colour: "#ff7a5c" },
   { id: "jupiter", name: "Jupiter", display: "jupiter", device: "ju65a", R: 0.72, span: 1.5, n: 80, colour: "#dcd3f2" },
@@ -37,6 +37,7 @@ export class SkyChart {
   private range = $<HTMLInputElement>("#year");
 
   constructor(private stage: Stage, private epoch: number, private touch: () => void) {
+    this.range.addEventListener("change", () => this.reach(Number(this.range.value)));
     this.range.addEventListener("input", () => { this.wind = null; this.set = Number(this.range.value); this.touch(); });
     for (const b of document.querySelectorAll<HTMLButtonElement>("[data-year]")) b.addEventListener("click", () => this.go(b.dataset.year === "today" ? this.yearsOf(new Date()) : Number(b.dataset.year)));
     const day = $<HTMLInputElement>("#birthday");
@@ -61,6 +62,9 @@ export class SkyChart {
       this.geom.set(b.id, { a, r, pin: String(slot ? c.pin : c.epicycle), k: b.R / Math.max(Math.hypot(...a), r) });
     }
   }
+
+  /** The slider covers one 76-year cycle, and as many centuries as it takes to hold a later date. */
+  private reach(years: number): void { this.range.max = String(years <= 76 ? 76 : Math.ceil(years / 100) * 100); }
 
   /** Wind the machine to a date, quickly but visibly. */
   go(years: number): void {
@@ -149,7 +153,7 @@ export class SkyChart {
       row.querySelector("button")!.setAttribute("aria-pressed", String(chosen));
     }
     // each name goes beside its dot, on the first side where it is clear of the other dots and names
-    const size = w < 420 ? 11 : 13, taken = names.map((n) => [n.x - 7, n.y - 7, n.x + 7, n.y + 7]);
+    const size = w < 420 ? 11 : 13, taken = [...names.map((n) => [n.x - 7, n.y - 7, n.x + 7, n.y + 7]), [cx - 6, cy - 6, cx + 6, cy + 6]];
     x.textAlign = "left"; x.fillStyle = ink;
     for (const n of names) {
       x.font = `${n.chosen ? 700 : 500} ${size}px Commissioner, sans-serif`;
@@ -159,7 +163,7 @@ export class SkyChart {
       const at = places.find((q) => { const b = box(q); return !taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]); }) ?? places[0];
       taken.push(box(at)); x.fillText(n.s, n.x + at[0], n.y + at[1]);
     }
-    if (document.activeElement !== this.range || this.wind) this.range.value = String(Math.min(76, years));
+    if (document.activeElement !== this.range || this.wind) { if (years > Number(this.range.max) || (!this.wind && years <= 76)) this.reach(years); this.range.value = String(years); }
     $("#year-out").textContent = years < 100 ? `${years.toFixed(1)}, ${formatJd(jd)}` : `${Math.round(years).toLocaleString("en-US")}, ${formatJd(jd)}`;
     if (!turning) this.residual(years);
   }

@@ -43,8 +43,10 @@ const OWN: Record<string, string> = { r1: "Found on its own, in Fragment D. In t
 export const jobs = (id: string): string[] => OWN[id] ? [OWN[id]] : TRAINS.filter((t) => t.gears.includes(id)).map((t) => JOB[t.name]);
 
 const FOLLOWERS: Record<string, string> = { mercury_ptr: "Mercury's arm", venus_ptr: "Venus's arm", true_sun_ptr: "The Sun's arm" };
-/** Found wheels, and the lettered ones behind them, go by the names the papers use. The rest have none, so they go by what they turn. */
+/** The wheels found, and the lettered ones behind them, go by what they do and the name the papers use. The rest have no name, so they go by what they turn. */
+const ROLE: [RegExp, string][] = [[/^a1$/, "Crown wheel"], [/^b1$/, "Main wheel"], [/^(b0|q1)$/, "Moon phase wheel"], [/^r1$/, "Venus's wheel"], [/^(e3|m3)$/, "Turntable wheel"], [/^(e4|[f-i]\d)$/, "Eclipse wheel"], [/^(n3|o1)$/, "Games wheel"], [/^([lmnp]\d|cal1)$/, "Calendar wheel"], [/^[b-ek]\d$/, "Moon's wheel"]];
+const role = (id: string) => ROLE.find(([r]) => r.test(id))?.[1] ?? "Wheel";
 const FAMILY: [RegExp, string][] = [[/^ju64$/, "Mars and Jupiter's wheel"], [/^sa52$/, "The Sun and Saturn's wheel"], [/^fix/, "Fixed wheel"], [/^me/, "Mercury's wheel"], [/^ve/, "Venus's wheel"], [/^su/, "The Sun's wheel"], [/^ma/, "Mars's wheel"], [/^ju/, "Jupiter's wheel"], [/^sa/, "Saturn's wheel"], [/^nod/, "Dragon Hand's wheel"]];
 const family = (id: string) => FAMILY.find(([r]) => r.test(id) && gear(id)?.status !== "surviving")?.[1];
-export const wheelName = (id: string): string => family(id) ?? `Wheel ${id}`;
-export const partName = (id: string): string => FOLLOWERS[id] ?? (family(id) ? `${gear(id)!.teeth} teeth` : `${id}, ${gear(id)?.teeth}`);
+export const wheelName = (id: string): string => family(id) ?? `${role(id)}, ${id}`;
+export const partName = (id: string): string => FOLLOWERS[id] ?? `${family(id) ?? `${role(id)} ${id}`}, ${gear(id)?.teeth} teeth`;

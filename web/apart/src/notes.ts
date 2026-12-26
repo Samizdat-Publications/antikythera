@@ -41,7 +41,7 @@ export class Notes {
     if (t < 0.3) return ["b2", "c1"];
     if (t < 0.52) return ["b2", "c1", "c2", "d1"];
     if (t < 0.74) return ["b2", "c1", "c2", "d1", "d2", "e2"];
-    return ["", "d2"];                                                    // the words have moved on to the 127
+    return ["d2"];                                                        // the words have moved on to the 127
   }
   private text(x: number, y: number, s: string, anchor = "middle", cls = ""): string {
     return `<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" class="${cls}">${esc(s)}</text>`;
@@ -68,8 +68,8 @@ export class Notes {
       if (!g || !w) return "";
       const r = (g.module * g.teeth) / 2;
       if (id === "b1") { const [x, y] = st.project(V(w.x, w.y + r, w.z)); return this.tag(x, y - size, String(g.teeth), "middle", size, 800); }
-      const [x, y] = st.project(w), side = i % 2 ? 1 : -1, px = r / st.mmPerPx;
-      return this.line([x + side * px, y], [x + side * (px + 16), y]) + this.tag(x + side * (px + 16), y, String(g.teeth), side > 0 ? "start" : "end", size, 800);
+      const side = i % 2 ? 1 : -1, [x, y] = st.project(V(w.x + side * r, w.y, w.z));                 // the rim itself: a wheel seen at a slant is narrower than its size
+      return this.line([x, y], [x + side * 16, y]) + this.tag(x + side * 16, y, String(g.teeth), side > 0 ? "start" : "end", size, 800);
     }).join("");
   }
 
@@ -131,9 +131,11 @@ export class Notes {
     if (!a || !b || !pin) return "";
     const pa = st.project(a), pb = st.project(b), pp = st.project(pin);
     const cross = (p: [number, number, boolean], cls: string) => `<path class="${cls}" d="M${f(p[0] - 9)} ${f(p[1])}h18M${f(p[0])} ${f(p[1] - 9)}v18"/>`;
-    const px = 1 / st.mmPerPx, away = pp[0] >= pa[0] || (!st.narrow && pp[0] - 17 * px < st.canvas.clientWidth * 0.43) ? 1 : -1;
+    const px = 1 / st.mmPerPx, away = pp[0] >= pa[0] ? 1 : -1;
+    // the name goes out to the side the pin is on; where the words are in the way it goes up or down instead, so its line never crosses the two centers
+    const shut = away < 0 && !st.narrow && pp[0] - 17 * px < st.canvas.clientWidth * 0.43, end: P = shut ? [pp[0], pp[1] + (pp[1] > pa[1] ? 9 : -9) * px] : [pp[0] + away * 10 * px, pp[1] - 4 * px];
     return `<circle class="pin" cx="${f(pp[0])}" cy="${f(pp[1])}" r="${f(0.8 * px)}"/>` + cross(pa, "ax1") + cross(pb, "ax2")
-      + this.line([pp[0] + away * px, pp[1] - 0.4 * px], [pp[0] + away * 10 * px, pp[1] - 4 * px], "strong") + this.tag(pp[0] + away * 10 * px, pp[1] - 4 * px, "pin, in its slot", away > 0 ? "start" : "end")
+      + this.line(shut ? [pp[0], pp[1] + Math.sign(end[1] - pp[1]) * px] : [pp[0] + away * px, pp[1] - 0.4 * px], end, "strong") + this.tag(end[0], end[1], "pin, in its slot", shut ? "middle" : away > 0 ? "start" : "end")
       + this.line([pa[0], pa[1] + 10], [pa[0], pa[1] + 4.6 * px]) + this.tag(pa[0], pa[1] + 5 * px, "two centers, 1.1 mm apart");
   }
 
@@ -164,14 +166,14 @@ export class Notes {
   }
   private elevation(): string {
     const { min, max } = this.box, z = max.z, s = this.size, d = this.ring;
-    const k = this.stage.narrow ? 0.55 : 1;
+    const k = this.stage.narrow || this.stage.canvas.clientHeight < 480 ? 0.42 : 1;
     return this.dim(V(min.x, min.y, z), V(max.x, min.y, z), [0, 34 * k], `${s.x.toFixed(0)} mm`)
       + this.dim(V(min.x, min.y, z), V(min.x, max.y, z), [-38 * k, 0], `${s.y.toFixed(0)} mm`)
       + this.dim(V(d.min.x, d.max.y, z), V(d.max.x, d.max.y, z), [0, this.stage.narrow ? -10 : -18], `${(d.max.x - d.min.x).toFixed(0)} mm across the dial`);
   }
   private scale(): string {
     const px = 50 / this.stage.mmPerPx, h = this.stage.canvas.clientHeight, w = this.stage.canvas.clientWidth;
-    const y = this.stage.narrow ? h * 0.55 : h - 96, x = this.stage.narrow ? w - px - 24 : w * 0.95 - px;
+    const y = this.stage.narrow ? h * 0.53 + 16 : h - 96, x = this.stage.narrow ? w - px - 24 : w * 0.95 - px;
     return this.line([x, y], [x + px, y], "strong") + this.line([x, y - 5], [x, y + 5], "strong") + this.line([x + px, y - 5], [x + px, y + 5], "strong") + this.text(x + px / 2, y - 8, "50 mm");
   }
 }

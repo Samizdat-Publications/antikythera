@@ -63,6 +63,10 @@ describe("next and previous", () => {
     expect([...new Set(STOPS.map(([id]) => id))]).toEqual(Object.keys(LENGTH));
     HALTS.forEach((h, i) => { expect(h).toBeGreaterThan(i ? HALTS[i - 1] : -1); expect(spanAt(h).id).toBe(STOPS[i][0]); });
   });
+  it("the last stop on the eclipse scene is on the day of the eclipse", () => {
+    const stop = STOPS.filter(([id]) => id === "saros").at(-1)![1], held = KEYS.filter((k) => k.beat === "saros" && k.years === KEYS.find((q) => q.beat === "saros" && q.at > 0.7)!.years).map((k) => k.at);
+    expect(stop).toBeGreaterThanOrEqual(Math.min(...held)); expect(stop).toBeLessThanOrEqual(Math.max(...held));
+  });
   it("no words are up while the ground turns, and the bar can be read all the way through", () => {
     let turned = 0;
     for (let p = 0; p < TOTAL; p += 0.005) {

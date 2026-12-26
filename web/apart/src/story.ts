@@ -85,6 +85,7 @@ export const KEYS: Key[] = [
   { beat: "saros", at: 0.24, years: 1.17, light: 1.35, focus: "", fade: 0, faces: 1, shell: 1, yaw: -180, pitch: 0, fit: [168, 168], target: [0, "back_lower_dial", "back_lower_dial"] },
   { beat: "saros", at: 0.78, years: 1.5372 },
   { beat: "saros", at: 0.9, years: 1.5372, fit: [40, 40], follow: "pin_saros" },
+  { beat: "saros", at: 0.95, years: 1.5372, follow: "pin_saros" },                 // "Next" stops here: the date on the dials is the date of the eclipse
   { beat: "saros", at: 1, years: 1.5385, follow: "pin_saros" },
   { beat: "drawing", at: 0.26, years: 1.55, draft: 1, yaw: 0, pitch: 0, fov: 2, fit: [250, 390], target: [6, -12, "case_left"] },
   { beat: "drawing", at: 0.52, years: 1.555 },
