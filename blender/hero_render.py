@@ -137,6 +137,7 @@ if YEARS == 0.0 and os.path.exists(POSE):
     import json
     from mathutils import Quaternion
     pose = json.load(open(POSE, encoding="utf-8"))
+    place, pose = pose["place"], pose["turn"]
     for o in bpy.data.objects:
         if o.type not in ("MESH", "EMPTY") or o.name == "MASTER":
             continue
@@ -146,6 +147,12 @@ if YEARS == 0.0 and os.path.exists(POSE):
                 o.animation_data.drivers.remove(d)
         o.rotation_euler = Quaternion((w_, x, y, z)).to_euler("XYZ")
         posed += 1
+        if o.name in place:                    # a follower slides along its hand as well: it rides in the turn of the spiral that the date is in
+            if o.animation_data:
+                for d in [d for d in o.animation_data.drivers if d.data_path == "location"]:
+                    o.animation_data.drivers.remove(d)
+            print("placed", o.name, [round(v, 3) for v in o.location], "->", place[o.name])
+            o.location = place[o.name]
 frag = bpy.data.objects.get("fragment_a")
 frag_hidden = frag.hide_render if frag else None
 if frag:

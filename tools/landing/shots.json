@@ -10,7 +10,7 @@
  "cosmos": {"q": "?view=front&quality=high&trails=0", "cam": [[18, -34, 205], [0, 0, 36]], "y0": 0, "dy": 0.0035, "n": 192},
  "letters": {"q": "?view=front&quality=high&trails=0", "cam": [[62, -30, 100], [50, -18, 36]], "y0": 0, "dy": 0.004, "n": 192},
  "phase": {"q": "?view=front&quality=high&trails=0", "cam": [[0, -78, 128], [0, -2, 40]], "y0": 0, "dy": 0.0008, "n": 240},
- "crank": {"q": "?view=crank-input&quality=high&trails=0", "setup": "const g=window.__viewer.graph; for (const r of g.roles.keys()) g.setVisible(r, false); window.__viewer.setMood('room');", "after": 4000, "cam": [[140, -46, 104], [64, -4, 8]], "orbit": 12, "y0": 0, "dy": 0.004, "n": 192},
+ "crank": {"q": "?view=crank-input&quality=high&trails=0", "setup": "const g=window.__viewer.graph; for (const r of g.roles.keys()) g.setVisible(r, ['arbor','tube','frame_b1','plate_b1'].includes(r)); window.__viewer.setMood('room');", "after": 4000, "cam": [[140, -46, 104], [64, -4, 8]], "orbit": 12, "y0": 0, "dy": 0.004, "n": 192},
  "metonic": {"q": "?view=back&quality=high", "cam": [[-14, 50, -182], [-14, 50, -40]], "y0": 0, "dy": 0.02, "n": 192},
  "saros": {"q": "?view=back&quality=high", "cam": [[-8, -74, -172], [-8, -74, -40]], "y0": 0, "dy": 0.0104, "n": 192}
 }
