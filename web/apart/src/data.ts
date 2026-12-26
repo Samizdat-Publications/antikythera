@@ -19,7 +19,7 @@ const JOB: Record<string, string> = {
   "Apsides carrier": "Turns the Moon's fast spot slowly round the zodiac, once in 8.88 years.",
   "Metonic": "Drives the 19-year calendar on the upper back dial.",
   "Games": "Counts the four-year cycle of the games, Olympia among them.",
-  "Callippic": "Counts four 19-year cycles, 76 years.",
+  "Callippic": "Counts four 19-year cycles, 76 years. An inscription names the cycle, but nothing of this dial was found.",
   "Saros": "Drives the 223-month eclipse spiral.",
   "Exeligmos": "Counts three eclipse cycles, to fix the hour.",
   "Phase ball": "Turns the little half-black ball that shows the Moon's phase.",
@@ -37,11 +37,14 @@ export const TRAIN_NAMES: Record<string, string> = {
   "Nodes (Dragon hand)": "Eclipse season hand", "Mercury": "Mercury", "Venus": "Venus", "True Sun": "Sun", "Mars": "Mars", "Jupiter": "Jupiter", "Saturn": "Saturn",
 };
 export const job = (train: string): string => JOB[train];
-export const jobs = (id: string): string[] => TRAINS.filter((t) => t.gears.includes(id)).map((t) => JOB[t.name]);
+/** What the paper says of a wheel that is more than its train's job. */
+const OWN: Record<string, string> = { r1: "Found on its own, in Fragment D. In the 2021 model it moves Venus, loops included.",
+  e3: "Carries the Moon's pin and slot slowly round, once in 8.88 years. A foot of the bridge that held those wheels on its back is still there." };
+export const jobs = (id: string): string[] => OWN[id] ? [OWN[id]] : TRAINS.filter((t) => t.gears.includes(id)).map((t) => JOB[t.name]);
 
 const FOLLOWERS: Record<string, string> = { mercury_ptr: "Mercury's arm", venus_ptr: "Venus's arm", true_sun_ptr: "The Sun's arm" };
 /** Found wheels, and the lettered ones behind them, go by the names the papers use. The rest have none, so they go by what they turn. */
-const FAMILY: [RegExp, string][] = [[/^fix/, "Fixed wheel"], [/^me/, "Mercury's wheel"], [/^ve/, "Venus's wheel"], [/^su/, "The Sun's wheel"], [/^ma/, "Mars's wheel"], [/^ju/, "Jupiter's wheel"], [/^sa/, "Saturn's wheel"], [/^nod/, "Dragon Hand's wheel"]];
+const FAMILY: [RegExp, string][] = [[/^ju64$/, "Mars and Jupiter's wheel"], [/^sa52$/, "The Sun and Saturn's wheel"], [/^fix/, "Fixed wheel"], [/^me/, "Mercury's wheel"], [/^ve/, "Venus's wheel"], [/^su/, "The Sun's wheel"], [/^ma/, "Mars's wheel"], [/^ju/, "Jupiter's wheel"], [/^sa/, "Saturn's wheel"], [/^nod/, "Dragon Hand's wheel"]];
 const family = (id: string) => FAMILY.find(([r]) => r.test(id) && gear(id)?.status !== "surviving")?.[1];
 export const wheelName = (id: string): string => family(id) ?? `Wheel ${id}`;
 export const partName = (id: string): string => FOLLOWERS[id] ?? (family(id) ? `${gear(id)!.teeth} teeth` : `${id}, ${gear(id)?.teeth}`);

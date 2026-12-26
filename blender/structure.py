@@ -23,7 +23,7 @@ TAU = 2 * math.pi
 # and on either side of them one long one and the root of a second (SI 5.2, Fig. S11a).
 FOUND = ("pillar_short_2", "pillar_short_3", "pillar_long_0", "pillar_long_3", "bush_b", "b1_disc", "mean_sun_block", "bracket_foot", "fixed_tube",
          "main_plate", "d_plate", "arbor_ve3", "disk_venus", "arbor_c", "arbor_d", "arbor_l", "arbor_m", "arbor_n", "arbor_o",
-         "arbor_f", "arbor_g", "arbor_h", "arbor_i", "arbor_e", "pipe_e", "collar_e", "stud_k", "pipe_b", "spacer_", "rim_bracket_")
+         "arbor_f", "arbor_g", "arbor_h", "arbor_i", "arbor_e", "pipe_e", "collar_e", "stud_k", "bridge_k", "lug_k_found", "pipe_b", "spacer_", "rim_bracket_")
 NOT_FOUND = ("arbor_cal", "arbor_me", "arbor_nodes")
 
 
@@ -109,27 +109,81 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     MP0, MP1 = mp["z"] - mp["thick"] / 2, mp["z"] + mp["thick"] / 2      # back and front faces of the Main Plate
     BACK = S["back_plate_z"] + 0.75                                     # the back plate's inner face
     HAND = S["back_plate_z"] - 2.35                                     # where the arbors that carry a hand end, behind it
-    for arbor, host, z0, z1 in (("c", "c1", MP0 - 0.1, F("c1") + 0.25), ("d", "d1", K("d2") - 0.1, F("d1") + 0.1), ("l", "l1", MP0 - 0.1, F("l1") + 0.25),
-                                ("m", "m1", BACK, F("m1") + 0.25), ("n", "n1", HAND, MP1 + 0.2), ("o", "o1", HAND, MP1 + 0.2),
-                                ("p", "p1", BACK, MP1 + 0.2), ("cal", "cal1", HAND, MP1 + 0.2), ("f", "f1", BACK, MP1 + 0.2),
-                                ("g", "g1", HAND, MP1 + 0.2), ("h", "h1", BACK, MP1 + 0.2), ("i", "i1", HAND, MP1 + 0.2)):
-        add("arbor_" + arbor, rod(1.0, z0, z1), "arbor", OBJ[host])
-    # the three nested mobiles on axis e, which carry the Moon's motion through the pin and slot and back again
-    add("arbor_e", rod(1.0, K("e6") - 0.6, MP1 + 0.2), "arbor", OBJ["e6"])
-    add("pipe_e", rod(1.9, K("e5") + 0.05, F("e2") - 0.1, 32, r_in=1.12), "arbor", OBJ["e2"])
-    add("collar_e", rod(6.0, K("e3") - 0.3, F("e3") - 0.05, 48, r_in=2.05), "arbor", OBJ["e3"])
+    # Each is a bar filed square where its wheels sit, turned round for its bearing in the Main Plate (Fig. S16a, c) and kept
+    # there by a cap (Fig. S16c, S20). Only the five that carry a hand, and that of the Moon's wheels, reach the back plate;
+    # the others stop behind their last wheel, with a pin across the end where there is room for one (Fig. S20)
+    ba = S["back_arbors"]
+    side = ba["squares"]
+    square = lambda s, z0, z1: slab([H["squared"](s)], z0, z1)
+    bearing = {}                                                         # the hole each needs in the Main Plate
+    for arbor, front, back, tail, cap in (("c", ("c1", "c2"), (), "cap", None), ("l", ("l1", "l2"), (), "cap", None), ("d", ("d1",), ("d2",), "flush", None),
+                                          ("m", ("m1",), ("m2", "m3"), "pin", None), ("f", (), ("f1", "f2"), "pin", 3.6), ("p", (), ("p1", "p2"), "pin", 3.0),
+                                          ("h", (), ("h1", "h2"), "flush", 3.6), ("g", (), ("g1", "g2"), "hand", 3.6), ("i", (), ("i1",), "hand", 3.6),
+                                          ("n", (), ("n1", "n2", "n3"), "hand", None), ("o", (), ("o1",), "hand", 3.0), ("cal", (), ("cal1",), "hand", 2.4)):
+        r = side[(back or front)[0]] / 2                                # turned down to the flats of the square
+        bearing[arbor] = r + 0.05
+        top, low = MP1 + (1.4 if cap else 0.2), MP0 - (1.4 if tail == "cap" else 0.1)
+        if front:
+            bm = square(side[front[0]], min(K(g) for g in front) - 0.05, max(F(g) for g in front) + 0.2)
+            top = min(K(g) for g in front) + 0.1
+            if arbor in ("c", "l"):
+                bm = merge(bm, rod(ba["cap_r"], MP0 - 1.2, MP0 - 0.05, 40))
+        else:
+            bm = rod(cap, MP1 + 0.05, MP1 + 1.2, 32) if cap else bmesh.new()
+        if back:
+            last, first = min(K(g) for g in back), max(F(g) for g in back)
+            bm = merge(bm, square(side[back[0]], last - 0.1, first + 0.15))
+            low = first
+            if tail == "pin":
+                bm = merge(bm, merge(rod(r, last - 0.85, last), cross_pin(last - 0.42, r)))
+            elif tail == "hand":
+                bm = merge(bm, rod(1.0, HAND, last))
+        bm = merge(bm, rod(r, low, top, 32))
+        if arbor == "d":                                                # a wedge through the arbor, behind the plate (the slot in Fig. S16c)
+            bm = merge(bm, box(8.6, 1.4, 0.8, 0.0, 0.0, (MP0 + F("d2")) / 2))
+        add("arbor_" + arbor, bm, "arbor", OBJ[(front or back)[0]])
+    # the three nested mobiles on axis e, which carry the Moon's motion through the pin and slot and back again. The inner one
+    # turns in both plates (Fig. S20), and a pin holds e1 to it (Fig. S16c)
+    r_e, r_p = ba["e_r"], ba["e_pipe_r"]
+    bearing["e"] = r_e + 0.05
+    ab = merge(rod(r_e, BACK, MP1 + 1.4, 32), rod(3.6, MP1 + 0.05, MP1 + 1.2, 32))
+    add("arbor_e", merge(ab, box(8.7, 1.0, 0.3, 0.0, 0.0, F("e1") + 0.08)), "arbor", OBJ["e6"])
+    add("pipe_e", rod(r_p, K("e5") + 0.05, F("e2") - 0.1, 40, r_in=r_e + 0.1), "arbor", OBJ["e2"])
+    add("collar_e", rod(6.0, F("e5") + 0.06, F("e3") - 0.05, 48, r_in=r_p + 0.12), "arbor", OBJ["e3"])
+    add("washer_e", rod(6.0, F("e6") + 0.06, K("e5") + 0.02, 48, r_in=r_e + 0.1), "arbor", OBJ["e5"])
     k1, k2 = L["k1"], L["k2"]
     ux, uy = k1.lx / math.hypot(k1.lx, k1.ly), k1.ly / math.hypot(k1.lx, k1.ly)
     dk = math.hypot(k2.lx - k1.lx, k2.ly - k1.ly)
-    # k1 and k2 turn on one stepped stud: the step is the 1.1 mm between their axes
-    step = (K("k1") + F("k2")) / 2
-    stud = merge(rod(1.0, step, G["e3"]["z"]), at(rod(0.98, K("k2") - 0.35, step), dk * ux, dk * uy))
-    stud = merge(stud, rod(1.9, F("k1") + 0.06, K("e3") + 0.05, 28))    # a shoulder keeps k1 off e3
-    add("stud_k", merge(stud, at(rod(1.7, K("k2") - 0.65, K("k2") - 0.2), dk * ux, dk * uy)), "arbor", OBJ["e3"], xy=(k1.lx, k1.ly))
+    # k1 and k2 turn on one stepped stud: the step is the 1.1 mm between their axes. Washers fill what the wheels leave
+    # between them, as "the gears and spacers ... had their faces in contact with each other" (SI 5.5.2)
+    kb = S["k_bridge"]
+    step, b1_, b0_ = K("k1") - 0.05, K("k2") - 0.4, K("k2") - 1.5        # the step, and the bridge's front and back
+    off = lambda bm: at(bm, dk * ux, dk * uy)
+    stud = merge(rod(2.2, step - 0.1, G["e3"]["z"], 32), off(rod(0.98, b0_ - 0.02, step + 0.1)))
+    stud = merge(stud, off(rod(2.4, b1_ - 0.02, K("k2") - 0.06, 28)))
+    add("stud_k", stud, "arbor", OBJ["e3"], xy=(k1.lx, k1.ly))
+    add("washer_k", merge(rod(5.0, F("k1") + 0.06, K("e3") + 0.02, 40), rod(5.0, F("k2") + 0.06, K("k1") - 0.06, 40)), "arbor", OBJ["e3"], xy=(k1.lx, k1.ly))
+    # the bridge over them: a band that bows out behind the end of the stud, down on e3 at both ends. A lug on e3 comes
+    # through each foot, with a pin in it. x runs from the middle of e3 to the stud
+    fu, fv = kb["foot"]
+    cu, cv, ru = kb["along"], kb["across"], math.hypot(k2.lx, k2.ly)
+    ve = cv - fv / 2 + 1.2                                               # where the band stands up from the foot
+    R = (ve * ve + (ru - cu) ** 2) / (2 * (ru - cu))
+    ang = math.asin(ve / R)
+    band = [(ru - R + (R + 2.5) * math.cos(t), (R + 2.5) * math.sin(t)) for t in (-ang + 2 * ang * i / 40 for i in range(41))]
+    band += [(ru - R + (R - 2.5) * math.cos(t), (R - 2.5) * math.sin(t)) for t in (ang - 2 * ang * i / 40 for i in range(41))]
+    bridge = slab([band], b0_, b1_)
+    back3 = K("e3")
+    for sy in (-1, 1):
+        bridge = merge(bridge, slab([rect(cu, sy * cv, fu, fv), rect(cu, sy * cv, 3.2, 1.7)], back3 - 1.1, back3 - 0.02))
+        bridge = merge(bridge, box(5.0, 1.3, back3 - b1_ + 0.3, cu, sy * (ve + 0.2), (back3 + b1_ - 0.3) / 2))
+        lug = merge(box(3.1, 1.6, 2.9, cu, sy * cv, back3 - 1.35), box(0.7, 5.0, 0.7, cu, sy * cv, back3 - 1.5))
+        add("lug_k_" + ("found" if sy == kb["found_side"] else "other"), lug, "arbor", OBJ["e3"], turn=math.atan2(uy, ux))
+    add("bridge_k", bridge, "arbor", OBJ["e3"], turn=math.atan2(uy, ux))
 
     # ------------------------------------------------------------ Main Plate and the fixed tube through b1
     W, HT, CY = 174.0, 250.0, -8.0
-    holes = [circle(1.1, 20, L[k].x, L[k].y) for k in ("c", "d", "l", "m", "n", "o", "p", "cal", "f", "g", "h", "i", "e")]
+    holes = [circle(r, 28, L[k].x, L[k].y) for k, r in bearing.items()]
     ft = S["fixed_tube"]
     plate = slab([rect(0.0, CY, W, HT), circle(ft["r_out"] - 0.05, 32)] + holes, MP0, MP1)
     add("main_plate", H["gridded"](plate, 9.0), "plate", z=mp["z"], mat=plate_mat)

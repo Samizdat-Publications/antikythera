@@ -72,6 +72,7 @@ const NARROW = matchMedia("(max-width: 1100px) and (max-aspect-ratio: 1/1)");   
 const shared = { uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() } };
 const LINE_ANGLE = 24;
 /** Things fixed to a wheel that are not the wheel and that nobody has found, for the few the model does not mark with `am_found`. */
+const EDGED = /^(pin|moon\d?)$/;
 const EXTRA = /^(earth_dome|moon_ball|phase_axle|crank_|tube_b1|venus_ptr_pin)/;
 /** Of what does not turn with a wheel: the plates that ride on the main wheel lift away as layers of their own, and the pillars stay on it. */
 const support = (o: THREE.Object3D): string | null => {
@@ -443,7 +444,7 @@ export class Stage {
         solid = s * (1 - l.fade);
         line = s * l.fade * l.trace;
       }
-      if (l.focus === "pin" && set?.has(p.id)) line = l.fade * 0.85;      // bronze on bronze: the slot only shows with its edges drawn
+      if (EDGED.test(l.focus) && set?.has(p.id)) line = l.fade * (l.focus === "pin" ? 0.85 : 0.6);      // bronze on bronze: the slot, or a small wheel before a big one, only shows with its edges drawn
       out.set(p.id, [solid * l.machine, line * l.machine]);
     }
   }

@@ -778,9 +778,12 @@ def build():
     # of 24 mm with a turned wooden grip.
     a1 = OBJ["a1"]
     out = CASE_W / 2 - a1.location.x                       # the case's right face, on a1's own axis
-    axle = obj_from_bmesh("crank_axle", cylinder_bm(2.2, 0.0, out + 6.2, 24), c_case, bronze, parent=a1)
+    key = SPEC["structure"]["a1_hub"]                      # its end is square, in the keyway of a1 (2021 SI Figs S10b, S11b)
+    end = GEARS["a1"]["thick"] / 2 + key["length"]
+    axle = obj_from_bmesh("crank_axle", merge(flat_bm([gear_gen.squared(key["key"] - 0.06)], end + 0.3 + GEARS["a1"]["thick"] / 2, -GEARS["a1"]["thick"] / 2),
+                                              cylinder_bm(2.7, end + 0.2, out + 6.2, 32)), c_case, bronze, parent=a1)
     axle.rotation_euler.y = math.radians(90)
-    collar = obj_from_bmesh("case_crank_collar", merge(cylinder_bm(7.0, -0.5, 1.2, 48, r_in=2.4), cylinder_bm(4.4, 1.2, 2.6, 40, r_in=2.4)), c_case, bronze)
+    collar = obj_from_bmesh("case_crank_collar", merge(cylinder_bm(7.0, -0.5, 1.2, 48, r_in=2.85), cylinder_bm(4.4, 1.2, 2.6, 40, r_in=2.85)), c_case, bronze)
     collar.rotation_euler.y = math.radians(90)
     collar.location = (CASE_W / 2, a1.location.y, a1.location.z)
     collar["am_role"] = "case"
@@ -815,18 +818,19 @@ def build():
         # arbor (Freeth 2014, Fig. 4). It ends at its follower pin, which rides in the spiral groove: the pin marks
         # the turn being read and the month is the cell just outside it, which nothing covers (correction received on
         # 28 November 2026). The other end runs past the hub. The guide turns with the arbor; the bar rides on the pin.
-        guide = merge(box_bm(9.0, 6.6, 0.5, 0.0, 0.0, 1.75), cylinder_bm(3.4, 1.9, 2.7, 40))
+        # Bar 4.2 by 2.2 mm (Freeth and Jones 2012, 2.8).
+        guide = merge(box_bm(9.0, 7.4, 0.5, 0.0, 0.0, 3.05), cylinder_bm(3.4, 3.2, 4.0, 40))
         for x in (-3.6, 3.6):                              # two bridges over the bar, each on a pair of posts
-            guide = merge(guide, box_bm(1.6, 6.6, 0.5, x, 0.0, 0.25))
-            for y in (-2.65, 2.65):
-                guide = merge(guide, box_bm(1.6, 1.3, 1.1, x, y, 1.0))
+            guide = merge(guide, box_bm(1.6, 7.4, 0.5, x, 0.0, 0.25))
+            for y in (-2.95, 2.95):
+                guide = merge(guide, box_bm(1.6, 1.5, 2.4, x, y, 1.65))
         o = obj_from_bmesh("ptr_" + pid, guide, c_ptr, bronze, parent=h)
-        o.location.z = BACK_PLATE_Z - 4.2 - GEARS[host]["z"]
+        o.location.z = BACK_PLATE_Z - 5.8 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
         # the pin: a head on the bar and a shank thin enough for the 0.8 mm groove, down into it
-        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.9, 0.1, 0.5, 24), cylinder_bm(0.38, 0.4, 3.1, 16)), c_ptr, dark, parent=o)
+        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.9, 0.1, 0.5, 24), cylinder_bm(0.38, 0.4, 4.7, 16)), c_ptr, dark, parent=o)
         length = sp["r0"] + sp["pitch"] * sp["turns"] + 8.0    # still well through the guide at the last turn
-        bar = obj_from_bmesh("ptr_" + pid + "_bar", box_bm(length, 3.4, 0.9, 1.3 - length / 2, 0.0, 0.98), c_ptr, bronze, parent=pin)
+        bar = obj_from_bmesh("ptr_" + pid + "_bar", box_bm(length, 4.2, 2.2, 1.3 - length / 2, 0.0, 1.63), c_ptr, bronze, parent=pin)
         bar["am_role"] = "pointer"
         # follower slides outward along the pointer as the spiral is traversed:
         # x = r0 + pitch * (turns elapsed mod spiral turns); turns elapsed = -rate*y (the rate is negative),
@@ -838,11 +842,12 @@ def build():
         pin["am_id"] = "pin_" + pid
         pin["am_order"] = 40
         pin["am_frame"] = host
-    # each subsidiary pointer ends at its dial's rim (SUBDIAL_R = 11.0 in tools/gen_dial_textures.py)
+    # each subsidiary pointer ends at its dial's rim (SUBDIAL_R = 11.0 in tools/gen_dial_textures.py). The Exeligmos's survives:
+    # 5.4 mm across and 1.0 thick (Freeth and Jones 2012, 2.8); the other two are made like it
     for pid, host, reach in (("games", "o1", 10.6), ("callippic", "cal1", 10.6), ("exeligmos", "i1", 10.6)):
         h = OBJ[host]
-        o = obj_from_bmesh("ptr_" + pid, taper_bm(reach, 2.3, 0.6), c_ptr, bronze, parent=h)
-        o.location.z = BACK_PLATE_Z - 2.1 - GEARS[host]["z"]
+        o = obj_from_bmesh("ptr_" + pid, taper_bm(reach, 2.7, 1.0), c_ptr, bronze, parent=h)
+        o.location.z = BACK_PLATE_Z - 2.45 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
 
     # ---- wooden case ----------------------------------------------------------------------

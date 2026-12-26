@@ -119,6 +119,35 @@ def test_layers_behind_b1_lie_close_and_in_order():
     assert g["e4"]["ring_r_in"] > math.hypot(L["k1"].lx, L["k1"].ly) + g["k1"]["module"] * (g["k1"]["teeth"] + 2) / 2
 
 
+def test_the_solid_wheels_and_square_arbors_behind_b1():
+    """The CT shows e3, d2 and m1 as solid discs (SI Figs S16 and S20), and square holes in the wheels fixed to an arbor:
+    m1's 4.7 mm (Fig. S16a), those on f and d about 5 (Fig. S16c). A square must leave metal under the teeth."""
+    s, g = SPEC["structure"], {x["id"]: x for x in SPEC["gears"]}
+    for solid in ("e3", "d2", "m1"):
+        assert g[solid]["spokes"] == 0, solid
+    side = s["back_arbors"]["squares"]
+    assert abs(side["m1"] - 4.7) < 0.2 and abs(side["f1"] - 5.0) < 0.6
+    for wheel, a in side.items():
+        root = g[wheel]["module"] * (g[wheel]["teeth"] / 2 - 1.25)
+        assert a / math.sqrt(2) < root - 0.25, wheel                               # h2, of 15 teeth, is the tightest
+    hub, a1 = s["a1_hub"], g["a1"]
+    assert abs(hub["key"] - 5.5) < 0.1 and abs(hub["length"] + a1["thick"] - 5.5) < 0.1                      # Fig. S11b
+
+
+def test_the_bridge_over_the_lunar_wheels():
+    """SI Fig. S1 shows its one surviving foot 25.4 mm from axis e. It must stand inside the ring e4, clear of k1 and k2."""
+    kb, g = SPEC["structure"]["k_bridge"], {x["id"]: x for x in SPEC["gears"]}
+    assert abs(math.hypot(kb["along"], kb["across"]) - 25.4) < 0.2
+    assert math.hypot(kb["along"] + kb["foot"][0] / 2, kb["across"] + kb["foot"][1] / 2) < g["e4"]["ring_r_in"]
+    for k in ("k1", "k2"):
+        near = math.hypot(kb["along"] - math.hypot(L[k].lx, L[k].ly), max(0.0, kb["across"] - kb["foot"][1] / 2))
+        assert near > g[k]["module"] * (g[k]["teeth"] + 2) / 2, k
+
+
+def test_only_two_words_for_what_a_wheel_rests_on():
+    assert {x["status"] for x in SPEC["gears"]} == {"surviving", "hypothesised"}
+
+
 def test_frames():
     assert L["k1"].frame == "e3" and L["nodes"].frame == "b1" and L["c"].frame == "world"
     assert abs(L["k1"].lx - (L["k1"].x - L["e"].x)) < 1e-12

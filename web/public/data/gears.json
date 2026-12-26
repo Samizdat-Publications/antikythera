@@ -788,7 +788,7 @@
    "rateRel": -0.2631578947368421,
    "rateFrac": "-5/19",
    "frame": "world",
-   "status": "derived",
+   "status": "hypothesised",
    "coupling": null,
    "order": 0
   },
@@ -923,8 +923,8 @@
    "status": "surviving",
    "coupling": {
     "type": "differential",
-    "a": "b3",
-    "b": "b0",
+    "a": "b0",
+    "b": "b3",
     "axis": "x"
    },
    "order": 30
@@ -1170,7 +1170,7 @@
    "teeth": 20,
    "arbor": "b",
    "module": 0.5,
-   "z": 44.0,
+   "z": 47.7,
    "thick": 1.2,
    "status": "hypothesised",
    "note": "20-tooth spur at the front end of the mean-Sun tube, which runs from the bar on b1 up the centre, next to the lunar arbor (2021 SI 6.2.6); meshes the crown gear q1",
@@ -1510,7 +1510,7 @@
    "module": 0.4167,
    "z": -16.4,
    "thick": 1.4,
-   "status": "derived",
+   "status": "hypothesised",
    "note": "19/20 with o1 = 60 gives the 4-year Games dial; named n3 as in Freeth et al. 2008 SI Fig. 14",
    "carrier": null,
    "fixed": null,
@@ -1586,7 +1586,7 @@
    "teeth": 20,
    "arbor": "q",
    "module": 0.5,
-   "z": 49.0,
+   "z": 52.7,
    "thick": 1.0,
    "status": "surviving",
    "note": "Fragment C crown gear on the lunar disc at the front, its lowest tooth in b0; its axle carries the phase ball out along the Moon pointer (Fig. 7)",
@@ -1758,7 +1758,7 @@
    "z": 15.73,
    "thick": 1.6,
    "status": "surviving",
-   "note": "Fragment D; Venus epicycle. The disk riveted to its back carries the pin; both have square holes for a squared arbor (2021 SI 5.4)",
+   "note": "Fragment D; given to Venus's epicycle by Freeth et al. 2021. The disk riveted to its back carries the pin, which is conjectured; both have square holes for a squared arbor (2021 SI 5.4)",
    "carrier": "b1",
    "fixed": null,
    "kind": null

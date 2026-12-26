@@ -175,15 +175,21 @@ def gear_bmesh(teeth, module, thick, profile="triangular", phase=0.0, bore_r=1.0
     return bm
 
 
-def crown_bmesh(teeth, module, thick, r_mean=None, face_w=None, tooth_h=None, phase=0.0, bore_r=1.0):
+def crown_bmesh(teeth, module, thick, r_mean=None, face_w=None, tooth_h=None, phase=0.0, bore_r=1.0, hub=None):
     """Contrate (crown) gear: a flat ring with triangular teeth standing on its face,
-    pointing +Z. Used for a1 (input) and q1 (phase-ball drive)."""
+    pointing +Z. Used for a1 (input) and q1 (phase-ball drive). hub: (radius, length, side) of a boss behind the
+    ring with a square hole right through both, the keyway of a1."""
     r_mean = r_mean if r_mean is not None else module * teeth / 2
     face_w = face_w if face_w is not None else 3.0 * module
     tooth_h = tooth_h if tooth_h is not None else 1.8 * module
     bm = bmesh.new()
     z0 = -thick / 2
-    _annulus(bm, bore_r, r_mean + face_w / 2 + 0.6 * module, 64, thick, z0)
+    if hub:
+        ring = lambda r: [(r * math.cos(TAU * i / 64), r * math.sin(TAU * i / 64)) for i in range(64)]
+        _prism(bm, [ring(r_mean + face_w / 2 + 0.6 * module), squared(hub[2])], z0, thick)
+        _prism(bm, [ring(hub[0]), squared(hub[2])], z0 - hub[1], hub[1] + 0.02)
+    else:
+        _annulus(bm, bore_r, r_mean + face_w / 2 + 0.6 * module, 64, thick, z0)
     r_in, r_out = r_mean - face_w / 2, r_mean + face_w / 2
     p = TAU / teeth
     for k in range(teeth):
@@ -221,7 +227,7 @@ def make_gear(name, teeth, module, thick, profile="triangular", phase=0.0, bore_
     """axis: 'Z' (default, spur gears lying in XY), '+X' / '-X' for crown gears whose
     teeth must point along the local X axis (radial arbors such as a1 and q1)."""
     if kind == "contrate":
-        bm = crown_bmesh(teeth, module, thick, phase=phase, bore_r=bore_r)
+        bm = crown_bmesh(teeth, module, thick, phase=phase, bore_r=bore_r, hub=kw.get("hub"))
     else:
         bm = gear_bmesh(teeth, module, thick, profile, phase, bore_r, spokes, tip_r=tip_r, root_r=root_r, **kw)
     if axis in ("+X", "-X"):

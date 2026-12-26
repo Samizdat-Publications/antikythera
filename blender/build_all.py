@@ -44,9 +44,9 @@ FOLLOWER_PIN_R = 0.7                 # and of the pins the three slotted followe
 # shows, and one that turns on a stud a hair large, so it runs free (blender/check_fit.py checks that it does).
 BORE_R = {"b1": 4.58, "b2": 4.58, "b3": 1.68, "b0": 1.92, "e4": 41.6, "nod48": 2.62, "me40": 1.98, "me20": 1.98, "ma80b": 6.22,
           "ju65b": 7.32, "sa86b": 8.42, "fix56": 10.65, "nod62": 1.18, "nod64": 1.18, "me72": 2.18, "me89": 2.18,
-          "e2": 1.88, "e5": 1.88, "e3": 5.9,
+          "e1": 1.98, "e6": 1.98, "e2": 3.18, "e5": 3.18, "e3": 5.9,
           "sa68": 3.02, "sa86a": 1.32, "ju43": 3.12, "ju65a": 1.32, "ma71": 8.02, "ma80a": 1.32,
-          "k1": 1.02, "k2": 1.0, "sa40": 1.62, "ju40": 1.62, "ma40": 1.62}
+          "k1": 2.22, "k2": 1.0, "sa40": 1.62, "ju40": 1.62, "ma40": 1.62}
 PROFILE = globals().get("PROFILE", "triangular")
 SAVE = globals().get("SAVE", True)
 OUT_DIR = globals().get("OUT_DIR", os.path.join(REPO, "build"))
@@ -258,8 +258,10 @@ def build():
             shape = {"bore": gear_gen.squared(st["cp_arbors"]["square"], grow=-0.02)}
         elif gid == "e4":                                    # a ring on the back of e3 (2021 SI Fig. S16f)
             spokes = 0
-        elif gid == "e3":                                    # one of its spokes carries the stud of k1 and k2
-            shape = {"spoke_angle0": math.atan2(L["k1"].ly, L["k1"].lx)}
+        elif gid in st["back_arbors"]["squares"]:            # and those behind b1 are square where a wheel sits (Fig. S16a, c)
+            shape = {"bore": gear_gen.squared(st["back_arbors"]["squares"][gid], grow=-0.02)}
+        elif gid == "a1":                                    # a thick hub with the square keyway for the crank (Fig. S10b, S11b)
+            shape = {"hub": (st["a1_hub"]["r"], st["a1_hub"]["length"], st["a1_hub"]["key"])}
         if gid == "b1":
             tip_r, root_r = 65.0, 63.8                       # Table S8
             sb = st["b1"]                     # rim and spokes measured on 2021 SI Fig. S22b

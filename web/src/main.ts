@@ -25,7 +25,7 @@ const NAMES: Record<string, string> = {
   n3: "games drive", n2: "Callippic drive", o1: "games dial gear", p1: "p1", p2: "p2", cal1: "Callippic gear", q1: "phase-ball crown gear",
   nod49: "fixed gear, nodes", nod62: "nodes epicycle", nod64: "nodes epicycle", nod48: "dragon-hand output",
   fix51: "fixed gear, Mercury and Venus", me72: "Mercury", me89: "Mercury", me40: "Mercury idler", me20: "Mercury epicycle",
-  ve44: "Venus", ve34: "Venus", ve26: "Venus idler", r1: "Venus epicycle (Fragment D)", fix56: "fixed gear, Sun and superior planets",
+  ve44: "Venus", ve34: "Venus", ve26: "Venus idler", r1: "Fragment D's wheel, given to Venus in 2021", fix56: "fixed gear, Sun and superior planets",
   sa52: "Saturn and true Sun", sa61: "Saturn", sa40: "Saturn idler", sa68: "Saturn pin gear", sa86a: "Saturn slot gear", sa86b: "Saturn ring gear",
   ju64: "Mars and Jupiter", ju45: "Jupiter", ju40: "Jupiter idler", ju43: "Jupiter pin gear", ju65a: "Jupiter slot gear", ju65b: "Jupiter ring gear",
   ma38: "Mars", ma40: "Mars idler", ma71: "Mars pin gear", ma80a: "Mars slot gear", ma80b: "Mars ring gear", su56: "true-Sun epicycle",
@@ -70,7 +70,7 @@ try {
   if (new URLSearchParams(location.search).get("webgl") === "0") throw new Error("webgl disabled by ?webgl=0");
   viewer = new Viewer({
     canvas,
-    url: "./models/antikythera.glb?v=fad171ae",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
+    url: "./models/antikythera.glb?v=e1054d05",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
     onProgress: (loaded, total) => {
       const mb = (n: number) => (n / 1048576).toFixed(1);
       progressLine = `loading the mechanism<span class="sub">${total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`} · 69 gears, 17 trains</span>`;
@@ -162,7 +162,7 @@ function readUrl(): boolean {
   $<HTMLInputElement>("#libration").checked = q.get("lib") === "1";
   const y = parseFloat(q.get("years") ?? "");
   if (Number.isFinite(y)) setYears(y, true);
-  $<HTMLInputElement>("#xray").checked = q.get("inside") === "1";
+  $<HTMLInputElement>("#xray").checked = q.get("inside") === "1" || q.get("view") === "pinslot";      // behind the plates there is nothing else to see
   $<HTMLInputElement>("#apart").checked = q.get("apart") === "1";
   applyVisibility();
   const v = q.get("view");
@@ -508,8 +508,8 @@ function eclipsePanel(s: MechanismState): void {
   const parts: string[] = [];
   const [fmJd, nmJd] = cellMoons(s);
   const mech = g
-    ? `${g.lunar ? "Σ: a lunar eclipse" : ""}${g.lunar && g.solar ? " · " : ""}${g.solar ? "Η: a solar eclipse" : ""}`
-    : "no glyph: the machine expects no eclipse this month";
+    ? `${g.lunar ? "Σ: a possible lunar eclipse" : ""}${g.lunar && g.solar ? "<br/>" : ""}${g.solar ? "Η: a possible solar eclipse" : ""}`
+    : "no glyph: no eclipse expected this month";
   parts.push(`<div class="ecl-row"><span class="k">Saros cell ${s.sarosCell}</span><span class="v ${g ? "mech" : "quiet"}">${mech}</span></div>`);
   if (g) {
     const obs = OBSERVED_HOURS[s.sarosCell];
@@ -523,8 +523,8 @@ function eclipsePanel(s: MechanismState): void {
   if (canon) {
     const lun = eclipsesBetween(canon.lunar, fmJd - 1.6, fmJd + 1.6);
     const sol = eclipsesBetween(canon.solar, nmJd - 1.6, nmJd + 1.6);
-    const truthL = lun.length ? lun.map((r) => `${describeType(r, true)} ${formatJd(r.jd)}`).join("; ") : "none";
-    const truthS = sol.length ? sol.map((r) => `${describeType(r, false)} ${formatJd(r.jd)}`).join("; ") : "none";
+    const truthL = lun.length ? lun.map((r) => `${describeType(r, true)}, ${formatJd(r.jd, true)}`).join("; ") : "none";
+    const truthS = sol.length ? sol.map((r) => `${describeType(r, false)}, ${formatJd(r.jd, true)}`).join("; ") : "none";
     const verdict = (pred: boolean, real: EclipseRow[], lunar: boolean): [string, string] => {
       const realNonPen = real.filter((r) => !(lunar && r.type[0] === "N"));
       if (pred && realNonPen.length) return ["a hit", "verdict-hit"];
@@ -537,7 +537,7 @@ function eclipsePanel(s: MechanismState): void {
     parts.push(`<div class="ecl-row"><span class="k">NASA, this month</span><span class="v two">lunar: ${truthL}<br/>solar: ${truthS}</span></div>`);
     parts.push(`<div class="ecl-row"><span class="k">verdict</span><span class="v"><span class="${cl}">lunar ${vl}</span> · <span class="${cs}">solar ${vs}</span></span></div>`);
     const nl = nextEclipse(canon.lunar, s.jd), ns = nextEclipse(canon.solar, s.jd);
-    parts.push(`<div class="ecl-row"><span class="k">next, per NASA</span><span class="v two">${nl ? `lunar, ${describeType(nl, true)}, ${formatJd(nl.jd)}` : ""}<br/>${ns ? `solar, ${describeType(ns, false)}, ${formatJd(ns.jd)}` : ""}</span></div>`);
+    parts.push(`<div class="ecl-row"><span class="k">next, per NASA</span><span class="v two">${nl ? `lunar, ${describeType(nl, true)}, ${formatJd(nl.jd, true)}` : ""}<br/>${ns ? `solar, ${describeType(ns, false)}, ${formatJd(ns.jd, true)}` : ""}</span></div>`);
   } else {
     parts.push(`<div class="ecl-row"><span class="k"></span><span class="v quiet">loading NASA's eclipse canon…</span></div>`);
   }
