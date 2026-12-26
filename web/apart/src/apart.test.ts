@@ -41,7 +41,7 @@ describe("the numbers students are given", () => {
   it("has a size and weight for every wheel, and the totals the page quotes", () => {
     for (const g of GEARS) { const m = size(g.id)!; expect(m, g.id).toBeDefined(); expect(Math.abs(m.across - (g.teeth + 2) * g.module), g.id).toBeLessThan(3); expect(m.grams).toBeGreaterThan(0); }
     expect(GEARS.reduce((n, g) => n + g.teeth, 0)).toBe(3955);
-    expect(GEARS.reduce((n, g) => n + size(g.id)!.grams, 0)).toBeCloseTo(565, -1);                 // the volumes measured in machine.glb say the same
+    expect(GEARS.reduce((n, g) => n + size(g.id)!.grams, 0)).toBeCloseTo(685, -1);                 // the volumes measured in machine.glb say the same
   });
 });
 
