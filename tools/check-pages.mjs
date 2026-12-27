@@ -61,6 +61,18 @@ async function isFile(address, why) {
   check(`${address} is served${why ? ` (${why})` : ''}`, res.status === 200 && (want ? type === want || (want === TYPES.js && type === 'text/javascript') || (want === TYPES.xml && type === 'text/xml') : type !== 'text/html'), `${res.status} ${type}`);
 }
 
+// ---- after a deployment, wait until every server has it. A clip asked for by its new number while a server still has the
+// old version is stored there under that number for a week, and visitors then get the old clip
+if (!/localhost|127\.0\.0\.1/.test(base)) {
+  const build = local('build.txt').toString().trim(), end = Date.now() + 90_000;
+  for (let same = 0; same < 4;) {
+    const said = await Promise.all(Array.from({ length: 8 }, () => text(`/build.txt?ask=${Math.random()}`).catch(() => '')));
+    same = said.every((t) => t.trim() === build) ? same + 1 : 0;
+    if (Date.now() > end) throw new Error('this build has not reached every server after 90 seconds: is it the one deployed?');
+    if (same < 4) await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
 // ---- the pages, their headers and what they say about their own address
 const PAGES = [
   ['/', 'index.html', `${HOME}/`],

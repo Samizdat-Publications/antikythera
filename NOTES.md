@@ -1123,7 +1123,7 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **`epoch_pose.json` has two parts now**: `turn`, each part's rotation, and `place`, where the three parts that slide stand (`pin_metonic`, `pin_saros`, `calendar_pin`).
   Rotations alone left the followers at the start of their spirals. One view alone: run Blender with
   `--python-expr "VIEWS='back'; exec(open('blender/hero_render.py').read())"`; it takes about 45 seconds.
-* **The `crank` clip keeps the roles `arbor`, `tube`, `frame_b1` and `plate_b1`.** With `plate_b1` hidden the planets' wheels hang in the air. Media addresses are at `?v=18`.
+* **The `crank` clip keeps the roles `arbor`, `tube`, `frame_b1` and `plate_b1`.** With `plate_b1` hidden the planets' wheels hang in the air. Media addresses are at `?v=19`.
 * **Check the main page with a touch screen, not only a narrow window.** The larger touch sizes sit behind `(pointer: coarse)`, so a narrow desktop window never shows them.
   `.playwright-mcp/shots/touch.js` opens such a window; bring it to the front first, since a hidden page does not finish loading.
 * **Grid columns on the phone controls are `minmax(0, 1fr) auto`.** With a plain `1fr` the slider's own width pushed the zoom buttons off the screen.

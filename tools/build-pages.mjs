@@ -92,7 +92,9 @@ for (const { src, dest } of plan.values()) {
 execFileSync(process.execPath, [kit, out, '--root', root], { stdio: 'inherit' });
 
 // a fresh id per build, so functions/exhibit/models/ never answers a new deployment from the old one's edge cache
-fs.writeFileSync(path.join(root, 'functions/build.json'), `${JSON.stringify({ id: Date.now().toString(36) })}\n`);
+const build = Date.now().toString(36);
+fs.writeFileSync(path.join(root, 'functions/build.json'), `${JSON.stringify({ id: build })}\n`);
+fs.writeFileSync(path.join(out, 'build.txt'), `${build}\n`);          // tools/check-pages.mjs waits for this one before it asks for anything else
 
 const headers = path.join(out, '_headers');
 fs.writeFileSync(headers, `${fs.readFileSync(path.join(top, '_headers'), 'utf8').replaceAll('\r\n', '\n').trimEnd()}\n${fs.readFileSync(headers, 'utf8')}`);
