@@ -8,6 +8,8 @@ import type { Look, Stage } from "./stage";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
+/** The date on the visitor's own calendar, which near midnight is not the one in Greenwich. */
+const today = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); };
 const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 interface Body { id: string; name: string; display: string; device: string; R: number; span: number; n: number; colour: string }
 const BODIES: Body[] = [
@@ -39,7 +41,7 @@ export class SkyChart {
   constructor(private stage: Stage, private epoch: number, private touch: () => void) {
     this.range.addEventListener("change", () => this.reach(Number(this.range.value)));
     this.range.addEventListener("input", () => { this.wind = null; this.set = Number(this.range.value); this.touch(); });
-    for (const b of document.querySelectorAll<HTMLButtonElement>("[data-year]")) b.addEventListener("click", () => this.go(b.dataset.year === "today" ? this.yearsOf(new Date()) : Number(b.dataset.year)));
+    for (const b of document.querySelectorAll<HTMLButtonElement>("[data-year]")) b.addEventListener("click", () => this.go(b.dataset.year === "today" ? this.yearsOf(today()) : Number(b.dataset.year)));
     const day = $<HTMLInputElement>("#birthday");
     day.addEventListener("change", () => { const d = day.valueAsDate; if (d) this.go(this.yearsOf(d)); });
     const body = $("#errors tbody");

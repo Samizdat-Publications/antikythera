@@ -751,10 +751,10 @@ $("#goto").addEventListener("click", () => {
   const y = parseInt($<HTMLInputElement>("#goto-year").value, 10);
   if (Number.isFinite(y)) setYears((civilToJdn(y, 1, 1) - epoch.jdn) / TROPICAL_YEAR);
 });
-// the present day, read in UTC and turned into a Julian Day like every other date here
+// the present day on the visitor's own calendar, turned into a Julian Day like every other date here
 $("#today").addEventListener("click", () => {
   const now = new Date();
-  const jdn = civilToJdn(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
+  const jdn = civilToJdn(now.getFullYear(), now.getMonth() + 1, now.getDate());
   setYears((jdn - epoch.jdn) / TROPICAL_YEAR);
 });
 renderInspector($("#inspector"), null, (ids) => viewer.isolate(ids));

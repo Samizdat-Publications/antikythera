@@ -54,7 +54,8 @@ const stage = (() => { try { return new Stage($<HTMLCanvasElement>("#machine"));
 if (stage) story.prepend(...beats.map((b) => {
   const a = document.createElement("i");
   a.id = b.id; a.className = "anchor";
-  a.style.setProperty("--at", String(place(b.id, b.id === "top" ? 0 : 0.36)));
+  const stop = STOPS.find(([id]) => id === b.id)![1];
+  a.style.setProperty("--at", String(place(b.id, stop < 0.45 ? stop : 0.36)));      // on the scene's first stop, unless something is still to move before it
   return a;
 }));
 /** Without the 3D picture, whatever the reason, the story is plain text down the page: every word and link in it still works. */
