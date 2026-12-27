@@ -105,13 +105,13 @@ export class SkyChart {
     this.drawn = same;
     const g = this.stage.graph, jd = this.epoch + years * TROPICAL_YEAR;
     const x = pen(c, w, h), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 30, ink = "#e4e9f6";
-    // longitude runs anticlockwise, as on a star chart; the Ram starts at the right
-    const P = (lon: number, rho: number): [number, number] => [cx + rho * R * Math.cos(lon * DEG), cy - rho * R * Math.sin(lon * DEG)];
+    // the zodiac runs clockwise from the top, as on the dial beside it and on the bronze
+    const P = (lon: number, rho: number): [number, number] => [cx + rho * R * Math.sin(lon * DEG), cy - rho * R * Math.cos(lon * DEG)];
     x.strokeStyle = ink; x.globalAlpha = 0.45; x.lineWidth = 1;
     ring(x, cx, cy, R); ring(x, cx, cy, R * 0.93);
     for (let i = 0; i < 72; i++) { const [a, b] = P(i * 5, i % 6 ? 0.965 : 0.93), [d, e] = P(i * 5, 1); x.beginPath(); x.moveTo(a, b); x.lineTo(d, e); x.stroke(); }
     x.globalAlpha = 0.75; x.fillStyle = ink; x.textAlign = "center"; x.textBaseline = "middle"; x.font = `500 ${w < 420 ? 10 : 12}px Commissioner, sans-serif`;
-    SIGNS.forEach((s, i) => { const a = i * 30 + 15, [px, py] = P(a, 1 + 15 / R); x.save(); x.translate(px, py); const up = Math.sin(a * DEG) < -0.05; x.rotate((-a + (up ? -90 : 90)) * DEG); x.fillText(s, 0, 0); x.restore(); });
+    SIGNS.forEach((s, i) => { const a = i * 30 + 15, [px, py] = P(a, 1 + 15 / R); x.save(); x.translate(px, py); x.rotate((Math.cos(a * DEG) < -0.05 ? a + 180 : a) * DEG); x.fillText(s, 0, 0); x.restore(); });
 
     const real = skyLongitudes(jd);
     const spots = BODIES.map((b) => {
@@ -140,7 +140,7 @@ export class SkyChart {
       for (let i = 1; i < trail.length; i++) { x.globalAlpha = (chosen ? 0.95 : 0.55) * (i / trail.length) ** 1.6; x.lineWidth = chosen ? 2 : 1.3; x.beginPath(); x.moveTo(...trail[i - 1]); x.lineTo(...trail[i]); x.stroke(); }
       const [bx, by] = P(m.lon, m.rho), [tx, ty] = P(t, m.rho);
       if (chosen) {                                                  // the gap between bronze and sky, drawn as the angle it is
-        x.globalAlpha = 0.16; x.fillStyle = REAL; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 0.93 * R, -m.lon * DEG, (-m.lon + err) * DEG, err < 0); x.closePath(); x.fill();
+        x.globalAlpha = 0.16; x.fillStyle = REAL; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, 0.93 * R, (m.lon - 90) * DEG, (m.lon - err - 90) * DEG, err > 0); x.closePath(); x.fill();
         x.globalAlpha = 0.9; x.lineWidth = 1.2; x.strokeStyle = MACHINE; seg(x, [cx, cy], P(m.lon, 0.93)); x.strokeStyle = REAL; seg(x, [cx, cy], P(t, 0.93));
       }
       x.globalAlpha = 1; x.lineWidth = 3; x.strokeStyle = MACHINE; seg(x, P(m.lon, 0.93), P(m.lon, 0.995)); x.strokeStyle = REAL; seg(x, P(t, 0.93), P(t, 0.995));

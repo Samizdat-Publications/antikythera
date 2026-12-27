@@ -376,7 +376,7 @@ story1.observe(story);
 function spy(): void {
   const past = (id: string) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < innerHeight * 0.5;
   let on = links.filter((a) => a.offsetWidth && past(a.dataset.from!)).at(-1);
-  if ((on?.dataset.from === "sky" && past("close")) || (on?.dataset.from === "power" && past("drawing"))) on = undefined;      // the drawing and the last scene have no link of their own
+  if ((on?.dataset.from === "sky" && past("drawing")) || (on?.dataset.from === "explore" && past("close"))) on = undefined;      // the drawing and the last scene have no link of their own
   if (on ? on.hasAttribute("aria-current") : !links.some((a) => a.hasAttribute("aria-current"))) return;
   for (const a of links) if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
   if (nav.scrollWidth > nav.clientWidth && (on || !past("wreck"))) nav.scrollTo({ left: on ? on.offsetLeft - nav.offsetLeft - 28 : 0 });

@@ -48,7 +48,7 @@ export function spread(layers: { z: number; rank: number }[]): number[] {
 
 export const LENGTH: Record<string, number> = {
   top: 1, wreck: 1.8, xray: 1.6, found: 2, whole: 1.4, front: 2.6, open: 1.1, apart: 2.4, power: 2,
-  moon: 4, pinslot: 2.8, saros: 2.8, drawing: 2.6, explore: 2.4, sky: 2.8, close: 1.2,
+  moon: 4, pinslot: 2.8, saros: 2.8, sky: 2.8, drawing: 2.6, explore: 2.4, close: 1.9,
 };
 
 export const KEYS: Key[] = [
@@ -87,23 +87,25 @@ export const KEYS: Key[] = [
   { beat: "saros", at: 0.9, years: 1.5372, fit: [40, 40], follow: "pin_saros" },
   { beat: "saros", at: 0.95, years: 1.5372, follow: "pin_saros" },                 // "Next" stops here: the date on the dials is the date of the eclipse
   { beat: "saros", at: 1, years: 1.5385, follow: "pin_saros" },
-  { beat: "drawing", at: 0.26, years: 1.55, draft: 1, yaw: 0, pitch: 0, fov: 2, fit: [250, 390], target: [6, -12, "case_left"] },
-  { beat: "drawing", at: 0.52, years: 1.555 },
-  { beat: "drawing", at: 0.8, years: 1.565, yaw: -90, apart: 1, open: 1, shell: 0, fit: ["span", 330], target: [0, -8, ENDS], region: [0.37, 0.12, 0.985, 0.84], regionNarrow: [0.02, 0.1, 0.98, 0.5] },
-  { beat: "drawing", at: 1, years: 1.57 },
-  { beat: "explore", at: 0.16, years: 1.58, draft: 0, yaw: -54, pitch: 16, fov: 22, fit: ["span", 400], region: [0.03, 0.22, 0.72, 0.82], regionNarrow: [0.13, 0.19, 0.87, 0.47] },
-  { beat: "explore", at: 0.96, years: 1.9, focus: "", fade: 0 },
-  { beat: "sky", at: 0.2, years: 1.95, apart: 0, open: 0, faces: 1, shell: 0, light: 1, yaw: 0, pitch: 0, fov: 14, fit: [152, 152], target: [0, 0, "front_plate"], focus: "dial", fade: 1, trace: 0, region: SKY, regionNarrow: [0.02, 0.02, 0.03, 0.03] },
-  { beat: "sky", at: 0.96, years: 2.3 },
-  { beat: "close", at: 0.5, years: 2.45, focus: "", fade: 0, light: 1.35, shell: 1, yaw: 34, pitch: 13, fov: 24, fit: [270, 372], target: [6, -10, "case_left"], region: RIGHT, regionNarrow: UP },
+  { beat: "sky", at: 0.055, years: 1.56, yaw: -165, fit: [270, 400], target: [0, -10, 0] },                 // back from the cell before the box turns round
+  { beat: "sky", at: 0.16, years: 1.6, apart: 0, open: 0, faces: 1, shell: 0, light: 1, yaw: 0, pitch: 0, fov: 14, fit: [152, 152], target: [0, 0, "front_plate"], focus: "dial", fade: 1, trace: 0, region: SKY, regionNarrow: [0.02, 0.02, 0.03, 0.03] },
+  { beat: "sky", at: 0.96, years: 1.95 },
+  { beat: "drawing", at: 0.26, years: 1.97, draft: 1, focus: "", fade: 0, trace: 0.08, shell: 1, light: 1.35, region: RIGHT, regionNarrow: UP, yaw: 0, pitch: 0, fov: 2, fit: [250, 390], target: [6, -12, "case_left"] },
+  { beat: "drawing", at: 0.52, years: 1.975 },
+  { beat: "drawing", at: 0.8, years: 1.985, yaw: -90, apart: 1, open: 1, shell: 0, fit: ["span", 330], target: [0, -8, ENDS], region: [0.37, 0.12, 0.985, 0.84], regionNarrow: [0.02, 0.1, 0.98, 0.5] },
+  { beat: "drawing", at: 1, years: 1.99 },
+  { beat: "explore", at: 0.16, years: 2, draft: 0, yaw: -54, pitch: 16, fov: 22, fit: ["span", 400], region: [0.03, 0.22, 0.72, 0.82], regionNarrow: [0.13, 0.19, 0.87, 0.47] },
+  { beat: "explore", at: 0.96, years: 2.3, focus: "", fade: 0 },
+  { beat: "close", at: 0.24, years: 2.37, apart: 0.34, open: 0.9, shell: 1, yaw: -20, pitch: 14, fov: 24, fit: [430, 580], target: [0, -10, "case_left"], region: RIGHT, regionNarrow: UP },
+  { beat: "close", at: 0.62, years: 2.45, apart: 0, open: 0, yaw: 34, pitch: 13, fit: [270, 372], target: [6, -10, "case_left"] },
   { beat: "close", at: 1, years: 2.55 },
 ];
 
 /** Where "Next" stops: each scene once it has settled, and twice or more where there is something to watch happen in it. */
 export const STOPS: [string, number][] = [
   ["top", 0], ["wreck", 0.62], ["xray", 0.7], ["found", 0.66], ["whole", 0.66], ["front", 0.3], ["front", 0.88], ["open", 0.8], ["apart", 0.7], ["power", 0.7],
-  ["moon", 0.26], ["moon", 0.48], ["moon", 0.7], ["moon", 0.92], ["pinslot", 0.6], ["saros", 0.3], ["saros", 0.93], ["drawing", 0.44], ["drawing", 0.9],
-  ["explore", 0.4], ["sky", 0.4], ["close", 0.75],
+  ["moon", 0.26], ["moon", 0.48], ["moon", 0.7], ["moon", 0.92], ["pinslot", 0.6], ["saros", 0.3], ["saros", 0.93], ["sky", 0.4], ["drawing", 0.44], ["drawing", 0.9],
+  ["explore", 0.4], ["close", 0.78],
 ];
 
 /** The beats laid end to end, each LENGTH windows tall: `p`, everywhere, is how far down that strip the page is. */

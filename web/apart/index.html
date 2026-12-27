@@ -59,8 +59,8 @@
         <a href="#found" data-from="wreck">What was found</a>
         <a href="#apart" data-from="open">Inside</a>
         <a href="#moon" data-from="power">The math</a>
-        <a href="#explore" data-from="explore">Take it apart</a>
         <a href="#sky" data-from="sky">Sky chart</a>
+        <a href="#explore" data-from="explore">Take it apart</a>
         <a href="#papers" data-from="papers">The papers</a>
         <a href="#lab" data-from="lab">Broken wheel</a>
         <a href="#sources" data-from="sources">Sources</a>
@@ -172,25 +172,6 @@
             </dl>
           </article>
 
-          <article class="beat" data-beat="drawing">
-            <h2>Drawn to size.</h2>
-            <p class="gist">True dimensions, taken off the model. The shape of the wooden box is a guess.</p>
-            <p>These are true dimensions, taken off the model. The surviving wheels follow measurements of the X-rays. Only scraps of the wooden box were found, so its shape and depth are a guess.</p>
-            <p>First from the front, then from the side, pulled apart.</p>
-          </article>
-
-          <section class="beat tool" data-beat="explore" aria-labelledby="explore-h">
-            <h2 id="explore-h">Now you take it apart.</h2>
-            <p class="how">Drag to turn it<span class="mouse">, or use the arrow keys</span>. <span class="mouse">Click</span><span class="thumb">Tap</span> any wheel.</p>
-            <div class="controls">
-              <label class="slide">Pull apart <input id="pull" type="range" min="0" max="1" step="0.01" value="1" /></label>
-              <label class="pickone">Show <select id="show"></select></label>
-              <label class="tick"><input id="blueprint" type="checkbox" /> As a drawing</label>
-              <span class="zoom"><button type="button" id="closer" aria-label="Closer">+</button><button type="button" id="further" aria-label="Further">&minus;</button></span>
-            </div>
-            <div class="card" id="card" aria-live="polite" tabindex="-1"></div>
-          </section>
-
           <section class="beat tool night" data-beat="sky" aria-labelledby="sky-h">
             <div class="sky-text">
               <h2 id="sky-h">How good was it?</h2>
@@ -210,6 +191,25 @@
               <figure class="plot"><canvas id="residual" height="120" aria-label="Error of the chosen body over time"></canvas><figcaption id="residual-cap"></figcaption></figure>
             </div>
             <label class="slide years">Years since it was set <input id="year" type="range" min="0" max="76" step="0.01" value="2" /><output id="year-out"></output></label>
+          </section>
+
+          <article class="beat" data-beat="drawing">
+            <h2>Drawn to size.</h2>
+            <p class="gist">True dimensions, taken off the model. The shape of the wooden box is a guess.</p>
+            <p>These are true dimensions, taken off the model. The surviving wheels follow measurements of the X-rays. Only scraps of the wooden box were found, so its shape and depth are a guess.</p>
+            <p>First from the front, then from the side, pulled apart.</p>
+          </article>
+
+          <section class="beat tool" data-beat="explore" aria-labelledby="explore-h">
+            <h2 id="explore-h">Now you take it apart.</h2>
+            <p class="how">Drag to turn it<span class="mouse">, or use the arrow keys</span>. <span class="mouse">Click</span><span class="thumb">Tap</span> any wheel.</p>
+            <div class="controls">
+              <label class="slide">Pull apart <input id="pull" type="range" min="0" max="1" step="0.01" value="1" /></label>
+              <label class="pickone">Show <select id="show"></select></label>
+              <label class="tick"><input id="blueprint" type="checkbox" /> As a drawing</label>
+              <span class="zoom"><button type="button" id="closer" aria-label="Closer">+</button><button type="button" id="further" aria-label="Further">&minus;</button></span>
+            </div>
+            <div class="card" id="card" aria-live="polite" tabindex="-1"></div>
           </section>
 
           <article class="beat" data-beat="close">

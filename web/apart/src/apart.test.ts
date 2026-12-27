@@ -76,8 +76,8 @@ describe("next and previous", () => {
       turned += 0.005;
       for (const s of SPANS) expect(presence(s, p), `${s.id} ${p}`).toBeLessThan(0.02);
     }
-    expect(turned).toBeGreaterThan(TURN * 3.8);                    // white to blueprint, back, to night, back
-    expect(turned).toBeLessThan(TURN * 4.2);
+    expect(turned).toBeGreaterThan(TURN * 2.8);                    // white to night, to blueprint, back
+    expect(turned).toBeLessThan(TURN * 3.2);
   });
   it("a stop is where its words are fully up", () => HALTS.forEach((h, i) => expect(presence(spanAt(h), h), `${STOPS[i]}`).toBe(1)));
   it("with motion turned off every scroll position shows a settled scene, the one it is in", () => {
