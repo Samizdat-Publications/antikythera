@@ -1130,3 +1130,15 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The short text of a scene (`.gist`) shows while the page plays itself, and in the sky scene on short screens.** The long one is hidden then.
 * **The active tooth of the rack takes whichever of two bronzes has more contrast with the ground**, not a fixed threshold: on the pale ground and on the night the darker one scores almost the same.
 * **An old service worker can make the dev page look wrong** (weights of 0 grams, a date a day late): one left on the same port by an old version serves stale data. Unregister it in that browser.
+
+## 2026-12-26, twelfth round: the sky chart moves up, and the index marks are settled
+
+* **On the main page the sky chart (`sky`) stands before the drawing and the hands-on scene (`explore`).** The order is eclipse, sky chart, drawing, take it apart, back in the box, so the
+  scene where the parts can be handled is the last thing before the box closes. `LENGTH`, `KEYS` and `STOPS` in `web/apart/src/story.ts` and the sections and links in
+  `web/apart/index.html` must keep one order (a test holds the first three to the page). A key carries over whatever it does not name from the key before it, so a scene that moves
+  needs everything named again.
+* **The box closes on screen now.** `close` used to follow the sky chart, where the case was already shut. It follows the opened machine, so the parts slide in and then the boards.
+* **The main page's sky chart runs clockwise with the Ram at the top**, like the dial beside it and the bronze. It ran anticlockwise from the right, as star charts do, so the two
+  pictures side by side turned opposite ways.
+* **The marks on the planets' rings stay where they are.** `test_the_sun_pointer_meets_each_mark_when_its_event_comes` turns each planet's device through a whole cycle and finds the
+  Sun pointer on each letter as its event comes. The paper's text asks for exactly that; its Fig. 7 draws the stations and elongations on the other side of the stone. The landing page says so.

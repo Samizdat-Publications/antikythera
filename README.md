@@ -92,7 +92,7 @@ Every state is in the address: `?view=front|back|iso|crank|pinslot|front-close|b
   the surviving Saros dial (Freeth 2014 Tables S1, S2).
 * The eclipse ledger holds each month the machine predicts against 23,962 rows of NASA's Five
   Millennium Canon, and says plainly when the machine is wrong.
-* 162 tests in all: `cd python && python -m pytest` (77), `cd web && npx vitest run` (59), `npm run apart:test` (26).
+* 168 tests in all: `cd python && python -m pytest` (82), `cd web && npx vitest run` (59), `npm run apart:test` (27).
 
 ## How it is built
 
