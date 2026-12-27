@@ -6,7 +6,7 @@ deploy command._
 
 ## Live since 2026-12-26, all corrections in
 
-The corrected machine is on antikytheraexhibit.com and the code is on GitHub: Pages deployment `f5f94929`, the one before it `70a91749`. `tools/check-pages.mjs` passes on the
+The corrected machine is on antikytheraexhibit.com and the code is on GitHub: Pages deployment `57ae270a`; the last one before this round is `70a91749`. `tools/check-pages.mjs` passes on the
 live site. The record of what was corrected is `docs/ACCURACY-2026-12-25.md`.
 
 1. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
