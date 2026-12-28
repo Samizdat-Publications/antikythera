@@ -36,7 +36,7 @@ describe("the parapegma index letters", () => {
     expect(before.ahead).toBe(1);
   });
   it("counts the positions the publication gives", () => {
-    expect(PARAPEGMA.filter((e) => entryLongitude(e) !== null).length).toBe(24);
+    expect(PARAPEGMA.filter((e) => entryLongitude(e) !== null).length).toBe(29);
     expect(PARAPEGMA.filter((e) => e.status === "scale").length).toBe(13);
   });
   it("carries both alphabets, so a letter can stand in two places", () => {

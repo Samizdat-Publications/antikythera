@@ -6,12 +6,12 @@
  */
 import { mechanismState, type Calibration, RATE } from "../mech/mechanism";
 import { skyState, type EclipseRow, lowerBound } from "../astro/truth";
-import { TROPICAL_YEAR } from "../astro/jd";
+import { MACHINE_YEAR } from "../astro/jd";
 import { glyphByMonth } from "../astro/eym";
 import { CELL_FULL_MOON } from "../astro/calibration";
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
-const SYN = TROPICAL_YEAR / RATE.moonSynodic;   // the machine's synodic month, days
+const SYN = MACHINE_YEAR / RATE.moonSynodic;   // the machine's synodic month, days
 const GLYPHS = glyphByMonth();
 
 export interface ErrorSeries {
@@ -37,7 +37,7 @@ function wrap180(d: number): number { return ((d + 180) % 360 + 360) % 360 - 180
 
 export function errorSeries(epochJdn: number, calib: Partial<Calibration>, y0 = -50, y1 = 50, stepDays = 7.3): ErrorSeries {
   const out: ErrorSeries = { years: [], moonErr: [], moonMeanErr: [], sunErr: [], phaseErr: [] };
-  const step = stepDays / TROPICAL_YEAR;
+  const step = stepDays / MACHINE_YEAR;
   for (let y = y0; y <= y1; y += step) {
     const s = mechanismState(y, epochJdn, calib);
     const t = skyState(s.jd);
@@ -58,7 +58,7 @@ export function errorSeries(epochJdn: number, calib: Partial<Calibration>, y0 = 
  */
 export function errorBands(epochJdn: number, calib: Partial<Calibration>, y0 = -40, y1 = 40, windowYears = 1, stepDays = 1): ErrorBands {
   const out: ErrorBands = { years: [], moonMin: [], moonMax: [], meanMin: [], meanMax: [], sunMin: [], sunMax: [] };
-  const step = stepDays / TROPICAL_YEAR, win = windowYears;
+  const step = stepDays / MACHINE_YEAR, win = windowYears;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   let w0 = y0, n = 0;
   const flush = () => {

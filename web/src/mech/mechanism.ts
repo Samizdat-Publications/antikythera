@@ -3,7 +3,7 @@
  * Pure function of (years, epoch); no rendering. Mirrors python/mech and the
  * driver expressions in blender/build_all.py.
  */
-import { TROPICAL_YEAR } from "../astro/jd";
+import { MACHINE_YEAR } from "../astro/jd";
 
 const TAU = Math.PI * 2;
 export const RATE = {
@@ -40,6 +40,14 @@ export const CORINTHIAN_MONTHS = [
  *  cell k (from 0) at its start less 360 k / cells-per-turn. Keep in step with METONIC_START and SAROS_START in
  *  tools/gen_dial_textures.py. */
 export const SPIRAL_START_DEG = { metonic: 90, saros: -90 } as const;
+
+/** How far the groove of a back dial lies from its arbor after so many turns, in mm. The spirals are half circles struck
+ *  from two centres (Anastasiou et al. 2014; Freeth 2014, Fig. 9): the first half of every turn goes round a centre half a
+ *  pitch from the arbor, the second half round the arbor itself. Keep in step with groove() in python/mech/spiral.py. */
+export function spiralGroove(r0: number, pitch: number, turns: number): number {
+  const k = Math.floor(turns), f = 2 * Math.PI * Math.min(turns - k, 0.5), h = pitch / 2;
+  return Math.sqrt((r0 + pitch * k + h) ** 2 - (h * Math.sin(f)) ** 2) - h * Math.cos(f);
+}
 
 /** The Metonic calendar: the 13-month years are 1, 3, 6, 9, 11, 14 and 17 (Freeth et al. 2008 SI 3.3), repeating month 4,
  *  Machaneus, which stands twice in year 11 on Fragment B (Jones 2020, Table 3) and in year 14 in Freeth et al. 2021,
@@ -135,7 +143,7 @@ export function phaseName(elongationDeg: number): string {
  */
 export function mechanismState(years: number, epochJdn: number, calib: Partial<Calibration> = {}): MechanismState {
   const c = { ...DEFAULT_CALIBRATION, ...calib };
-  const jd = epochJdn + years * TROPICAL_YEAR;
+  const jd = epochJdn + years * MACHINE_YEAR;
   const sunMean = mod(c.sunLon0 + 360 * years, 360);
   const moonMean = mod(c.moonLon0 + 360 * RATE.moonSidereal * years, 360);
   const apsides = mod(c.apogee0 + 360 * (-RATE.apsides) * years, 360);   // apogee advances (prograde)
@@ -146,7 +154,7 @@ export function mechanismState(years: number, epochJdn: number, calib: Partial<C
   const nodes = mod(c.node0 + 360 * RATE.nodes * years, 360);
   const elongation = mod(moon - sunMean, 360);
   const illuminated = (1 - Math.cos((elongation * Math.PI) / 180)) / 2;
-  const synodicDays = TROPICAL_YEAR / RATE.moonSynodic;
+  const synodicDays = MACHINE_YEAR / RATE.moonSynodic;
   const moonAgeDays = (elongation / 360) * synodicDays;
 
   // the pointer is set to the middle of the epoch's day, at noon, and goes 365 of the ring's days a turn

@@ -236,20 +236,20 @@ export class Viewer {
     // the gallery set: a honed stone plinth under the case, and a floor for the light pool and the
     // contact shadow. A museum plinth, not a box: the block stands on the floor, a dark shadow gap
     // parts it from a thicker top slab, and every edge is eased so the spot rolls along it rather
-    // than flaring into a white line. The case bottom is at y = -180, the floor at -252.
+    // than flaring into a white line. The case bottom is at y = -171.5, the floor at -243.5.
     const stone = speckleTexture();
     const plinth = new THREE.Mesh(new RoundedBoxGeometry(296, 58, 200, 2, 1.5), new THREE.MeshStandardMaterial({ color: 0x2a2624, map: stone, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.45 }));
-    plinth.position.set(0, -223, -4);
+    plinth.position.set(0, -214.5, -4);
     plinth.castShadow = true; plinth.receiveShadow = true;
     const plinthGap = new THREE.Mesh(new THREE.BoxGeometry(284, 4.2, 188), new THREE.MeshStandardMaterial({ color: 0x0d0c0b, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.2 }));
-    plinthGap.position.set(0, -192, -4);
+    plinthGap.position.set(0, -183.5, -4);
     plinthGap.receiveShadow = true;
     const plinthTop = new THREE.Mesh(new RoundedBoxGeometry(312, 10, 216, 3, 2.5), new THREE.MeshStandardMaterial({ color: 0x3a3330, map: stone, roughness: 0.6, metalness: 0.0, envMapIntensity: 0.55 }));
-    plinthTop.position.set(0, -185, -4);
+    plinthTop.position.set(0, -176.5, -4);
     plinthTop.castShadow = true; plinthTop.receiveShadow = true;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: 0x241d18, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.35 }));
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -252;
+    floor.position.y = -243.5;
     floor.receiveShadow = true;
     this.scene.add(plinth, plinthGap, plinthTop, floor);
     this.set.push(plinth, plinthGap, plinthTop, floor);
@@ -873,7 +873,7 @@ export class Viewer {
         if (role === "case") {                                       // the boards part outwards
           const ax = Math.abs(w.x) > Math.abs(w.y) ? "x" : "y";
           d[ax] = Math.sign(w[ax] || 1) * 110;
-        } else if (role === "dial" || /^(front_plate|back_plate|thumb_catch|calendar_clip)/.test(o.name)) d.z = (w.z >= 0 ? 1 : -1) * 90;
+        } else if (role === "dial" || /^(front_plate|back_plate|thumb_catch|catch_bolt|calendar_clip)/.test(o.name)) d.z = (w.z >= 0 ? 1 : -1) * 90;
         // the plates in between (Strap, Circular Plate, Sub-Plate, brackets) stay where they are and fade: sent out, they would
         // pass through the rings and hands in front of them
         const mats: THREE.Material[] = [];

@@ -3,7 +3,7 @@
  * The machine's position comes from the same gear graph that turns the 3D model; the real one from astronomy-engine.
  */
 import { skyLongitudes } from "../../src/astro/truth";
-import { TROPICAL_YEAR, formatJd, gregorianToJdn } from "../../src/astro/jd";
+import { MACHINE_YEAR, formatJd, gregorianToJdn } from "../../src/astro/jd";
 import type { Look, Stage } from "./stage";
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector(q) as T;
@@ -52,7 +52,7 @@ export class SkyChart {
       body.append(tr); this.rows.set(b.id, tr);
     }
   }
-  private yearsOf(d: Date): number { return (gregorianToJdn(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()) - this.epoch) / TROPICAL_YEAR; }
+  private yearsOf(d: Date): number { return (gregorianToJdn(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()) - this.epoch) / MACHINE_YEAR; }
 
   ready(): void {
     const g = this.stage.graph;
@@ -105,7 +105,7 @@ export class SkyChart {
     const same = `${years} ${this.body} ${w} ${h} ${devicePixelRatio} ${!!this.wind}`, turning = !!this.wind || (this.set !== null && this.on < 0.999);
     if (this.drawn === same) return;
     this.drawn = same;
-    const g = this.stage.graph, jd = this.epoch + years * TROPICAL_YEAR;
+    const g = this.stage.graph, jd = this.epoch + years * MACHINE_YEAR;
     const x = pen(c, w, h), cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 30, ink = "#e4e9f6";
     // the zodiac runs clockwise from the top, as on the dial beside it and on the bronze
     const P = (lon: number, rho: number): [number, number] => [cx + rho * R * Math.sin(lon * DEG), cy - rho * R * Math.cos(lon * DEG)];
@@ -178,7 +178,7 @@ export class SkyChart {
     const k = this.curve;
     if (!k || k.body !== this.body || k.from !== from) {
       const b = BODIES.find((q) => q.id === this.body)!, pts: [number, number][] = [], n = this.body === "moon" ? 480 : 260;
-      const off = (y: number): number => { g.setYears(y); return wrap(g.reading(b.display) - skyLongitudes(this.epoch + y * TROPICAL_YEAR)[b.id]); };
+      const off = (y: number): number => { g.setYears(y); return wrap(g.reading(b.display) - skyLongitudes(this.epoch + y * MACHINE_YEAR)[b.id]); };
       for (let i = 0; i <= n; i++) { const y = from + (15 * i) / n; pts.push([y, off(y)]); }
       // the curve steps over the very tip of a peak, so the worst is looked for again, finely, round the highest point it has
       const peak = pts.reduce((a, q) => (Math.abs(q[1]) > Math.abs(a[1]) ? q : a));

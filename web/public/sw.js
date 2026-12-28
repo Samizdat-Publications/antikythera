@@ -13,7 +13,7 @@
 
 const BASE = new URL("./", location.href).pathname;
 
-const CACHE = "antikythera-exhibit-v12";
+const CACHE = "antikythera-exhibit-v13";
 
 // the heavy parts of the exhibit: the machine, the room it stands in, the sky it is checked against
 const SHELVED = ["textures/", "data/", "icons/", "still/"];
@@ -30,7 +30,7 @@ const FIXED = ["models/", "hdri/"];
 // and the marks the launcher and a shared link use
 const PRECACHE = [
   "./",
-  "./models/antikythera.glb?v=e1054d05",       // the address src/main.ts asks for; tools/build-pages.mjs checks both
+  "./models/antikythera.glb?v=eff6596c",       // the address src/main.ts asks for; tools/build-pages.mjs checks both
   "./models/fragment_a.glb?v=a7c56ce6",
   "./data/gears.json",
   "./data/eclipses_solar.json",

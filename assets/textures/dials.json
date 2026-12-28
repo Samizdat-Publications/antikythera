@@ -49,7 +49,7 @@
     0.0
    ],
    "back_view": false,
-   "letter_mm": 3.47
+   "letter_mm": 3.45
   },
   {
    "name": "parapegma_lower",
@@ -60,24 +60,24 @@
     0.0
    ],
    "back_view": false,
-   "letter_mm": 3.43
+   "letter_mm": 3.47
   }
  ],
  "back_inscriptions": {
   "name": "back_inscriptions",
   "px": [
    2048,
-   1151
+   1137
   ],
   "blocks": [
    {
     "x": [
      36.6,
-     77.0
+     78.4
     ],
     "y": [
-     23.3,
-     68.7
+     23.6,
+     70.0
     ],
     "u": [
      0.0,
@@ -91,11 +91,11 @@
    {
     "x": [
      36.6,
-     77.0
+     78.4
     ],
     "y": [
-     -70.4,
-     -25.0
+     -71.7,
+     -25.3
     ],
     "u": [
      0.5,
@@ -150,26 +150,35 @@
  "parapegma_plates": {
   "parapegma_upper": {
    "y0": 81.8,
-   "y1": 152.0,
-   "cy": 116.4
+   "y1": 150.5,
+   "cy": 115.65
   },
   "parapegma_lower": {
-   "y0": -172.0,
+   "y0": -163.5,
    "y1": -81.8,
-   "cy": -126.4
+   "cy": -122.15
   }
+ },
+ "front_shown": [
+  -162.5,
+  149.5
+ ],
+ "subdial_r": {
+  "games": 11.5,
+  "callippic": 11.5,
+  "exeligmos": 12.28
  },
  "spirals": {
   "metonic": {
-   "r0": 39.0,
-   "pitch": 5.85,
+   "r0": 35.04,
+   "pitch": 6.815,
    "turns": 5,
    "cells": 235,
    "start_deg": -90.0
   },
   "saros": {
-   "r0": 36.0,
-   "pitch": 7.65,
+   "r0": 35.57,
+   "pitch": 7.77,
    "turns": 4,
    "cells": 223,
    "start_deg": 90.0

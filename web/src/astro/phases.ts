@@ -10,7 +10,7 @@
  * This is what the ancient maker had to do too: set the epicycle to the sky on the day.
  */
 import type { GearGraph } from "../mech/gearGraph";
-import { TROPICAL_YEAR } from "./jd";
+import { MACHINE_YEAR } from "./jd";
 import { skyLongitudes } from "./truth";
 
 const TAU = Math.PI * 2;
@@ -45,7 +45,7 @@ export function fitDevicePhases(graph: GearGraph, epochJdn: number, pointers: Re
     for (let i = 0; i < samples; i++) {
       const y = -span + (2 * span * i) / (samples - 1);
       ys.push(y);
-      truth.push(skyLongitudes(epochJdn + y * TROPICAL_YEAR)[d.truth]);
+      truth.push(skyLongitudes(epochJdn + y * MACHINE_YEAR)[d.truth]);
     }
     const desired = { [d.display]: pointers[d.display] };
     // every sixth date finds the right 10 degrees; all of them settle it and measure it, close enough together

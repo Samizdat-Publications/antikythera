@@ -97,7 +97,7 @@ export function dressMaterials(root: THREE.Object3D, theme: Theme): Dressed {
     m.material = Array.isArray(m.material) ? out : out[0];
     if (BLOOM_NAMES.test(m.name)) {
       const src = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
-      const glow = new THREE.MeshBasicMaterial({ color: src.color.clone() });
+      const glow = new THREE.MeshBasicMaterial({ color: src.color.clone(), map: BLOOM_NAMES.test(m.name) && m.name.startsWith("stone_") ? src.map : null });
       if (m.name === "sun_ball") glow.color.set(0xffb340).multiplyScalar(1.6);
       else if (m.name === "moon_ball") glow.color.set(0xe8e2d0).multiplyScalar(0.35);
       else glow.color.multiplyScalar(0.08);                     // stones are lit, they do not shine: a breath of their own hue and no more

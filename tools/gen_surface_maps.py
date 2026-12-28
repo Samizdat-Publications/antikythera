@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 import numpy as np
 from PIL import Image
@@ -152,7 +153,35 @@ def dial_normals() -> list[str]:
     return written
 
 
+# ----------------------------------------------------------------------------- the stones
+def stones(n: int = 256) -> list[str]:
+    """The three patterned stones on the planets' rings, seen from above, one bead to a picture. The papyrus of the astrologer's
+    board gives Mars reddish onyx, Venus lapis lazuli veined with gold and Mercury turquoise (Freeth et al. 2021, SI 2.3.2);
+    the look of each follows Fig. 7 there. Jupiter's and Saturn's have no pattern and need no picture."""
+    global rng
+    rng = np.random.default_rng(1513480)
+    mix = lambda a, b, t: np.asarray(a, float) * (1 - t[..., None]) + np.asarray(b, float) * t[..., None]      # t: one number a pixel
+    out = lambda c: np.clip(c, 0, 255).astype(np.uint8)
+    step = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
+    y, x = np.mgrid[0:n, 0:n] / n
+    a, b, c = fft_noise(n, 11), fft_noise(n, 5), fft_noise(n, 16)
+    lapis = mix((14, 38, 128), (46, 104, 226), step(a + 0.5 * b, -1.3, 1.2))
+    vein = (1 - step(np.abs(fft_noise(n, 17)), 0.035, 0.11)) * step(c, -0.2, 0.7)
+    lapis = mix(lapis, (214, 170, 78), np.maximum(0.85 * vein, step(fft_noise(n, 2.6), 2.5, 3.1)))
+    pts = rng.random((46, 2))
+    wx, wy = x + 0.018 * fft_noise(n, 9), y + 0.018 * fft_noise(n, 9)
+    d = np.sort(np.stack([np.hypot((wx - p[0] + 0.5) % 1 - 0.5, (wy - p[1] + 0.5) % 1 - 0.5) for p in pts]), axis=0)
+    web = (1 - step(d[1] - d[0], 0.006, 0.03)) * step(fft_noise(n, 14), -0.5, 0.4)
+    turquoise = mix(mix((38, 164, 160), (92, 222, 208), step(fft_noise(n, 8), -1.4, 1.4)), (44, 48, 44), 0.85 * web)
+    band = np.sin(2 * np.pi * (2.6 * (0.8 * x + 0.6 * y) + 0.10 * fft_noise(n, 26) + 0.03 * fft_noise(n, 6)))
+    onyx = mix(mix((132, 26, 18), (198, 56, 24), step(band, -1, 0.1)), (226, 116, 44), step(band, 0.45, 1.0))
+    return [save("stone_lapis.png", out(lapis)), save("stone_turquoise.png", out(turquoise)), save("stone_onyx.png", out(onyx))]
+
+
 def main() -> None:
+    if sys.argv[1:] == ["stones"]:
+        print(*stones(), sep="\n")
+        return
     paths = [
         save("bronze_spun_normal.png", spun_normal()),
         save("bronze_brushed_normal.png", brushed_normal()),
@@ -160,6 +189,7 @@ def main() -> None:
         save("bronze_albedo.png", albedo()),
     ]
     paths += dial_normals()
+    paths += stones()
     for p in paths:
         print(os.path.relpath(p, ROOT), os.path.getsize(p) // 1024, "KB")
 

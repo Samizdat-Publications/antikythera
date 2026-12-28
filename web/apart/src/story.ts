@@ -52,7 +52,7 @@ export const LENGTH: Record<string, number> = {
 };
 
 export const KEYS: Key[] = [
-  { beat: "top", at: 0, target: [6, -10, "case_left"] },
+  { beat: "top", at: 0, target: [6, -6.5, "case_left"] },
   { beat: "top", at: 0.7, years: FOUND_YEARS, yaw: 26 },
   { beat: "wreck", at: 0.06, years: FOUND_YEARS, yaw: 18, scan: 1, region: RIGHT, regionNarrow: UP },                                   // the lump comes in behind the closed box, which then clears
   { beat: "wreck", at: 0.38, years: FOUND_YEARS, yaw: 13, pitch: 9, machine: 0, target: [-8, -18, 0], fit: [205, 200], light: 1.15 },
@@ -61,11 +61,11 @@ export const KEYS: Key[] = [
   { beat: "xray", at: 0.95, years: FOUND_YEARS, yaw: 24, scan: 0.3 },
   { beat: "found", at: 0.3, years: 0.19, scan: 0, trace: 0.6, light: 1.9, apart: 0.3, yaw: 56, pitch: 14, fit: [262, 216], target: [0, -12, 4] },
   { beat: "found", at: 0.95, years: 0.22, yaw: 42 },
-  { beat: "whole", at: 0.36, years: 0.235, fade: 0, shell: 1, faces: 1, apart: 0, yaw: 36, pitch: 13, fit: [270, 372], target: [6, -10, "case_left"] },
+  { beat: "whole", at: 0.36, years: 0.235, fade: 0, shell: 1, faces: 1, apart: 0, yaw: 36, pitch: 13, fit: [270, 372], target: [6, -6.5, "case_left"] },
   { beat: "whole", at: 0.95, years: 0.25, yaw: 24 },
   { beat: "front", at: 0.22, years: 0.26, yaw: 0, pitch: 0, fit: [206, 206], target: [0, 0, "front_plate"] },
   { beat: "front", at: 0.97, years: 0.62 },
-  { beat: "open", at: 0.25, years: 0.63, focus: "", yaw: -40, pitch: 14, fit: [280, 390], target: [0, -10, "case_left"] },
+  { beat: "open", at: 0.25, years: 0.63, focus: "", yaw: -40, pitch: 14, fit: [280, 390], target: [0, -6.5, "case_left"] },
   { beat: "open", at: 0.95, years: 0.64, open: 0.9, apart: 0.34, yaw: -64, pitch: 13, fit: [430, 580] },
   { beat: "apart", at: 0.32, years: 0.66, open: 1, shell: 0, apart: 1, yaw: -62, pitch: 16, fit: ["span", 330], target: [0, -8, ENDS], region: WIDE, regionNarrow: [0.02, 0.1, 0.98, 0.52] },
   { beat: "apart", at: 0.98, years: 0.73, yaw: -78, pitch: 10 },
@@ -90,14 +90,14 @@ export const KEYS: Key[] = [
   { beat: "sky", at: 0.055, years: 1.56, yaw: -165, fit: [270, 400], target: [0, -10, 0] },                 // back from the cell before the box turns round
   { beat: "sky", at: 0.16, years: 1.6, apart: 0, open: 0, faces: 1, shell: 0, light: 1, yaw: 0, pitch: 0, fov: 14, fit: [152, 152], target: [0, 0, "front_plate"], focus: "dial", fade: 1, trace: 0, region: SKY, regionNarrow: [0.02, 0.02, 0.03, 0.03] },
   { beat: "sky", at: 0.96, years: 1.95 },
-  { beat: "drawing", at: 0.26, years: 1.97, draft: 1, focus: "", fade: 0, trace: 0.08, shell: 1, light: 1.35, region: RIGHT, regionNarrow: UP, yaw: 0, pitch: 0, fov: 2, fit: [250, 390], target: [6, -12, "case_left"] },
+  { beat: "drawing", at: 0.26, years: 1.97, draft: 1, focus: "", fade: 0, trace: 0.08, shell: 1, light: 1.35, region: RIGHT, regionNarrow: UP, yaw: 0, pitch: 0, fov: 2, fit: [250, 390], target: [6, -8.5, "case_left"] },
   { beat: "drawing", at: 0.52, years: 1.975 },
   { beat: "drawing", at: 0.8, years: 1.985, yaw: -90, apart: 1, open: 1, shell: 0, fit: ["span", 330], target: [0, -8, ENDS], region: [0.37, 0.12, 0.985, 0.84], regionNarrow: [0.02, 0.1, 0.98, 0.5] },
   { beat: "drawing", at: 1, years: 1.99 },
   { beat: "explore", at: 0.16, years: 2, draft: 0, yaw: -54, pitch: 16, fov: 22, fit: ["span", 400], region: [0.03, 0.22, 0.72, 0.82], regionNarrow: [0.13, 0.19, 0.87, 0.47] },
   { beat: "explore", at: 0.96, years: 2.3, focus: "", fade: 0 },
-  { beat: "close", at: 0.24, years: 2.37, apart: 0.34, open: 0.9, shell: 1, yaw: -20, pitch: 14, fov: 24, fit: [430, 580], target: [0, -10, "case_left"], region: RIGHT, regionNarrow: UP },
-  { beat: "close", at: 0.62, years: 2.45, apart: 0, open: 0, yaw: 34, pitch: 13, fit: [270, 372], target: [6, -10, "case_left"] },
+  { beat: "close", at: 0.24, years: 2.37, apart: 0.34, open: 0.9, shell: 1, yaw: -20, pitch: 14, fov: 24, fit: [430, 580], target: [0, -6.5, "case_left"], region: RIGHT, regionNarrow: UP },
+  { beat: "close", at: 0.62, years: 2.45, apart: 0, open: 0, yaw: 34, pitch: 13, fit: [270, 372], target: [6, -6.5, "case_left"] },
   { beat: "close", at: 1, years: 2.55 },
 ];
 

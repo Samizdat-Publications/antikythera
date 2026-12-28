@@ -7,7 +7,9 @@
  */
 export const J2000 = 2451545.0;
 export const GREGORIAN_START_JDN = 2299161;
-export const TROPICAL_YEAR = 365.24218967;
+/** Days to a turn of the main wheel. The calendar ring goes back a day every fourth year, "so, each year elapsed on the Mechanism
+ *  has 365¼ days" (Freeth et al. 2021, SI 6.4.2), and 76 of them are the 27,759 days of Callippus. */
+export const MACHINE_YEAR = 365.25;
 
 const fd = Math.floor;
 

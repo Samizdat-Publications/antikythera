@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calibrate, CELL_FULL_MOON } from "./calibration";
 import { EPOCHS, SPIRAL_START_DEG, leapDays, mechanismState } from "../mech/mechanism";
 import { inUt, meanSunLon, skyState, type EclipseRow } from "./truth";
-import { TROPICAL_YEAR, julianToJdn } from "./jd";
+import { MACHINE_YEAR, julianToJdn } from "./jd";
 import { auditSaros } from "../ui/analytics";
 import solar from "../../public/data/eclipses_solar.json";
 import lunar from "../../public/data/eclipses_lunar.json";
@@ -46,12 +46,12 @@ describe("setting the dials at the epoch", () => {
       const c = calibrate(epoch.jdn), nab = julianToJdn(-746, 2, 26);
       let same = 0, n = 0;
       for (let d = -14000; d <= 14000; d += 37) {                    // at noon, some 38 years either side
-        const s = mechanismState(d / TROPICAL_YEAR, epoch.jdn, c), true_ = mod365(epoch.jdn + d - nab) + 1;
+        const s = mechanismState(d / MACHINE_YEAR, epoch.jdn, c), true_ = mod365(epoch.jdn + d - nab) + 1;
         const off = ((s.egyptianDay - true_ + 182 + 730) % 365) - 182;
         expect(Math.abs(off)).toBeLessThanOrEqual(1); n++; if (!off) same++;
       }
       expect(same / n).toBeGreaterThan(0.75);
-      const at = (h: number) => mechanismState((30 + h / 24) / TROPICAL_YEAR, epoch.jdn, c).egyptianDay;
+      const at = (h: number) => mechanismState((30 + h / 24) / MACHINE_YEAR, epoch.jdn, c).egyptianDay;
       expect(at(11.5) - at(0)).toBe(0); expect(mod365(at(12.6) - at(0))).toBe(1);       // the day turns at midnight, not at noon
     });
 

@@ -14,7 +14,8 @@
  *
  * `status` says how a position is known: `scale`, read on the bronze of Fragment C;
  * `numeral`, from the number written after the matching parapegma line; `restored`, by the
- * editors; `lost`, a letter whose place is gone, which the dial does not carry and which this
+ * editors; `figure`, placed only by Freeth et al. 2021, Fig. 7, whose Fig. 1a writes the lines
+ * that go with the letters; `lost`, a letter whose place is gone, which the dial does not carry and which this
  * module never returns. A lost letter often has no sign either, so `sign` can be null.
  *
  * `nameRestored` is separate from all of that: the letter and its place are certain, but the
@@ -28,30 +29,30 @@ export interface ParapegmaEntry {
   sign: number | null;
   graduation: number | null;
   event: string;
-  status: "scale" | "numeral" | "restored" | "lost";
+  status: "scale" | "numeral" | "restored" | "figure" | "lost";
   /** Set where the asterism named in `event` is the editors' restoration, not read on the bronze. */
   nameRestored?: true;
 }
 
 const ARIES = 0, TAURUS = 1, GEMINI = 2, CANCER = 3, LEO = 4, VIRGO = 5;
-const LIBRA = 6, SCORPIO = 7, SAGITTARIUS = 8, CAPRICORN = 9;
+const LIBRA = 6, SCORPIO = 7, SAGITTARIUS = 8, CAPRICORN = 9, AQUARIUS = 10, PISCES = 11;
 
 export const PARAPEGMA: ParapegmaEntry[] = [
-  // PP1 col. i, Capricorn to Pisces. Only the first line has a place: the rest of the column
-  // is lost, including the one line that keeps its numeral, 11, whose letter is uncertain.
+  // PP1 col. i, Capricorn to Pisces. Little of it is left. One line keeps its numeral, 11, which Bitsakis and Jones give to
+  // Η or Θ; Freeth et al. 2021 place Δ, Ε, Η and Θ in their Fig. 7, Θ at the 11th graduation of Pisces.
   { plate: "PP1", column: 1, letter: "Α", sign: CAPRICORN, graduation: 1, event: "Capricorn begins to rise", status: "restored" },
   { plate: "PP1", column: 1, letter: "Β", sign: null, graduation: null, event: "its line is lost", status: "lost" },
   { plate: "PP1", column: 1, letter: "Γ", sign: null, graduation: null, event: "its line is lost", status: "lost" },
-  { plate: "PP1", column: 1, letter: "Δ", sign: null, graduation: null, event: "its line is lost", status: "lost" },
-  { plate: "PP1", column: 1, letter: "Ε", sign: null, graduation: null, event: "its line is lost", status: "lost" },
+  { plate: "PP1", column: 1, letter: "Δ", sign: AQUARIUS, graduation: 1, event: "Aquarius begins to rise", status: "figure" },
+  { plate: "PP1", column: 1, letter: "Ε", sign: AQUARIUS, graduation: 16, event: "its line is lost", status: "figure" },
   { plate: "PP1", column: 1, letter: "Ζ", sign: null, graduation: null, event: "its line is lost", status: "lost" },
-  { plate: "PP1", column: 1, letter: "Η", sign: null, graduation: null, event: "its line is lost", status: "lost" },
-  { plate: "PP1", column: 1, letter: "Θ", sign: null, graduation: null, event: "its line is lost", status: "lost" },
+  { plate: "PP1", column: 1, letter: "Η", sign: PISCES, graduation: 1, event: "Pisces begin to rise", status: "figure" },
+  { plate: "PP1", column: 1, letter: "Θ", sign: PISCES, graduation: 11, event: "its line is lost", status: "figure" },
   // PP1 col. ii, Aries to Gemini. The scale under these letters is gone, so the positions come
   // from the numerals written after the lines. Λ's numeral is printed ΚΑ, 21, in the paper's
   // Greek and 24 in its English; the Greek is used here.
   { plate: "PP1", column: 2, letter: "Ι", sign: ARIES, graduation: 1, event: "Aries begins to rise", status: "restored" },
-  { plate: "PP1", column: 2, letter: "Κ", sign: ARIES, graduation: null, event: "the Pleiades set in the evening", status: "lost" },
+  { plate: "PP1", column: 2, letter: "Κ", sign: ARIES, graduation: 11, event: "the Pleiades set in the evening", status: "figure", nameRestored: true },
   { plate: "PP1", column: 2, letter: "Λ", sign: ARIES, graduation: 21, event: "the Hyades set in the evening", status: "numeral" },
   { plate: "PP1", column: 2, letter: "Μ", sign: TAURUS, graduation: 1, event: "Taurus begins to rise", status: "numeral" },
   { plate: "PP1", column: 2, letter: "Ν", sign: TAURUS, graduation: 11, event: "Lyra rises in the evening", status: "numeral" },

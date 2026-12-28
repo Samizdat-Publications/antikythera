@@ -84,7 +84,7 @@ def test_the_sign_at_the_head_of_line_29_is_the_one_he_traced():
 
 def shown_half():
     src = open(os.path.join(ROOT, "blender", "dials.py"), encoding="utf-8").read()
-    return float(re.search(r"^BACK_SHOWN_W = ([\d.]+)", src, re.M).group(1)) / 2
+    return float(re.search(r"^BACK_SHOWN_W, BACK_SHOWN_H = ([\d.]+)", src, re.M).group(1)) / 2
 
 
 def test_the_plate_shows_as_much_at_the_sides_as_in_the_figure():

@@ -8,7 +8,7 @@ import { GEARS, FOUND, size } from "./data";
 import eclipses from "../assets/eclipses.json";
 import { EPOCHS, mechanismState, PIN_SLOT } from "../../src/mech/mechanism";
 import { calibrate } from "../../src/astro/calibration";
-import { TROPICAL_YEAR, formatJd } from "../../src/astro/jd";
+import { MACHINE_YEAR, formatJd } from "../../src/astro/jd";
 
 describe("the story", () => {
   it("only ever moves the date forward as the page goes down", () => {
@@ -24,7 +24,7 @@ describe("the story", () => {
     const at = KEYS.find((k) => k.beat === "saros" && k.at > 0.7)!.years!;
     const e = EPOCHS[0].jdn, s = mechanismState(at, e, calibrate(e));
     expect(s.sarosCell).toBe(20);
-    const jd = e + at * TROPICAL_YEAR, hit = eclipses.lunar.find((r) => Math.abs(r.jd - jd) < 3)!;
+    const jd = e + at * MACHINE_YEAR, hit = eclipses.lunar.find((r) => Math.abs(r.jd - jd) < 3)!;
     expect(hit.type[0]).toBe("T");
     expect(Math.abs(hit.jd - jd) * 24).toBeLessThan(0.5);                                         // the Moon on the chart stands opposite the Sun
     expect(formatJd(hit.jd, true)).toBe("24 Nov 204 BC 22:45\u00a0UT");                                // midnight in Greece: the glyph's 6th hour of the night

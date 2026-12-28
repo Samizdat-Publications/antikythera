@@ -119,7 +119,7 @@ def build(H, spec, L, OBJ, c_frame, c_ptr, bronze, plate_mat, dark):
     for arbor, front, back, tail, cap in (("c", ("c1", "c2"), (), "cap", None), ("l", ("l1", "l2"), (), "cap", None), ("d", ("d1",), ("d2",), "flush", None),
                                           ("m", ("m1",), ("m2", "m3"), "pin", None), ("f", (), ("f1", "f2"), "pin", 3.6), ("p", (), ("p1", "p2"), "pin", 3.0),
                                           ("h", (), ("h1", "h2"), "flush", 3.6), ("g", (), ("g1", "g2"), "hand", 3.6), ("i", (), ("i1",), "hand", 3.6),
-                                          ("n", (), ("n1", "n2", "n3"), "hand", None), ("o", (), ("o1",), "hand", 3.0), ("cal", (), ("cal1",), "hand", 2.4)):
+                                          ("n", (), ("n1", "n2", "n3"), "hand", None), ("o", (), ("o1",), "hand", 3.0), ("cal", (), ("cal1",), "hand", None)):      # n and the Callippic have no cap: m1 turns over their ends
         r = side[(back or front)[0]] / 2                                # turned down to the flats of the square
         bearing[arbor] = r + 0.05
         top, low = MP1 + (1.4 if cap else 0.2), MP0 - (1.4 if tail == "cap" else 0.1)

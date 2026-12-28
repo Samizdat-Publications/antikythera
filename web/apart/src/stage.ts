@@ -204,8 +204,9 @@ export class Stage {
     const walk = (o: THREE.Object3D, part: Part | null, mover: Mover | null) => {
       const role = String(o.userData.am_role ?? "");
       let id = ids.get(o), kind: Part["kind"] = "gear";
-      // the spacers and brackets on the Main Plate are part of it and travel with it
-      const home = role === "plate" && /^(spacer|bracket|rim_bracket)_/.test(o.name) ? root.getObjectByName("main_plate") ?? o : o;
+      // the spacers and brackets on the Main Plate are part of it and travel with it, and so do the bolts behind the front plate
+      const on = role !== "plate" ? null : /^(spacer|bracket|rim_bracket)_/.test(o.name) ? "main_plate" : /^catch_bolt_/.test(o.name) ? "front_plate" : null;
+      const home = (on && root.getObjectByName(on)) || o;
       if (home !== o) { id = home.name; kind = "face"; }
       if (!id && isPointer(o.name) && o.userData.am_pointer) { id = o.name; kind = "pointer"; }
       else if (!id && (role === "plate" || role === "dial")) { id = o.name; kind = "face"; }
@@ -215,7 +216,7 @@ export class Stage {
       let here = part, mv = mover;
       const fresh = !!id && !this.parts.has(id);
       if (id && !fresh) here = this.parts.get(id)!;
-      if (id && (fresh || (id === "main_plate" && here !== part))) {
+      if (id && (fresh || (/^(main|front)_plate$/.test(id) && here !== part))) {
         if (fresh) here = make(home, id, kind, kind === "pointer" ? part?.owner ?? id : id, found);
         const world = home.getWorldPosition(new THREE.Vector3());
         const side = (kind === "face" && id !== "main_plate") || kind === "pointer" ? (world.z > 0 ? 1 : -1) : 0;

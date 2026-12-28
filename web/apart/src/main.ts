@@ -2,7 +2,7 @@
 import { EPOCHS, mechanismState, anomalyCorrection, RATE, PIN_SLOT } from "../../src/mech/mechanism";
 import { calibrate } from "../../src/astro/calibration";
 import { fitDevicePhases } from "../../src/astro/phases";
-import { formatJd, jdToCivil, formatYear, TROPICAL_YEAR } from "../../src/astro/jd";
+import { formatJd, jdToCivil, formatYear, MACHINE_YEAR } from "../../src/astro/jd";
 import { glyphByMonth } from "../../src/astro/eym";
 import machineUrl from "../assets/machine.glb?url";
 import eclipses from "../assets/eclipses.json";
@@ -211,7 +211,7 @@ $("#when .months").setAttribute("d", Array.from({ length: 12 }, (_, i) => { cons
 let shown = "";
 function readout(years: number): void {
   arm.setAttribute("transform", `rotate(${((years * 360) % 360).toFixed(1)} 32 32)`);
-  const text = formatJd(EPOCH.jdn + years * TROPICAL_YEAR);
+  const text = formatJd(EPOCH.jdn + years * MACHINE_YEAR);
   if (text !== shown) { shown = text; $("#date").textContent = text; }
   if ((now.close ?? 0) > 0.1) $("#tally").textContent = `You just moved its sky ${years.toFixed(1)} years, with every wheel in step.`;
 }
@@ -263,7 +263,7 @@ function eclipse(years: number): void {
   const g = GLYPHS.get(s.sarosCell);
   $("#eclipse").classList.toggle("hot", !!g);
   $("#glyph").textContent = !g ? "nothing this month" : g.lunar && g.solar ? "Σ and Η: possible eclipses of the Moon and the Sun" : g.lunar ? (s.sarosCell === 20 ? "Σ, a possible eclipse of the Moon, at the 6th hour of the night" : "Σ: a possible eclipse of the Moon") : "Η: a possible eclipse of the Sun";
-  const month = TROPICAL_YEAR / RATE.moonSynodic, start = EPOCH.jdn + years * TROPICAL_YEAR - (s.sarosMonthsElapsed % 1) * month;
+  const month = MACHINE_YEAR / RATE.moonSynodic, start = EPOCH.jdn + years * MACHINE_YEAR - (s.sarosMonthsElapsed % 1) * month;
   const due = (r: { jd: number; type: string }) => r.jd >= start && r.jd < start + month && r.type[0] !== "N";
   const moon = eclipses.lunar.find(due), hit = moon ?? eclipses.solar.find(due);
   const kind = (t: string) => (t[0] === "T" ? "total" : t[0] === "A" ? "annular" : t[0] === "H" ? "hybrid" : "partial");
@@ -436,6 +436,6 @@ Object.assign(window, {
   __apart: {
     stage, beats, get ready() { return started && !!stage && (lumpLost || stage.lump) && !!stage.parts.size && [...stage.parts.values()].some((x) => x.lines.length); },
     go(id: string, at: number) { const q = place(id, at); jump(q); p = q; stage?.resize(); paint(); return p; },
-    get p() { return p; }, sky, explorer, civil: (y: number) => { const c = jdToCivil(EPOCH.jdn + y * TROPICAL_YEAR); return `${c.day}/${c.month}/${formatYear(c.year)}`; },
+    get p() { return p; }, sky, explorer, civil: (y: number) => { const c = jdToCivil(EPOCH.jdn + y * MACHINE_YEAR); return `${c.day}/${c.month}/${formatYear(c.year)}`; },
   },
 });

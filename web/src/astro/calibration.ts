@@ -11,7 +11,7 @@ import * as Astronomy from "astronomy-engine";
 import { timeFromJd, meanSunLon, moonApogeeLon, moonNodeLon } from "./truth";
 import { julianToJdn } from "./jd";
 import { RATE, SPIRAL_START_DEG, anomalyCorrection, metonicCellInfo } from "../mech/mechanism";
-import { TROPICAL_YEAR } from "./jd";
+import { MACHINE_YEAR } from "./jd";
 import { EYU_PER_MONTH, FULL_MOON_OFFSET, NEW_MOON_OFFSET } from "./eym";
 
 /** Where the full moon falls in a Saros cell (Freeth 2014: a month opens at the first crescent, 0 EYu; full moon 17; new moon 36). */
@@ -42,7 +42,7 @@ function geoLon(body: Astronomy.Body, t: Astronomy.AstroTime): number {
 }
 
 /** Synodic months between two JDs using the machine's own ratio. */
-const SYNODIC_DAYS = 365.24218967 / RATE.moonSynodic;
+const SYNODIC_DAYS = MACHINE_YEAR / RATE.moonSynodic;
 
 /** Julian Day of the first new Moon after the autumnal equinox of astronomical year `year`: the start of a
  *  Corinthian year (Phoinikaios), since Apellaios, the last month, "normally" began "with the last new Moon
@@ -89,10 +89,10 @@ export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): Calibratio
   const metMonths = (epochJdn - METONIC_CYCLE_START) / SYNODIC_DAYS - CRESCENT_AFTER_NEW;
   const metonicIdx = mod(metMonths, 235);
   const metonicYear0 = metonicCellInfo(Math.floor(metonicIdx) + 1).year;
-  // Games: set once, pointing straight down at the start of that Metonic cycle, then a quarter turn a solar year
+  // Games: set once, pointing straight down at the start of that Metonic cycle, then a quarter turn a year
   // (later cycles do not restart it: 19 years is not a whole number of Olympiads)
-  const gamesU = (epochJdn - METONIC_CYCLE_START) / TROPICAL_YEAR;         // years since the pointer pointed down
-  const gamesYear0 = mod(gamesU - 8 / 90, 4) + 1;                          // fractional: year 1 opens 8 degrees later
+  const gamesU = (epochJdn - METONIC_CYCLE_START) / MACHINE_YEAR;         // years since the pointer pointed down
+  const gamesYear0 = mod(gamesU - 5.6 / 90, 4) + 1;                        // fractional: year 1 opens 5.6 degrees later (GAMES_TILT in tools/gen_dial_textures.py)
   // Callippic (conjectural): four Metonic cycles, counted from the cycle nearest Callippus's first period of 330 BC
   const callStart = METONIC_CYCLE_START - 6 * cycleDays;
   const callippicF = mod((epochJdn - callStart) / cycleDays, 4);            // quarters, 0..4
@@ -107,12 +107,12 @@ export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): Calibratio
       // Back dials (tools/gen_dial_textures.py, drawn seen from the back): a pointer set to `deg` faces the
       // front-view angle -deg, and a back-view angle a is the front-view angle 180 - a. The Metonic
       // opens at the bottom, the Saros at the top, and both run clockwise seen from the back. The Exeligmos dial's blank sector opens at 60
-      // degrees (back view) and its sectors run clockwise. The Games dial's year 1 opens at -82 degrees
-      // and its years run anticlockwise; the Callippic dial, its mirror, opens at 262 and runs clockwise.
+      // degrees (back view) and its sectors run clockwise. The Games dial's year 1 opens at -84.4 degrees
+      // and its years run anticlockwise; the Callippic dial stands square, opens at 270 and runs clockwise.
       metonic: SPIRAL_START_DEG.metonic - (metonicIdx / 47) * 360, saros: SPIRAL_START_DEG.saros - (sarosIdx / 55.75) * 360,
       exeligmos: -(120 + mod(sarosPos / 223, 3) * 120),
       games: 90 * gamesU - 270,
-      callippic: 82 - callippicF * 90,
+      callippic: 90 - callippicF * 90,
     },
     metonicMonth0: metonicIdx + 1, metonicYear0, callippicQuarter0, callippicYears0: callippicF * 19, gamesYear0,
     sarosMonth0: sarosIdx + 1, exeligmos0, egyptianDay0,

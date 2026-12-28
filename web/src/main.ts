@@ -1,7 +1,7 @@
 import { Viewer, REDUCE_MOTION, type Theme } from "./scene/viewer";
 import { EPOCHS, mechanismState, zodiacAt, type MechanismState, type Calibration } from "./mech/mechanism";
 import { ownTurn } from "./mech/gearGraph";
-import { civilToJdn, formatJd, TROPICAL_YEAR } from "./astro/jd";
+import { civilToJdn, formatJd, MACHINE_YEAR } from "./astro/jd";
 import { drawMoon } from "./ui/moon";
 import { calibrate, CELL_FULL_MOON, type CalibrationSet } from "./astro/calibration";
 import { loadCanon, nextEclipse, prevEclipse, eclipsesBetween, describeType, skyState, moonLibration, type EclipseRow } from "./astro/truth";
@@ -70,7 +70,7 @@ try {
   if (new URLSearchParams(location.search).get("webgl") === "0") throw new Error("webgl disabled by ?webgl=0");
   viewer = new Viewer({
     canvas,
-    url: "./models/antikythera.glb?v=e1054d05",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
+    url: "./models/antikythera.glb?v=eff6596c",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
     onProgress: (loaded, total) => {
       const mb = (n: number) => (n / 1048576).toFixed(1);
       progressLine = `loading the mechanism<span class="sub">${total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`} · 69 gears, 17 trains</span>`;
@@ -261,7 +261,7 @@ const PLATES: Record<string, [string, string]> = {
 function caption(): void {
   if (currentTheme() !== "manuscript") return;
   const el = $("#plate-caption");
-  const date = formatJd(epoch.jdn + years * TROPICAL_YEAR);
+  const date = formatJd(epoch.jdn + years * MACHINE_YEAR);
   const no = (n: string) => `<span class="plate-no">Plate ${n}</span>`;
   if (stageEl.classList.contains("sky")) {
     const held = $<HTMLInputElement>("#expose").checked ? ", the trails held open" : "";
@@ -324,7 +324,7 @@ function setPlaying(on: boolean, spd?: number): void {
 }
 /** This Saros cell's full moon and new moon (machine time): 17 and 36 of its 38 EYu (Freeth 2014). */
 function cellMoons(s: MechanismState): [number, number] {
-  const SYN = TROPICAL_YEAR / (235 / 19);
+  const SYN = MACHINE_YEAR / (235 / 19);
   const fm = s.jd + (CELL_FULL_MOON - (s.sarosMonthsElapsed % 1)) * SYN;
   return [fm, fm + (19 / 38) * SYN];
 }
@@ -358,8 +358,8 @@ const onboarding = new Onboarding({
   },
   jumpNextLunarEclipse: () => {
     if (!canon) return;
-    const r = nextEclipse(canon.lunar, epoch.jdn + years * TROPICAL_YEAR + 0.5);
-    if (r) setYears((r.jd - epoch.jdn) / TROPICAL_YEAR);
+    const r = nextEclipse(canon.lunar, epoch.jdn + years * MACHINE_YEAR + 0.5);
+    if (r) setYears((r.jd - epoch.jdn) / MACHINE_YEAR);
   },
   setEpoch: (id) => { $<HTMLSelectElement>("#epoch").value = id; $<HTMLSelectElement>("#epoch").dispatchEvent(new Event("change")); },
   fragment: showFragment,
@@ -570,7 +570,7 @@ function update(force = false): void {
   const zod = zodiacAt(trueSun);
   const pp = parapegmaAt(trueSun);
   const ppRow = pp.ahead === 0
-    ? `${pp.letter} · ${pp.event}${pp.status === "restored" ? " (restored)" : ""}${pp.nameRestored ? " (name restored)" : ""}`
+    ? `${pp.letter} · ${pp.event}${pp.status === "restored" || pp.status === "figure" ? " (restored)" : ""}${pp.nameRestored ? " (name restored)" : ""}`
     : `${pp.letter} in ${pp.ahead.toFixed(1)}°: ${pp.event}`;
   setDl($("#front-dl"), [
     ["Sun", `${fmt(trueSun, 1)}° · ${zod.sign.split(" ")[0]} ${fmt(zod.deg, 1)}°`],
@@ -715,7 +715,7 @@ saveBtn.addEventListener("click", async () => {
   try {
     const blob = sky ? await canvasToBlob($<HTMLCanvasElement>("#cosmos-stage")) : await viewer.snapshot();
     const view = sky ? "sky" : viewer.fragmentShown && viewer.fragmentAlpha >= 0.98 ? "fragment-a" : viewer.currentView;
-    downloadBlob(blob, snapshotName(view, formatJd(epoch.jdn + years * TROPICAL_YEAR)));
+    downloadBlob(blob, snapshotName(view, formatJd(epoch.jdn + years * MACHINE_YEAR)));
     saveBtn.textContent = "save this view";
   } catch {
     saveBtn.textContent = "could not save";
@@ -740,22 +740,22 @@ viewer.onView = (name) => {
 document.querySelectorAll<HTMLButtonElement>("[data-jump]").forEach((b) =>
   b.addEventListener("click", () => {
     if (!canon) return;
-    const jd = epoch.jdn + years * TROPICAL_YEAR;
+    const jd = epoch.jdn + years * MACHINE_YEAR;
     const [dir, kind] = (b.dataset.jump as string).split("-");
     const rows = kind === "solar" ? canon.solar : canon.lunar;
     const r = dir === "next" ? nextEclipse(rows, jd + 0.5) : prevEclipse(rows, jd - 0.5);
-    if (r) setYears((r.jd - epoch.jdn) / TROPICAL_YEAR);
+    if (r) setYears((r.jd - epoch.jdn) / MACHINE_YEAR);
   }),
 );
 $("#goto").addEventListener("click", () => {
   const y = parseInt($<HTMLInputElement>("#goto-year").value, 10);
-  if (Number.isFinite(y)) setYears((civilToJdn(y, 1, 1) - epoch.jdn) / TROPICAL_YEAR);
+  if (Number.isFinite(y)) setYears((civilToJdn(y, 1, 1) - epoch.jdn) / MACHINE_YEAR);
 });
 // the present day on the visitor's own calendar, turned into a Julian Day like every other date here
 $("#today").addEventListener("click", () => {
   const now = new Date();
   const jdn = civilToJdn(now.getFullYear(), now.getMonth() + 1, now.getDate());
-  setYears((jdn - epoch.jdn) / TROPICAL_YEAR);
+  setYears((jdn - epoch.jdn) / MACHINE_YEAR);
 });
 renderInspector($("#inspector"), null, (ids) => viewer.isolate(ids));
 // clicking a gear does what choosing its train in the column does, through the row itself so the two never disagree

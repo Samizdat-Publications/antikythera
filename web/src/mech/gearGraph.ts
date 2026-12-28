@@ -10,7 +10,7 @@
  *       pin_follower  {epicycle, cx, cy, d} theta = atan2(cy + d sin t, cx + d cos t)
  *       chain         {from, ratio, carrierFrom, carrierTo}  theta = ratio*t (+ carrier terms)
  *       differential  {a, b, axis}          theta_x = theta_a - theta_b
- *       spiral        {rate, turns, r0, pitch} follower pin slides: x = r0 + pitch*((phase - rate*years) mod turns),
+ *       spiral        {rate, turns, r0, pitch} follower pin slides: x = spiralGroove(r0, pitch, (phase - rate*years) mod turns),
  *                     the turns its pointer has made since cell 1 (rate is negative: these pointers turn
  *                     anticlockwise seen from the front), phase the turns already made at the epoch
  *   am_order      evaluation order (0 linear, 10 devices, 20+ chains, 30 differential, 40 spiral)
@@ -21,7 +21,7 @@
  * Pointers additionally carry an assembly offset (calibration, degrees clockwise) set at runtime.
  */
 import type { Object3D } from "three";
-import { SPIRAL_START_DEG, leapDays } from "./mechanism";
+import { SPIRAL_START_DEG, leapDays, spiralGroove } from "./mechanism";
 
 const TAU = Math.PI * 2;
 /** Where 0 degrees of Aries stands on the Zodiac dial: at the top, 90 degrees anticlockwise from +X seen from the front
@@ -188,7 +188,7 @@ export class GearGraph {
       if (!c) {
         const angle = -TAU * n.rateRel * years + (this.phases.get(n.id) ?? 0);
         if (n.id === "calendar_ring" && this.calendar0 !== null) {
-          // 365 days to a ring, 365.2422 to a turn of the Date pointer: the owner slips the ring back a day every four years
+          // 365 days to a ring, 365¼ to a turn of the Date pointer: the owner slips the ring back a day every four years
           n.object.rotation.z = this.calendar0 + leapDays(years) * TAU / 365;
         } else if (n.kind === "contrate") n.object.rotation.x = angle;
         else n.object.rotation.z = angle;
@@ -225,7 +225,7 @@ export class GearGraph {
         case "spiral": {
           const turns = c.turns as number;
           const t = (((this.spiralPhase.get(n.id) ?? 0) - (c.rate as number) * years) % turns + turns) % turns;
-          n.object.position.x = (c.r0 as number) + (c.pitch as number) * t;
+          n.object.position.x = spiralGroove(c.r0 as number, c.pitch as number, t);
           break;
         }
       }

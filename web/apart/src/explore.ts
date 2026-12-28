@@ -160,7 +160,7 @@ export class Explorer {
         back_upper_dial: ["19-year calendar", "A spiral of 235 months in five turns.", true, "Found in the wreck, in part"], back_lower_dial: ["Eclipse spiral", "223 months in four turns, with a mark where an eclipse is possible.", true, "Found in the wreck, in part"],
         parapegma_upper: ["Star calendar, upper plate", "When which stars rise and set.", true, "Found in the wreck, in part"], parapegma_lower: ["Star calendar, lower plate", "When which stars rise and set.", true, "Found in the wreck, in part"],
         calendar_clip: ["Clip", "One of four around the calendar ring, as the 2021 team draws them. They hold the ring down and let it be lifted out."],
-        thumb_catch: ["Thumb catch", "One of four at the corners of the front plate, which they hold on."],
+        thumb_catch: ["Thumb catch", "One of four at the corners of the front plate. Behind each, a bolt slides across the joint and holds the plate to the star calendar, as the 2021 team draws it."],
         // what holds the wheels: Freeth et al. 2021, supplement 5.2, 5.3 and 6.2
         pillars: ["Pillars", "Four short and four long, standing on the main wheel to carry the plates in front of it. Two of each survive, one of the long ones only as a stump, and marks on the wheel show where the others stood.", true, "Found in the wreck, in part"],
         strap: ["Strap", "A straight plate on the four short pillars. It rides round on the main wheel and carries wheels for Mercury and Venus.", false],

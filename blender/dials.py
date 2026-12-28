@@ -26,9 +26,10 @@ for p in (REPO + "\\python", REPO + "\\blender"):
         sys.path.insert(0, p)
 import mech.ratios as ratios     # noqa: E402
 import mech.layout as layout     # noqa: E402
+import mech.spiral as spiral     # noqa: E402
 import gear_gen                  # noqa: E402
 import structure                 # noqa: E402
-for _m in (ratios, layout, gear_gen, structure):
+for _m in (ratios, layout, spiral, gear_gen, structure):
     importlib.reload(_m)
 
 TAU = 2 * math.pi
@@ -47,10 +48,11 @@ sc = bpy.context.scene
 
 FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = SPEC["structure"]["back_plate_z"]
-PLATE_W, PLATE_H = 174.0, 324.0    # let into the case walls, which leave 162 x 322 showing
-BACK_SHOWN_W = 154.0          # the back plate between the rails at its sides, as wide against the dials as in Freeth 2014, Fig. 9
-PLATE_CY = -10.0
-CASE_W, CASE_H, CASE_D = 180.0, 340.0, FRONT_PLATE_Z - BACK_PLATE_Z + 21.0
+PLATE_W, PLATE_H = 174.0, 314.0    # let into the case walls, which leave 162 x 312 showing: the height of Freeth et al. 2021, Fig. 1a
+BACK_SHOWN_W, BACK_SHOWN_H = 156.8, 300.7     # the back plate inside the rails that hold it, as measured on Freeth 2014, Fig. 9
+PLATE_CY = -6.5
+DIAL_T = 0.3                  # how far the faces of the back dials stand off the plate: in his figures plate and dials are one sheet
+CASE_W, CASE_H, CASE_D = 180.0, 330.0, FRONT_PLATE_Z - BACK_PLATE_Z + 21.0
 # The Cosmos display is a set of flat rings on one level, flush with the Zodiac (2021 paper, Figs 5 to 7: a ring display does away
 # with the parallax that hands at different depths have). Each ring stands on four arms from the front end of its own tube; the arms
 # of an outer ring start further back, pass behind the rings inside it, and turn up to it at their ends
@@ -281,7 +283,7 @@ def spiral_dial_bm(sp, thick, uv_span, n=240):
     the ambient occlusion baked at its vertices has somewhere to live between the centre and the rim."""
     bm = bmesh.new()
     a0 = math.radians(180.0 - sp["start_deg"])                 # where the scale starts, seen from the front
-    r_at = lambda k: sp["r0"] + sp["pitch"] * (sp["turns"] + k / n) + 0.12
+    r_at = lambda k: spiral.groove(sp["r0"], sp["pitch"], sp["turns"] + k / n) - spiral.GROOVE / 2 + 0.12
     at = lambda r, k, z: bm.verts.new((r * math.cos(a0 + TAU * k / n), r * math.sin(a0 + TAU * k / n), z))
     lo, hi = [[at(r_at(k), k, z) for k in range(n + 1)] for z in (0.0, thick)]
     inner = r_at(0) - 1.5                                      # the largest circle clear of the spiral's step
@@ -358,20 +360,45 @@ def sphere_bm(r, u=32, v=16):
     return bm
 
 
+def stone_material(name, png, roughness):
+    """A stone with a pattern in it (tools/gen_surface_maps.py). A saved blend may still hold the plain one of that name: it goes."""
+    old = bpy.data.materials.get(name)
+    if old and not any(n.type == "TEX_IMAGE" for n in old.node_tree.nodes):
+        bpy.data.materials.remove(old)
+    return image_material(name, os.path.join(TEX, png), roughness=roughness, metallic=0.0)
+
+
 def bead_bm(r, back, u=32, v=16):
-    """A round bead of radius r, flat behind: cut off half a millimetre under the ring's face, which is `back` from its middle."""
+    """A round bead of radius r, flat behind: cut off half a millimetre under the ring's face, which is `back` from its middle.
+    Its picture lies flat over it, as wide as the bead."""
     bm = sphere_bm(r, u, v)
     cut = back - 0.5
     if cut > -r:
         res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, cut), plane_no=(0, 0, 1), clear_inner=True)
         bmesh.ops.holes_fill(bm, edges=[e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge)])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for lp in f.loops:
+            lp[uv].uv = (lp.vert.co.x / (2 * r) + 0.5, lp.vert.co.y / (2 * r) + 0.5)
     return bm
 
 
-def hand_bm(x0, tip, w, point, thick, z=0.0, ridge=0.25):
+def hand_bm(x0, tip, w, point, thick, z=0.0, ridge=0.25, both=False):
     """A hand along +x with parallel sides and a pointed end, as all three single hands are in Fig. 7: `point` is the length of
-    the end, and the front rises by `ridge` to a line down the middle."""
+    the end, and the front rises by `ridge` to a line down the middle. `both`: the inner end is pointed too."""
+    if both:
+        mid = (x0 + tip) / 2
+        bm = hand_bm(mid, tip, w, point, thick, z, ridge)
+        tail = hand_bm(mid, tip, w, point, thick, z, ridge)
+        for v in tail.verts:
+            v.co.x = 2 * mid - v.co.x
+        bmesh.ops.reverse_faces(tail, faces=tail.faces)
+        bm = merge(bm, tail)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        inside = [f for f in bm.faces if all(abs(v.co.x - mid) < 1e-6 for v in f.verts)]
+        bmesh.ops.delete(bm, geom=inside, context="FACES_ONLY")
+        return bm
     bm = bmesh.new()
     rim = [(x0, -w / 2), (tip - point, -w / 2), (tip, 0.0), (tip - point, w / 2), (x0, w / 2)]
     lo, hi = [[bm.verts.new((x, y, h)) for x, y in rim] for h in (z, z + thick - ridge)]
@@ -506,9 +533,9 @@ def build():
     silver = plain_material("MoonSilver", (0.9, 0.9, 0.92), roughness=0.3)
     black = plain_material("MoonBlack", (0.02, 0.02, 0.02), metallic=0.2, roughness=0.6)
     stones = {
-        "mercury": plain_material("Turquoise", (0.25, 0.75, 0.72), metallic=0.0, roughness=0.35),
-        "venus": plain_material("Lapis", (0.10, 0.20, 0.65), metallic=0.0, roughness=0.3),
-        "mars": plain_material("RedOnyx", (0.75, 0.15, 0.08), metallic=0.0, roughness=0.3),
+        "mercury": stone_material("Turquoise", "stone_turquoise.png", roughness=0.35),
+        "venus": stone_material("Lapis", "stone_lapis.png", roughness=0.3),
+        "mars": stone_material("RedOnyx", "stone_onyx.png", roughness=0.3),
         "jupiter": plain_material("Crystal", (0.92, 0.92, 0.95), metallic=0.1, roughness=0.15),
         "saturn": plain_material("Obsidian", (0.05, 0.05, 0.06), metallic=0.2, roughness=0.2),
     }
@@ -569,12 +596,23 @@ def build():
         o["am_role"] = "dial"
 
     # the four thumb catches at the corners of the dial (Fig. 7; the "little shields" of the Back Cover
-    # Inscription may refer to them, 2021 SI 2.3), fixed to the front plate
+    # Inscription may refer to them, 2021 SI 2.3), fixed to the front plate: round, with a rolled rim, a dished face and a
+    # small circle turned in the middle of it. Radii as measured on the figure; how far they stand out is not given
+    catch = [(0, 0), (4.95, 0), (5.3, 0.25), (5.45, 0.8), (5.35, 1.3), (5.05, 1.65), (4.65, 1.8), (4.2, 1.68), (3.9, 1.4), (3.75, 1.2),
+             (2.5, 1.02), (1.25, 0.95), (1.22, 0.8), (1.08, 0.8), (1.05, 0.95), (0, 0.95)]
     for k in range(4):
         cx, cy = (67.0 if k in (0, 3) else -67.0), (72.0 if k < 2 else -72.0)
-        tc = obj_from_bmesh(f"thumb_catch_{k}", merge(cylinder_bm(5.2, 0.0, 1.0, 40), cylinder_bm(2.4, 1.0, 1.8, 24)), c_frame, plate_mat)
+        tc = obj_from_bmesh(f"thumb_catch_{k}", lathe_bm(catch, 64), c_frame, plate_mat)
         tc.location = (cx, cy, FRONT_PLATE_Z + 0.75)
         tc["am_role"] = "plate"
+        # behind each, a bolt that slides across the joint and holds the square plate to its neighbour, in a strap (Fig. S25)
+        s, back = (1 if cy > 0 else -1), -0.02
+        bolt = merge(box_bm(5.2, 18.0, 1.0, 0.0, s * 76.3, back - 0.5), box_bm(15.0, 2.8, 0.5, 0.0, s * 77.6, back - 1.27))
+        for x in (-5.4, 5.4):
+            bolt = merge(bolt, box_bm(4.2, 2.8, 1.02, x, s * 77.6, back - 0.51))
+        cb = obj_from_bmesh(f"catch_bolt_{k}", bolt, c_frame, plate_mat)
+        cb.location = (cx, 0.0, FRONT_PLATE_Z - 0.75)
+        cb["am_role"] = "plate"
 
     # ---- back plate + spiral dials ----------------------------------------------------
     bp = obj_from_bmesh("back_plate", gridded(box_bm(PLATE_W, PLATE_H, 1.5, 0.0, PLATE_CY, 0.0), 6.0), c_frame, plate_mat)
@@ -584,15 +622,15 @@ def build():
     drill(bp, carry)
     bp["am_role"] = "plate"
     # the eclipse inscriptions, in the two corners at the right of the lower dial: ink laid a hair above the plate, which it goes with
-    ink = obj_from_bmesh("back_inscriptions", lettering_bm(DIALS["back_inscriptions"]["blocks"], L["g"].y, -0.75 - 0.2), c_frame,
+    ink = obj_from_bmesh("back_inscriptions", lettering_bm(DIALS["back_inscriptions"]["blocks"], L["g"].y, -0.75 - DIAL_T / 2), c_frame,
                          ink_material("Inscriptions", os.path.join(TEX, "back_inscriptions.png")), parent=bp)
     ink["am_found"] = 1
     for name, arb, sp in (("back_upper", "n", DIALS["spirals"]["metonic"]), ("back_lower", "g", DIALS["spirals"]["saros"])):
         md = dial_meta[name]
         m = image_material(name.capitalize(), os.path.join(TEX, name + ".png"), os.path.join(TEX, name + "_bump.png"))
-        bm = spiral_dial_bm(sp, 0.6, md["span_mm"])
+        bm = spiral_dial_bm(sp, DIAL_T, md["span_mm"])
         o = obj_from_bmesh(name + "_dial", bm, c_dial, m)
-        o.location = (L[arb].x, L[arb].y, BACK_PLATE_Z - 0.75 - 0.6)   # on the back face
+        o.location = (L[arb].x, L[arb].y, BACK_PLATE_Z - 0.75 - DIAL_T)   # on the back face
         bpy.context.view_layer.update()
         reach = sp["r0"] + sp["pitch"] * sp["turns"]
         drill(o, [h for h in ((x - L[arb].x, y - L[arb].y, r) for x, y, r in carry) if math.hypot(h[0], h[1]) < reach])
@@ -683,8 +721,8 @@ def build():
     ring.location.z = RING_Z - HOST_Z["true_sun_ptr"]
     ring["am_role"] = "pointer"; ring["am_pointer"] = "true_sun"
     arms("true_sun", "true_sun_ptr", ring)
-    x0 = RINGS["mercury"][0] + 0.6
-    ray = obj_from_bmesh("ptr_true_sun", hand_bm(x0, zod_in + 2.0, 1.5, 3.3, 0.6), c_ptr, gold, parent=ring)
+    # its inner end runs to the inner edge of Mercury's ring and is pointed as well (Fig. 7)
+    ray = obj_from_bmesh("ptr_true_sun", hand_bm(RINGS["mercury"][0] + 0.1, zod_in + 2.0, 1.5, 3.3, 0.6, both=True), c_ptr, gold, parent=ring)
     ray.location.z = SUN_Z                                # over the stones, and over the Date hand, which stands at almost the same angle all year
     ray["am_role"] = "pointer"
     ball = obj_from_bmesh("sun_ball", bead_bm(2.3, -1.9, 40, 20), c_ptr, gold, parent=ring)
@@ -742,7 +780,12 @@ def build():
     lid = flat_bm([circle(r_cap - 1.6, 160), circle(3.15, 48, r_ball), circle(10.0, 48)], face, z1 - face - up)
     lip = annulus_bm(3.15, 3.75, 48, 0.3, z1 - up)
     bmesh.ops.translate(lip, verts=lip.verts, vec=(r_ball, 0.0, 0.0))
-    cap = obj_from_bmesh("moon_cap", merge(merge(wall, lid), lip), c_ptr, plate_mat, parent=o)
+    # its back, a plate with a hole for the tubes, and on that a spacer round three quarters of a turn that keeps it steady against the
+    # next hand, the Dragon's: the mark where one was soldered survives on the back of the device (2021 SI 5.5.2, Fig. S16d)
+    floor = flat_bm([circle(r_cap - 1.6, 160), circle(2.9, 48)], 0.6, z0 - up)
+    bow = [math.radians(45 + 270 * i / 54) for i in range(55)]
+    spacer = flat_bm([[(5.6 * math.cos(a), 5.6 * math.sin(a)) for a in bow] + [(4.2 * math.cos(a), 4.2 * math.sin(a)) for a in bow[::-1]]], 0.27, z0 - 0.27 - up)
+    cap = obj_from_bmesh("moon_cap", merge(merge(merge(wall, lid), lip), merge(floor, spacer)), c_ptr, plate_mat, parent=o)
     cap["am_role"] = "pointer"
     r_dome, z_dome = 12.0, 46.5 + UP                            # the dome's radius in Fig. 7, its centre just under the face
     a_lo = math.asin((z1 - 0.3 - z_dome) / r_dome)
@@ -827,25 +870,31 @@ def build():
         o = obj_from_bmesh("ptr_" + pid, guide, c_ptr, bronze, parent=h)
         o.location.z = BACK_PLATE_Z - 5.8 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
-        # the pin: a head on the bar and a shank thin enough for the 0.8 mm groove, down into it
-        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.9, 0.1, 0.5, 24), cylinder_bm(0.38, 0.4, 4.7, 16)), c_ptr, dark, parent=o)
+        # the pin: a head on the bar and a shank thin enough for the groove, down into it
+        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.9, 0.1, 0.5, 24), cylinder_bm(0.45, 0.4, 4.9, 16)), c_ptr, dark, parent=o)
         length = sp["r0"] + sp["pitch"] * sp["turns"] + 8.0    # still well through the guide at the last turn
         bar = obj_from_bmesh("ptr_" + pid + "_bar", box_bm(length, 4.2, 2.2, 1.3 - length / 2, 0.0, 1.63), c_ptr, bronze, parent=pin)
         bar["am_role"] = "pointer"
-        # follower slides outward along the pointer as the spiral is traversed:
-        # x = r0 + pitch * (turns elapsed mod spiral turns); turns elapsed = -rate*y (the rate is negative),
-        # outward as the months pass. The web adds the turns made at the epoch (gearGraph.ts).
+        # the follower slides along the pointer as the groove takes it (mech/spiral.py): outward through the half of the dial
+        # struck from the second centre, and not at all through the half struck from the pointer's own arbor. Turns made =
+        # -rate*y (the rate is negative). The web adds the turns made at the epoch (gearGraph.ts).
         turns = sp["turns"]
-        expr = f"{sp['r0']} + {sp['pitch']} * (((({-float(rate)})*y) % {turns} + {turns}) % {turns})"
+        made, half = f"({-float(rate)!r}*y%{turns})", sp["pitch"] / 2
+        round_ = f"6.2831853*min({made}%1,.5)"
+        expr = f"sqrt(({sp['r0'] + half:.5g}+{sp['pitch']}*({made}//1))**2-({half}*sin({round_}))**2)-{half}*cos({round_})"
+        assert len(expr) < 256, len(expr)                  # as much as a driver takes
+        for y in (0.0, 1.1, 2.9, 7.77, 13.3, 17.9):
+            assert abs(eval(expr, {"y": y, "min": min, "sqrt": math.sqrt, "sin": math.sin, "cos": math.cos})
+                       - spiral.groove(sp["r0"], sp["pitch"], -float(rate) * y % turns)) < 1e-3
         add_driver_loc_x(pin, expr, master)
         pin["am_coupling"] = json.dumps({"type": "spiral", "rate": float(rate), "turns": turns, "r0": sp["r0"], "pitch": sp["pitch"]})
         pin["am_id"] = "pin_" + pid
         pin["am_order"] = 40
         pin["am_frame"] = host
-    # each subsidiary pointer ends at its dial's rim (SUBDIAL_R = 11.0 in tools/gen_dial_textures.py). The Exeligmos's survives:
+    # each subsidiary pointer ends just inside its dial's rim. The Exeligmos's survives:
     # 5.4 mm across and 1.0 thick (Freeth and Jones 2012, 2.8); the other two are made like it
-    for pid, host, reach in (("games", "o1", 10.6), ("callippic", "cal1", 10.6), ("exeligmos", "i1", 10.6)):
-        h = OBJ[host]
+    for pid, host in (("games", "o1"), ("callippic", "cal1"), ("exeligmos", "i1")):
+        h, reach = OBJ[host], DIALS["subdial_r"][pid] - 0.4
         o = obj_from_bmesh("ptr_" + pid, taper_bm(reach, 2.7, 1.0), c_ptr, bronze, parent=h)
         o.location.z = BACK_PLATE_Z - 2.45 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
@@ -858,17 +907,15 @@ def build():
              ("case_right", t, CASE_H, CASE_D, CASE_W / 2 - t / 2, PLATE_CY, zc, "y", 0.37),
              ("case_top", CASE_W, t, CASE_D, 0.0, PLATE_CY + CASE_H / 2 - t / 2, zc, "x", 0.0),
              ("case_bottom", CASE_W, t, CASE_D, 0.0, PLATE_CY - CASE_H / 2 + t / 2, zc, "x", 0.55)]
-    # rails holding the back plate in: they leave it showing as wide against its two dials as Freeth 2014, Fig. 9
-    # draws it (1362 px where the Saros dial reaches 610 px to the right of its centre), which is also what the
-    # inscriptions beside the lower dial take up. The dials cannot be made larger: the gearing fixes the distance
-    # between their centres, and they already interlock.
+    # rails holding the back plate in: they leave as much of it showing round its two dials as Freeth 2014, Fig. 9
+    # draws, so that the dials go right up to the edge on all four sides (correction received on 28 November 2026)
     in_w, in_h, rd = CASE_W - 2 * t, CASE_H - 2 * t, 7.5
-    rw = (in_w - BACK_SHOWN_W) / 2
+    rw, rh = (in_w - BACK_SHOWN_W) / 2, (in_h - BACK_SHOWN_H) / 2
     rz = BACK_PLATE_Z - 0.75 - rd / 2
     parts += [("case_rail_left", rw, in_h, rd, -in_w / 2 + rw / 2, PLATE_CY, rz, "y", 0.2),
               ("case_rail_right", rw, in_h, rd, in_w / 2 - rw / 2, PLATE_CY, rz, "y", 0.6),
-              ("case_rail_top", BACK_SHOWN_W, rw, rd, 0.0, PLATE_CY + in_h / 2 - rw / 2, rz, "x", 0.2),
-              ("case_rail_bottom", BACK_SHOWN_W, rw, rd, 0.0, PLATE_CY - in_h / 2 + rw / 2, rz, "x", 0.6)]
+              ("case_rail_top", BACK_SHOWN_W, rh, rd, 0.0, PLATE_CY + in_h / 2 - rh / 2, rz, "x", 0.2),
+              ("case_rail_bottom", BACK_SHOWN_W, rh, rd, 0.0, PLATE_CY - in_h / 2 + rh / 2, rz, "x", 0.6)]
     for name, w, hgt, d, cx, cy, cz, grain, shift in parts:
         o = obj_from_bmesh(name, gridded(box_bm(w, hgt, d, uv_span=120.0, grain=grain, uv_shift=shift), 9.0), c_case, wood)
         o.location = (cx, cy, cz)

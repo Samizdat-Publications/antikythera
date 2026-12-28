@@ -1,11 +1,13 @@
 """The back dials and plates against Freeth's figures and the correction received on 28 November 2026."""
 import math
 import os
+import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import gen_dial_textures as T  # noqa: E402
+from mech import spiral  # noqa: E402
 from mech.layout import solve_layout  # noqa: E402
 from mech.ratios import load  # noqa: E402
 
@@ -26,24 +28,68 @@ def test_the_excluded_day_numerals_fall_at_the_right_as_on_fragment_b():
         assert math.cos(a) > 0.2
 
 
+def test_the_spirals_are_half_circles_from_two_centres():
+    """Anastasiou et al. 2014; measured ray by ray on Freeth 2014, Fig. 9: on one side of each dial the turns are circles
+    about the pointer's arbor, on the other about a point half a pitch away, up for the Metonic and down for the Saros."""
+    for (r0, p, turns, start), sign in ((METONIC, 1), (SAROS, -1)):
+        for k in range(turns):
+            at = lambda t: (spiral.groove(r0, p, t) * math.cos(math.radians(start - 360 * t)),
+                            spiral.groove(r0, p, t) * math.sin(math.radians(start - 360 * t)))
+            first = [at(k + f / 100) for f in range(51)]
+            second = [at(k + 0.5 + f / 100) for f in range(50)]
+            assert all(abs(math.hypot(x, y - sign * p / 2) - (r0 + p * k + p / 2)) < 1e-9 for x, y in first)
+            assert all(abs(math.hypot(x, y) - (r0 + p * (k + 1))) < 1e-9 for x, y in second)
+        assert all(abs(spiral.groove(r0, p, t - 1e-9) - spiral.groove(r0, p, t + 1e-9)) < 1e-6 for t in (0.5, 1, 1.5, 2, 2.5, 3))
+
+
+def test_the_turns_lie_where_the_figure_has_them():
+    """Freeth 2014, Fig. 9, in mm at the scale of the two arbors: the groove on the side struck from the arbor, then the rim."""
+    for sp, grooves, rim in ((METONIC, (41.85, 48.65, 55.45, 62.3, 69.1), 75.3), (SAROS, (43.35, 51.1, 58.9, 66.65), 73.85)):
+        assert all(abs(spiral.groove(*sp[:2], k + 0.75) - g) < 0.1 for k, g in enumerate(grooves))
+        assert abs(T.spiral_edge(*sp, sp[3] - 270) - rim) < 0.1
+
+
 def test_the_two_dials_interlock_without_touching():
     d = L["n"].y - L["g"].y                            # both on the plate's centre line
     assert abs(L["n"].x) < 1e-9 and abs(L["g"].x) < 1e-9
     lower = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a)))
              for a in (k / 10 for k in range(3600)) for r in [T.spiral_edge(*SAROS, a)]]
     worst = min(math.hypot(x, y - d) - T.spiral_edge(*METONIC, math.degrees(math.atan2(y - d, x))) for x, y in lower if y > 40)
-    assert 0.25 < worst < 1.0                          # as large as they can be, and clear of each other
+    assert 0.4 < worst < 1.0                           # as large as they can be, and clear of each other
     # they do interlock: plain discs of their largest radii would overlap
     assert max(T.spiral_edge(*SAROS, a) for a in range(360)) + max(T.spiral_edge(*METONIC, a) for a in range(360)) > d + 3
 
 
-def test_the_dials_reach_the_edges_of_the_back_plate():
-    """As near as Freeth 2014, Fig. 9 has them: measured there from each dial's rim to the plate's edge, right and left,
-    at the scale of the Saros dial. The inscriptions need the room at the right."""
-    half = 154.0 / 2                                   # BACK_SHOWN_W in blender/dials.py
-    for sp, figure in ((METONIC, (2.9, 5.6)), (SAROS, (8.4, 3.6))):
-        reach = [max(T.spiral_edge(*sp, a) * math.cos(math.radians(a)) * s for a in range(360)) for s in (1, -1)]
-        assert all(abs(half - r - f) < 1.8 for r, f in zip(reach, figure))
+def built(name):
+    """A size the Blender build uses, read from its source."""
+    src = open(os.path.join(ROOT, "blender", "dials.py"), encoding="utf-8").read()
+    names, values = next(line for line in src.splitlines() if re.match(rf"([A-Z_]+, )*{name}\b.* = ", line)).split(" = ", 1)
+    return float(values.split("#")[0].split(", ")[names.split(", ").index(name)])
+
+
+def test_the_dials_go_right_up_to_the_edge_of_the_back_plate():
+    """All four sides, to within half a millimetre of Freeth 2014, Fig. 9 (correction received on 28 November 2026)."""
+    w, h, cy = built("BACK_SHOWN_W") / 2, built("BACK_SHOWN_H") / 2, built("PLATE_CY")
+    far = lambda sp, c, s: max(T.spiral_edge(*sp, a / 4) * f(math.radians(a / 4)) * s for a in range(1440) for f in [c])
+    top = cy + h - (L["n"].y + far(METONIC, math.sin, 1))
+    bottom = (L["g"].y - far(SAROS, math.sin, -1)) - (cy - h)
+    assert abs(top - 4.4) < 0.5 and abs(bottom - 4.2) < 0.5
+    for sp, right, left in ((METONIC, 2.9, 5.6), (SAROS, 8.4, 3.6)):
+        assert abs(w - far(sp, math.cos, 1) - right) < 2.2 and abs(w - far(sp, math.cos, -1) - left) < 2.2
+
+
+def test_the_small_dials_stand_where_the_figure_has_them():
+    """Freeth 2014, Fig. 9, seen from the back, from the arbor of the great dial they stand in. The Games dial's distance is
+    that of its gears, which the 2008 SI gives as 24.4 mm; the figure has it a millimetre nearer."""
+    seen = lambda a, b: (-(L[a].x - L[b].x), L[a].y - L[b].y)
+    for a, b, want, tol in (("i", "g", (24.04, 7.32), 0.05), ("cal", "n", (-19.86, -0.96), 0.05), ("o", "n", (23.43, -0.97), 1.1)):
+        got = seen(a, b)
+        assert math.hypot(got[0] - want[0], got[1] - want[1]) < tol, a
+    x, y = seen("i", "g")                              # the Exeligmos dial just clears the innermost turn of the Saros
+    for a in range(360):
+        px, py = x + T.EXELIGMOS_R * math.cos(math.radians(a)), y + T.EXELIGMOS_R * math.sin(math.radians(a))
+        t = ((T.SAROS_START - math.degrees(math.atan2(py, px))) % 360) / 360
+        assert math.hypot(px, py) < spiral.groove(T.SAROS_R0, T.SAROS_PITCH, t) - spiral.GROOVE / 2
 
 
 def test_the_dial_plate_is_square_and_the_parapegma_fills_the_rest():
@@ -51,9 +97,14 @@ def test_the_dial_plate_is_square_and_the_parapegma_fills_the_rest():
     assert T.DIAL_PLATE_HALF > 80.5                    # the dial opening's radius
     assert abs(2 * T.DIAL_PLATE_HALF - T.PLATE_SHOWN_W) < 2
     assert 0 < up["y0"] - T.DIAL_PLATE_HALF < 0.5 and 0 < -T.DIAL_PLATE_HALF - lo["y1"] < 0.5
-    # the shares of the plate's height in Freeth et al. 2021, Fig. 1a, measured off the figure: 23, 50 and 27%
-    shown = 322.0
-    assert abs((151 - up["y0"]) / shown - 0.226) < 0.02 and abs((lo["y1"] + 171) / shown - 0.276) < 0.02
+    # the shares of the front's height in Freeth et al. 2021, Fig. 1a, measured along the figure: 21.9, 52.3 and 25.8%
+    y0, y1 = T.FRONT_SHOWN
+    shown = y1 - y0
+    assert abs((y1 - T.DIAL_PLATE_HALF) / shown - 0.219) < 0.005 and abs(2 * T.DIAL_PLATE_HALF / shown - 0.523) < 0.005
+    assert abs((-T.DIAL_PLATE_HALF - y0) / shown - 0.258) < 0.005
+    # and the case leaves just that much showing: its boards are 9 mm thick
+    assert built("CASE_H") - 18 == shown and built("PLATE_CY") == (y0 + y1) / 2
+    assert abs(built("PLATE_CY") + built("PLATE_H") / 2 - up["y1"]) < 1e-9 and abs(built("PLATE_CY") - built("PLATE_H") / 2 - lo["y0"]) < 1e-9
 
 
 class Recorder(T.Dial):
@@ -127,10 +178,10 @@ def test_the_exeligmos_numerals_follow_the_rim(monkeypatch):
     """Freeth 2014, Fig. 4: Eta and Iota-stigma near the rim, tops outward."""
     D = drawn(monkeypatch, T.back_lower, XY["g"], XY["i"])
     cx, cy = -(XY["i"][0] - XY["g"][0]), XY["i"][1] - XY["g"][1]
-    said = {s: (x - cx, y - cy, a) for s, x, y, a, _ in D.said if math.hypot(x - cx, y - cy) < T.SUBDIAL_R}
+    said = {s: (x - cx, y - cy, a) for s, x, y, a, _ in D.said if math.hypot(x - cx, y - cy) < T.EXELIGMOS_R}
     assert set(said) == {"Η", "ΙϚ"}
     for x, y, a in said.values():
-        assert tops(x, y, a) == 1 and math.hypot(x, y) > 0.75 * T.SUBDIAL_R
+        assert tops(x, y, a) == 1 and math.hypot(x, y) > 0.75 * T.EXELIGMOS_R
 
 
 def test_the_excluded_days_stand_with_their_tops_outward(monkeypatch):
