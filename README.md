@@ -165,8 +165,9 @@ order and the conventions that must not drift.
 
 ## Attributions
 
-* Reconstruction: Freeth, Higgon, Dacanalis, MacDonald, Georgakopoulou & Wojcik, *A Model of the
-  Cosmos in the ancient Greek Antikythera Mechanism*, Sci. Rep. 11:5821 (2021), CC BY 4.0, and the
+* Reconstruction: Freeth, Higgon, Dacanalis, MacDonald, Georgakopoulou & Wojcik, [*A Model of the
+  Cosmos in the ancient Greek Antikythera Mechanism*](https://doi.org/10.1038/s41598-021-84310-w), Sci. Rep. 11:5821 (2021),
+  CC BY 4.0 (also [at PubMed Central](https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085/)), and the
   earlier papers (Freeth et al. 2006 and 2008, Freeth and Jones 2012, Freeth 2014). The front cover inscription, with 462
   for Venus and 442 for Saturn, is read by Anastasiou et al., Almagest 7.1 (2016).
 * Eclipse ground truth: "Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC)", Five
