@@ -290,9 +290,9 @@ function auto(dt: number): void {
   } else {
     const at = wanted(), b = beats[SPANS.indexOf(spanAt(at))], long = b.to - b.from;
     if (at > TOTAL - 0.01) { stopAuto(); return; }
-    // brisk: time to take in the picture and the heading. Whoever wants every word can pause it or slow it down
+    // brisk: time to take in the picture, the heading and the one line under it. Whoever wants every word can pause it or slow it down
     const words = count(b.el);
-    const seconds = b.id === "top" ? 2.5 : clamp(words / 8 + 1.5, 5, Math.max(9, long * 2.9));
+    const seconds = b.id === "top" ? 1.25 : clamp(words / 16 + 0.75, 2.5, Math.max(4.5, long * 1.45));
     carry += (long * view * dt * PACES[pace][0]) / seconds;
     const whole = Math.floor(carry);
     carry -= whole;
