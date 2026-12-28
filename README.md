@@ -168,13 +168,14 @@ order and the conventions that must not drift.
 * Reconstruction: Freeth, Higgon, Dacanalis, MacDonald, Georgakopoulou & Wojcik, [*A Model of the
   Cosmos in the ancient Greek Antikythera Mechanism*](https://doi.org/10.1038/s41598-021-84310-w), Sci. Rep. 11:5821 (2021),
   CC BY 4.0 (also [at PubMed Central](https://pmc.ncbi.nlm.nih.gov/articles/PMC7955085/)), and the
-  earlier papers (Freeth et al. 2006 and 2008, Freeth and Jones 2012, Freeth 2014). The front cover inscription, with 462
-  for Venus and 442 for Saturn, is read by Anastasiou et al., Almagest 7.1 (2016).
+  earlier papers (Freeth et al. 2006 and 2008, Freeth and Jones 2012, Freeth 2014, [Freeth 2019](https://doi.org/10.1057/s41599-018-0210-9)). The front cover
+  inscription, with 462 for Venus and 442 for Saturn, is read by Anastasiou et al., Almagest 7.1 (2016).
 * Eclipse ground truth: "Eclipse Predictions by Fred Espenak and Jean Meeus (NASA's GSFC)", Five
   Millennium Canon of Solar and Lunar Eclipses. Ephemeris: astronomy-engine (Don Cross, MIT).
 * Parapegma and front dial inscriptions: Bitsakis and Jones, "The Front Dial and Parapegma
   Inscriptions", Almagest 7.1 (2016), CC BY-NC 4.0. Eclipse inscriptions on the back plate: Freeth 2014, PLOS ONE 9(7),
-  CC BY 4.0, read and translated there by Charles Crowther.
+  CC BY 4.0, read and translated there by Charles Crowther, with the index letters as revised in Freeth 2019, Palgrave
+  Communications 5:7, CC BY 4.0.
 * The games and the calendar: Iversen 2017, Hesperia 86. The calendar ring's holes: Budiselic et al. 2020 (the
   measurements) and Woan & Bayley 2024 (their statistical analysis). The teeth: Edmunds 2011 (JHA 42) and
   Szigety & Arenas 2025 (a preprint simulating his error estimates).
