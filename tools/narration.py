@@ -99,11 +99,12 @@ TOUR = [
      "These are the loops a Greek epicycle predicts: the geometry Apollonius developed and Ptolemy later refined. "
      "The green ticks on the rim are the true sky, so you can see for yourself how close the bronze comes."),
     ("accuracy", "front",
-     "How good was it? Here a turn of the main wheel is a tropical year, so the mean Sun keeps time by construction, "
-     "and its band on the chart is only the real Sun's yearly swing about its mean. "
-     "The Moon, thanks to the pin and slot, stays within about three and a half degrees for some years either side of the epoch. "
+     "How good was it? Here a turn of the main wheel is three hundred and sixty-five and a quarter days, the year the machine keeps "
+     "by moving its calendar ring a day every fourth year. That makes the mean Sun fall behind by only a degree in a hundred and thirty years, "
+     "so its band on the chart is mostly the real Sun's yearly swing about its mean. "
+     "The Moon, thanks to the pin and slot, stays within about three degrees for ten years either side of the epoch. "
      "What remains is the evection and the variation, which the machine does not model, and a slow drift of about a degree "
-     "every eighteen years, because two hundred and fifty-four turns in nineteen years is not quite the Moon's true rate. "
+     "every twenty-two years, because two hundred and fifty-four turns in nineteen years is not quite the Moon's true rate. "
      "The planets keep the inscription's period relations exactly, but one epicycle each cannot follow their loops. "
      "Mars strays by up to fifty-two degrees, more than a sign and a half, within ten years of the epoch, and the machine brings its "
      "loops round every two point one four years like clockwork, where the real ones come anywhere from two point oh nine "

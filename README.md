@@ -92,7 +92,7 @@ Every state is in the address: `?view=front|back|iso|crank|pinslot|front-close|b
   the surviving Saros dial (Freeth 2014 Tables S1, S2).
 * The eclipse ledger holds each month the machine predicts against 23,962 rows of NASA's Five
   Millennium Canon, and says plainly when the machine is wrong.
-* 168 tests in all: `cd python && python -m pytest` (82), `cd web && npx vitest run` (59), `npm run apart:test` (27).
+* 239 tests in all: `cd python && python -m pytest` (151), `cd web && npx vitest run` (61), `npm run apart:test` (27).
 
 ## How it is built
 
@@ -185,8 +185,8 @@ order and the conventions that must not drift.
   Layout reference: Thomas Weibel's CC BY reconstruction (thomasweibel.ch).
 * Narration: ElevenLabs, the library voice "David - Documentary".
 
-The parapegma's Greek wording is a schematic reconstruction; the index letters stand where Bitsakis and Jones
-2016 place them, and the Saros glyphs carry an hour only in the 15 cells where it can still be read (see NOTES.md).
+The parapegma's lines are worded as in Fig. 1a of the 2021 paper, what is restored in a fainter ink; the index letters
+stand where Bitsakis and Jones 2016 place them, with five more from the 2021 paper's Fig. 7, and the Saros glyphs carry an hour only in the 15 cells where it can still be read (see NOTES.md).
 Built by Stewart Gregerson with Claude Code.
 
 ## Licence
