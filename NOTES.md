@@ -1142,3 +1142,22 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
   pictures side by side turned opposite ways.
 * **The marks on the planets' rings stay where they are.** `test_the_sun_pointer_meets_each_mark_when_its_event_comes` turns each planet's device through a whole cycle and finds the
   Sun pointer on each letter as its event comes. The paper's text asks for exactly that; its Fig. 7 draws the stations and elongations on the other side of the stone. The landing page says so.
+
+## 2026-12-28, thirteenth round: his whole list of papers, and the back plate measured
+
+* **Measure his figures, never judge them by eye.** Two earlier passes said the back plate matched Fig. 9 of 2014, and only its side margins did. Take the picture out of the PDF at its full
+  size (`pdfimages`), find the scale from a length the text gives, and compose ours beside it at the same scale.
+* **Go through the whole list of publications.** The paper of 2019 on the eclipse index letters had never been opened here, and it revises two lines of the drawing of 2014.
+* **The back spirals are half circles from two centres** (`python/mech/spiral.py`; the browser has the same in `spiralGroove`, `web/src/mech/mechanism.ts`; the Blender driver holds it as one
+  expression of under 256 characters, checked against Python as it is built). `groove(r0, pitch, turns)` is the distance from the arbor. Never go back to `r0 + pitch * turns`.
+* **Small dials, plate and case follow Fig. 9.** Arbor angles of o, p, cal, h and i in `data/gears.json` put the small dials where the figure has them; `PLATE_H` 314, `CASE_H` 330,
+  `PLATE_CY` -6.5. The plinth and floor of the exhibit went up 8.5 mm with the case.
+* **m1 turns over the front ends of the arbors n and cal**, so those two have no cap in front of the Main Plate.
+* **A turn of the main wheel is 365.25 days** (`MACHINE_YEAR` in `web/src/astro/jd.ts`; SI 6.4.2 and 6.4.4). It was the tropical year. The numbers in the walkthrough, its narration and the
+  landing page were measured again: `.playwright-mcp/cadgen/epoch/err.mjs <epoch JDN>` for the pointers, `aud.mjs` for the eclipse marks.
+* **Star calendar statuses**: `figure` is a letter that only Fig. 7 of 2021 gives a place, drawn in the faint ink of the restored ones.
+* **Draw at most two dial faces at a time**: `python tools/gen_dial_textures.py front_rings front_dial`. All of them at once ran out of memory. Run `gen_surface_maps.py` after.
+* **Only `surface.py` saves the .blend.** `dials.py`, `surface.py` and `export_glb.py` go in one Blender run, or the plates are lost.
+* **The CAD copy's back hands ride a cam** (`frame rim = track(...)` in the dial, `rides(...)` in the assembly), since the groove is no longer an even spiral. The track covers one turn from
+  just before the starting date.
+* **The bolts behind the front plate** (`catch_bolt_0..3`) travel with it on the main page (`stage.ts`). The Moon cap has a back plate and a spacer.
