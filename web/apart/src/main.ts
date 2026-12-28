@@ -276,7 +276,9 @@ let playing = false, pace = 0, carry = 0;
 /** Where Play last left the page: if it is somewhere else by the next frame, somebody moved it. */
 let ours: number | null = null;
 /** A move under way to a chosen place in the story. */
-let glide: { from: number; to: number; t: number; seconds: number } | null = null;
+let glide: { from: number; to: number; t: number; seconds: number; end?: boolean } | null = null;
+/** How long Play has rested on the last scene, whose button should be seen before the page moves on. */
+let rested = 0;
 const jump = (q: number) => scrollTo({ top: q * view, behavior: "instant" });
 /** Words in a scene, without the one line that stands in for them while it plays. */
 const count = (el: HTMLElement) => ((el.textContent ?? "").replace(el.querySelector(".gist")?.textContent ?? "", "")).trim().split(/\s+/).length;
@@ -286,10 +288,11 @@ function auto(dt: number): void {
   if (glide) {
     glide.t = Math.min(1, glide.t + dt / glide.seconds);
     jump(lerp(glide.from, glide.to, ease(glide.t)));
-    if (glide.t >= 1) glide = null;
+    if (glide.t >= 1) { const end = glide.end; glide = null; if (end) { stopAuto(); return; } }
   } else {
     const at = wanted(), b = beats[SPANS.indexOf(spanAt(at))], long = b.to - b.from;
-    if (at > TOTAL - 0.01) { stopAuto(); return; }
+    if (at > TOTAL - 0.01) { rested += dt * PACES[pace][0]; ours = scrollY; if (rested > 2) onward(); return; }
+    rested = 0;
     // brisk: time to take in the picture, the heading and the one line under it. Whoever wants every word can pause it or slow it down
     const words = count(b.el);
     const seconds = b.id === "top" ? 1.25 : clamp(words / 16 + 0.75, 2.5, Math.max(4.5, long * 1.45));
@@ -316,11 +319,18 @@ function travel(q: number): void {
   if (CALM.matches) { jump(q); return; }
   glide = { from, to: q, t: 0, seconds: clamp(0.7 + Math.abs(q - from) * 0.55, 0.9, 2.6) };
 }
+/** Past the last scene to the papers, so that the end of the story is not taken for the end of the page. */
+function onward(): void {
+  const papers = $("#papers"), top = papers.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(papers).scrollMarginTop || "0");
+  if (CALM.matches) { stopAuto(); papers.scrollIntoView(); return; }
+  ours = null;
+  glide = { from: scrollY / view, to: top / view, t: 0, seconds: 1.8, end: true };
+}
 function hop(way: 1 | -1): void {
   const at = glide?.to ?? wanted();
   const q = way > 0 ? HALTS.find((s) => s > at + 0.05) : HALTS.filter((s) => s < at - 0.05).at(-1);
   if (q !== undefined) travel(q);
-  else if (way > 0) { stopAuto(); $("#papers").scrollIntoView(); }
+  else if (way > 0) onward();
 }
 $("#play").addEventListener("click", (e) => { setPlaying(true); if (!(e as MouseEvent).detail) run.focus({ preventScroll: true }); });          // pressed from the keyboard, it hands on to the Pause key, since it is about to go
 run.addEventListener("click", () => { const on = !playing; stopAuto(); if (on && wanted() > TOTAL - 0.05) { jump(0); p = 0; } setPlaying(on); });
