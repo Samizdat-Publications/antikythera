@@ -101,11 +101,14 @@ def test_the_glyphs_stand_with_their_tops_outward_and_the_index_letter_inmost(mo
 
 
 def test_all_51_glyphs_carry_an_index_mark():
-    """Two alphabets and three further symbols, in months 213, 214 and 219 (Freeth 2014, Fig. 4 and Table S1)."""
+    """Two alphabets and three further symbols, in months 213, 214 and 219 (Freeth 2014, Fig. 4 and Table S1; 2019)."""
     marks = T.saros_index()
     assert len(marks) == 51 and len(set(marks.values())) == 51
     assert [marks[m] for m in (2, 102, 107, 208)] == [("Α", False), ("Ω", False), ("Α", True), ("Ω", True)]
-    assert all(marks[m][0] in T.EXTRA_INDEX for m in (213, 214, 219))
+    assert [marks[m][0] for m in (213, 214, 219)] == ["sym1", "sym2", "sym3"]
+    # 213 and 219 are cut in line 29. Of the sign for 214 nothing survives (2019), so its place is left empty: the
+    # 3 and 4 of the figures are stand-ins that "looked nothing like" the signs
+    assert T.EXTRA_INDEX["sym1"] and T.EXTRA_INDEX["sym3"] and not T.EXTRA_INDEX["sym2"]
 
 
 def test_a_restored_glyph_with_one_eclipse_keeps_the_hour_sign(monkeypatch):

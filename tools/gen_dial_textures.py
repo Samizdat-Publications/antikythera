@@ -136,13 +136,17 @@ def excluded_days():
 METONIC_EXCLUDED = excluded_days()
 
 # The index marks of the Saros glyphs: one alphabet, a second whose letters carry a bar, and three further symbols that
-# are not letters (Freeth 2014, Fig. 4). The first of the three survives in line 29 of the inscriptions beside the dial;
-# the other two are as the figure draws them. Strokes in a box one letter high, x to the right and y up.
+# are not letters (Freeth 2014, Fig. 4). The first and the last of the three are cut in line 29 of the inscriptions beside
+# the dial, and are drawn as traced there (Freeth 2019, Palgrave Communications 5, 7, Figs 2 and 6; he takes the last to be
+# month 219's). Of the second nothing survives, so its place stays empty: the 3 and 4 of his figures only stand in for
+# signs that, he says, looked nothing like them. Strokes in a box one letter high, x to the right and y up.
 EXTRA_INDEX = {
     "sym1": [[(-.32, .22), (-.24, .42), (-.04, .52), (.16, .42), (.18, .2), (.02, -.08), (-.5, -.46)], [(0, -.06), (.5, -.52)]],
-    "sym2": [[(-.26, .42), (0, .52), (.24, .36), (.16, .14), (-.04, .06), (.22, -.06), (.28, -.28), (.1, -.48), (-.14, -.48), (-.3, -.34)]],
-    "sym3": [[(.14, -.52), (.14, .52)], [(.14, .52), (-.36, -.12)], [(-.36, -.12), (.4, -.12)]],
+    "sym2": [],
+    "sym3": [[(-.42, .08), (-.58, .05), (-.57, -.2), (-.5, -.42), (-.28, -.46), (0, -.42), (.3, -.46), (.48, -.42), (.58, -.2), (.5, -.02)],
+             [(.02, -.05), (0, -.42)]],
 }
+EXTRA_WIDE = {"sym3": 1.2}                                     # of a letter's height; the others 0.9
 
 
 def saros_index():
@@ -744,7 +748,8 @@ def back_lower(g_xy, i_xy):
 
 # ------------------------------------------------------- the eclipse inscriptions
 # Beside the lower dial, at the right, the plate carries four short texts on the solar eclipses the dial predicts, each
-# followed by the index letters of the glyphs it speaks of and closed by a rule (Freeth 2014, Fig. 8; read, transcribed
+# followed by the index letters of the glyphs it speaks of and closed by a rule (Freeth 2014, Fig. 8, with lines 18 and 29
+# as revised in Freeth 2019, Palgrave Communications 5, 7, Figs 1, 2 and 7c; read, transcribed
 # and translated there by Charles Crowther). From the north the shadow ends in the south-west, "medium" and black; from
 # the north-north-west in the east, large and red; from the west in the east, medium and black; from the south in the
 # east, small and black. Lines 1 to 4 are the end of something else, too broken to read.
@@ -770,11 +775,11 @@ ECLIPSE_LINES = {
 # transcription gives it to the second alphabet, and so does the rule by which the letters are ordered (Fig. 7).
 ECLIPSE_INDEX = {
     9: [("Ν", None, False), ("Λ", "faint", True), ("Β", None, True), ("Φ", "faint", True)],
-    18: [("Ζ", None, False), ("Θ", "faint", True), ("Σ", "faint", True), ("Ρ", None, True), ("Χ", None, True)],
-    29: [("sym1", None, False), ("Π", "cut", False), ("Κ", None, False), ("Ζ", "faint", False), ("Φ", None, False)],
+    18: [("Ζ", None, False), ("Θ", "faint", True), ("Σ", "faint", True), ("Ρ", None, True)],
+    29: [("sym3", None, False), ("sym1", None, False), ("Π", "cut", False), ("Κ", None, False), ("Ζ", "faint", False), ("Φ", None, False)],
     36: [("Τ", None, False), ("Η", "cut", False), ("Θ", None, False), ("Ρ", "cut", False), ("Ψ", "faint", True)],
 }
-ECLIPSE_INDEX_PLACE = {9: (323, 503, 479), 18: (518, 708, 911), 29: (420, 693, 1452), 36: (303, 597, 1783)}
+ECLIPSE_INDEX_PLACE = {9: (323, 503, 479), 18: (518, 665, 911), 29: (353, 693, 1452), 36: (303, 597, 1783)}
 ECLIPSE_RULES = {9: (195, 497), 18: (515, 930), 29: (235, 1476), 36: (228, 1811)}       # left end and height; each runs to the plate's edge
 # The figure's scale and place: the plate's edge stands at x = 770 px there, and at 685 px right of the dial's centre in
 # Fig. 9, which gives the lettering's place against the whole dial; the dial's reach to the right (610 px there) sets mm.
@@ -820,7 +825,7 @@ def _cap_font():
 def _letter_w(c, cap):
     f, unit = _cap_font()
     if c in EXTRA_INDEX or c == " ":
-        return 0.9 * cap
+        return EXTRA_WIDE.get(c, 0.9) * cap
     box = f.getbbox(cut_forms(c))
     return (box[2] - box[0]) / unit * cap
 

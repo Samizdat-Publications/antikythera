@@ -1,4 +1,5 @@
-"""The eclipse inscriptions beside the lower back dial, against Freeth 2014 (PLOS ONE 9(7), e103275), Figs 7, 8 and 9."""
+"""The eclipse inscriptions beside the lower back dial, against Freeth 2014 (PLOS ONE 9(7), e103275), Figs 7, 8 and 9, and the
+index letters under them against his revision of 2019 (Palgrave Communications 5, 7), Figs 1, 2, 6 and 7c."""
 import math
 import os
 import re
@@ -20,8 +21,9 @@ PRINTED = {
     26: "λιώτην μ[έ]-", 27: "σαι, τὸ δὲ χρῶ-", 28: "μα μέλαν.",
     30: "ἀπὸ Νότου, περι-", 31: "ΐστανται δὲ καὶ", 32: "καταλήγουσιν", 33: "πρὸς Ἀπηλιώτην", 34: "μικράν, τὸ δὲ χρῶμα", 35: "μέλαν",
 }
-# the index letters under each text, first alphabet 1 and second 2
-GROUPS = {9: "Ν1 Λ2 Β1 Φ2", 18: "Ζ1 Θ2 Σ2 Ρ1 Χ1", 29: "sym1 Π2 Κ1 Ζ2 Φ1", 36: "Τ1 Η2 Θ1 Ρ2 Ψ2"}
+# the index letters under each text, first alphabet 1 and second 2, as revised in 2019 (Fig. 7c): the sign of month 219 was
+# found at the head of line 29, and Chi moved from line 18 to a text of which nothing is left
+GROUPS = {9: "Ν1 Λ2 Β1 Φ2", 18: "Ζ1 Θ2 Σ2 Ρ1", 29: "sym3 sym1 Π2 Κ1 Ζ2 Φ1", 36: "Τ1 Η2 Θ1 Ρ2 Ψ2"}
 
 
 def capitals(s):
@@ -54,7 +56,7 @@ def test_most_of_the_text_survives():
 
 
 def test_the_index_letters_are_the_glyphs_they_key():
-    """Fig. 7: solar eclipses in descending order of distance north of the node, with one letter out of its place."""
+    """2019, Fig. 7c: solar eclipses in descending order of distance north of the node, with one letter out of its place."""
     month = {mark: m for m, mark in T.saros_index().items()}
     glyph = {g.month: g for g in glyph_table()}
     north = lambda g: g.nm_dist if g.nm_node == "A" else -g.nm_dist
@@ -65,7 +67,19 @@ def test_the_index_letters_are_the_glyphs_they_key():
         solar = [glyph[month[m]] for m in marks]
         assert all(g.solar for g in solar)
         seen.append([north(g) for g in solar])
-    assert seen == [[15, 14, 13, 12], [10, 9, 11, 8, 7], [2, 1, 0, -1, -2], [-3, -4, -5, -6, -7]]
+    assert seen == [[15, 14, 13, 12], [10, 9, 11, 8], [3, 2, 1, 0, -1, -2], [-3, -4, -5, -6, -7]]
+    # the two texts with nothing left hold the rest, 5 and 4: 28 solar eclipses in all
+    assert sorted(north(g) for g in glyph_table() if g.solar and north(g) not in sum(seen, [])) == [4, 5, 6, 7, 16, 17, 18, 19, 20]
+
+
+def test_the_sign_at_the_head_of_line_29_is_the_one_he_traced():
+    """2019, Figs 2 and 6: wide, low, open at the top, on the line, just left of the sign like a 2."""
+    line = [p for p in T.eclipse_layout() if p.line == 29]
+    assert [p.mark for p in line[:2]] == ["sym3", "sym1"] and line[0].x < line[1].x
+    assert not line[0].faint and line[0].bar is None   # traced in the metal
+    pts = [q for s in T.EXTRA_INDEX["sym3"] for q in s]
+    wide, high = (max(q[k] for q in pts) - min(q[k] for q in pts) for k in (0, 1))
+    assert 1.0 < wide < 1.3 and 0.45 < high < 0.6 and min(q[1] for q in pts) < -0.4
 
 
 def shown_half():
