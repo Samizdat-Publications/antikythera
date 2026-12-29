@@ -1191,3 +1191,11 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **`outsideFragmentA`** (`web/src/mech/gearGraph.ts`) names what was found in Fragments B, C and D. With the scan up and only the found parts shown, those step aside, on both pages.
 * **A crown wheel's rate is the turns it makes about its own axle** (`python/mech/ratios.py`): q1 is 235/19 a year, not that plus its carrier's.
 * **To see which clips a change touches**, take one frame of every shot in `shots.json` and compare it with the same frame of the last film. Only `hero`, `cosmos`, `phase` (the window), `xray` and the view of what survives had changed.
+
+## 2026-12-29, sixteenth round: the corrections read through once more
+
+* **The same reader went through its own round's corrections**, eleven findings, all of which held up in some part. The front face as a whole was measured against three figures and agrees.
+* **The front plate comes out** (`CATCH_SLIDE`, `board_cuts` in `blender/dials.py`): a 2 mm shaft joins each catch to its bolt through a 6.1 mm slot, and beside the square plate the side boards are open to the front. The star calendar's plates stay in their grooves, and the strap stays on the dial's side of the joint, as Fig. S25 has it, so the bolt needs no socket on the next plate: it reaches behind it. `check_fit.py` slides the catches and lifts the plate.
+* **A plate that lifts away while the scan is being moved stays away** (`asideOthers` in `viewer.ts`). It used to come back over the wheels when the scan was cleared.
+* **A ray meets the mesh of a hidden wheel** in three.js, since only the wheel above it is marked hidden: `isShown` asks all the way up.
+* **Say "layer by layer" of the parts taken apart**, not "along its own axle": the two crown wheels lie across the rest.

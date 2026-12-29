@@ -57,7 +57,7 @@ running page; each opens the exhibit in that view.
 | | |
 |---|---|
 | [![The front dial](docs/landing/clips/view-front.webp)](https://antikytheraexhibit.com/exhibit/?view=front) **The front dial.** The zodiac, the Egyptian calendar (365 days, as the 2021 model has it), and the 2021 model's cosmos: rings for the planets, the true Sun and the date, with their index letters, under the Moon pointer and the Dragon Hand (the 2021 team's own suggestion: nothing of it survives). | [![The back dials](docs/landing/clips/view-back.webp)](https://antikytheraexhibit.com/exhibit/?view=back) **The back dials.** The Metonic and Saros spirals, cut as slots for the pointers' pins to ride in, with the games, Callippic and Exeligmos dials. |
-| [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/exhibit/?apart=1) **Taken apart.** Every wheel slides out along its own axis while the train keeps turning (the arbors and plates are left out), so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/exhibit/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
+| [![Taken apart](docs/landing/clips/view-apart.webp)](https://antikytheraexhibit.com/exhibit/?apart=1) **Taken apart.** The wheels slide apart, layer by layer, while the train keeps turning (the arbors and plates are left out), so the trains that share the great b1 wheel can be told apart. | [![Only what survives](docs/landing/clips/view-survives.webp)](https://antikytheraexhibit.com/exhibit/?survives=1) **Only what survives.** The thirty gears found in the fragments, solid; the thirty-nine reconstructed ones as ghosts. |
 | [![The sky it tracks](docs/landing/clips/view-sky.webp)](https://antikytheraexhibit.com/exhibit/?sky=1) **The sky it tracks.** The machine's cosmos drawn from its own gears; bronze is what the machine shows, verdigris the real sky. | [![The manuscript](docs/landing/clips/view-manuscript.webp)](https://antikytheraexhibit.com/exhibit/?theme=manuscript&view=front) **The manuscript.** The same exhibit as a scholar's copy of Ptolemy: parchment, iron-gall ink, red ochre, gold leaf for the Sun. |
 
 ## What a visitor can do
@@ -66,7 +66,7 @@ running page; each opens the exhibit in that view.
   or press the space bar; jump to the next eclipse, type a year, or press **today** and see how far
   twenty-two centuries have carried the pointers (the Sun about seventeen degrees, the Moon over a hundred).
 * Hover a gear for its tooth count and rate; click it to see its train alone. **Inside** lifts the
-  plates away; **Taken apart** spreads all 69 wheels along their axes, the train still turning; **only what
+  plates away; **Taken apart** spreads all 69 wheels out, layer by layer, the train still turning; **only what
   survives** shows the thirty gears found in the fragments with the reconstructed ones as ghosts; the
   Fragment A slider crossfades to the CT scan of the real bronze.
 * **Sky** draws the machine's own cosmos with the retrograde loops and the true sky beside it; the
@@ -92,7 +92,7 @@ Every state is in the address: `?view=front|back|iso|crank|pinslot|front-close|b
   the surviving Saros dial (Freeth 2014 Tables S1, S2).
 * The eclipse ledger holds each month the machine predicts against 23,962 rows of NASA's Five
   Millennium Canon, and says plainly when the machine is wrong.
-* 270 tests in all: `cd python && python -m pytest` (152), `cd web && npx vitest run` (91), `npm run apart:test` (27).
+* 271 tests in all: `cd python && python -m pytest` (152), `cd web && npx vitest run` (92), `npm run apart:test` (27).
 
 ## How it is built
 
@@ -122,7 +122,7 @@ the machine from the same arithmetic Blender did.
 
 Time is Julian Day throughout, on the proleptic Julian calendar for BC dates and astronomical years
 (205 BC is −204). The epoch is the full moon of 12 May 205 BC (Carman & Evans; Freeth, both 2014), with 22 Dec 178 BC
-(Voulgaris) as a switch; no ancient date passes through a JavaScript `Date`.
+(Voulgaris) as a switch. Every calculation runs on Julian Days, never on a JavaScript calendar date.
 
 ## Running
 
