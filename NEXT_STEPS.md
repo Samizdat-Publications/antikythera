@@ -1,21 +1,20 @@
 # Where things stand, and how to keep it
 
-_Updated 2026-12-26. Version 1.0 is finished, deployed and written up. Read this first in a new
+_Updated 2026-12-28. Version 1.0 is finished, deployed and written up. Read this first in a new
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
-## Live since 2026-12-26, all corrections in
+## Next: ask about going live
 
-The corrected machine is on antikytheraexhibit.com and the code is on GitHub: Pages deployment `57ae270a`; the last one before this round is `70a91749`. `tools/check-pages.mjs` passes on the
-live site. The record of what was corrected is `docs/ACCURACY-2026-12-25.md`.
+The site shows the machine of 2026-12-26 (Pages deployment `57ae270a`, code at `b3abab4`). Since then every point Dr. Freeth raised was measured again on his own figures, and a second
+reader went through the finished machine with his papers. What came out of it is built, filmed again and tested here, and recorded in `docs/ACCURACY-2026-12-28.md`.
+**None of it is on the site or on GitHub: both need a yes from Stewart.**
 
-1. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
-2. **One more check by a second reader before anyone is written to.** Stewart starts it, with the highest tier Antigravity offers. The brief is outside the repo; it needs a fresh copy of
-   the project first, since the last copy is from before the twelfth round.
+1. **After the yes:** `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.
+2. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
 3. After a deploy, ask for nothing on the live address until `tools/check-pages.mjs` has: it waits for the new version to reach every server. Asked too early, a server keeps the old
    clip under the new `?v=` for a week, which happened to `crank.mp4?v=18` in Chicago; the cure is the next number.
-4. Small and known: the case boards overlap at the corners in the drawing, the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm
-   off its bed. None of it shows. `docs/screens/` and `docs/landing/clips/view-inside.*` are pictures of older machines that no page links to.
+4. Small and known: the lugs' pins run half a millimetre into the bridge, and the calendar ring floats 0.05 mm off its bed. Neither shows.
 
 To ask Dr. Freeth one day: why Fig. 7 draws the stations and elongations on the other side of the stone (section 6 of the accuracy record). Ours follow the text, and a test holds them to it.
 
@@ -87,9 +86,8 @@ landing page (`docs/index.html`, 2026-10-23); the September page is in git histo
 
 - 2026-12-21: version 1.4 (live the same day), Tony Freeth's second set of corrections and real pins and slots
   (`docs/ACCURACY-2026-12-21.md`; NOTES.md, 2026-12-21). The landing page's clips, the README's
-  pictures, the Blender renders, the no-WebGL still and both share images were made again the same day. **Still showing
-  October's machine:** `docs/screens/` (linked from nowhere) and the clips in `docs/landing/` that the README does not use. The rest was
-  made again on 2026-12-25 (NOTES.md, fourth round).
+  pictures, the Blender renders, the no-WebGL still and both share images were made again the same day. `docs/screens/` (linked from nowhere)
+  was made again on 2026-12-28 with `tools/landing/screens.js`.
 - Next: the directed show, a four-minute one-button tour to stand in front of the walkthrough. The design and
   the script are in `docs/superpowers/specs/2026-12-21-directed-show-design.md`; build nothing until Stewart has
   approved it. Then the looks and the phone layout, then the student extras, then the release checks (Safari,

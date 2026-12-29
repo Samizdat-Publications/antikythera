@@ -74,8 +74,8 @@ def test_the_dials_go_right_up_to_the_edge_of_the_back_plate():
     top = cy + h - (L["n"].y + far(METONIC, math.sin, 1))
     bottom = (L["g"].y - far(SAROS, math.sin, -1)) - (cy - h)
     assert abs(top - 4.4) < 0.5 and abs(bottom - 4.2) < 0.5
-    for sp, right, left in ((METONIC, 2.9, 5.6), (SAROS, 8.4, 3.6)):
-        assert abs(w - far(sp, math.cos, 1) - right) < 2.2 and abs(w - far(sp, math.cos, -1) - left) < 2.2
+    for sp, right, left in ((METONIC, 2.8, 6.8), (SAROS, 8.2, 5.0)):
+        assert abs(w - far(sp, math.cos, 1) - right) < 0.5 and abs(w - far(sp, math.cos, -1) - left) < 0.5
 
 
 def test_the_small_dials_stand_where_the_figure_has_them():

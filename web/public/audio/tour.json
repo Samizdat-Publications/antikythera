@@ -60,9 +60,9 @@
   {
    "id": "backdials",
    "view": "back",
-   "text": "Turn the machine round. The upper spiral is the Metonic calendar: 235 months in five turns, nineteen years. Its month names belong to a Corinthian family of calendars, most likely that of Epirus, in north-west Greece. Inside it, a small dial counts the four-year cycle of the games: the Isthmia, Olympia, Nemea and Pythia, and two lesser games, the Naa at Dodona and the Halieia of Rhodes. A second, conjectural dial opposite it, of which no trace survives, is given to the seventy-six-year Callippic period. Each spiral pointer is a bar that slides through a guide on its arbor. A follower under its tip runs in the groove, so the tip always points to the current month.",
+   "text": "Turn the machine round. The upper spiral is the Metonic calendar: 235 months in five turns, nineteen years. Its month names belong to a Corinthian family of calendars, most likely that of Epirus, in north-west Greece. Inside it, a small dial counts the four-year cycle of the games: the Isthmia, Olympia, Nemea and Pythia, and two lesser games, the Naa at Dodona and the Halieia of Rhodes. A second, conjectural dial opposite it, of which no trace survives, is given to the seventy-six-year Callippic period. Each spiral pointer is a bar that slides through a guide on its arbor. A pin at its tip runs in the groove, and the current month is the cell just outside the pin. This scale starts at the bottom of its dial. The one below starts at the top.",
    "file": "audio/tour_backdials.mp3",
-   "duration": 59.28
+   "duration": 67.92
   },
   {
    "id": "saros",

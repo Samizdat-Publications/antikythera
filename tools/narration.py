@@ -76,8 +76,8 @@ TOUR = [
      "Inside it, a small dial counts the four-year cycle of the games: "
      "the Isthmia, Olympia, Nemea and Pythia, and two lesser games, the Naa at Dodona and the Halieia of Rhodes. "
      "A second, conjectural dial opposite it, of which no trace survives, is given to the seventy-six-year Callippic period. "
-     "Each spiral pointer is a bar that slides through a guide on its arbor. A follower under its tip runs in the groove, "
-     "so the tip always points to the current month."),
+     "Each spiral pointer is a bar that slides through a guide on its arbor. A pin at its tip runs in the groove, and the current month "
+     "is the cell just outside the pin. This scale starts at the bottom of its dial. The one below starts at the top."),
     ("saros", "back",
      "The lower spiral is the eclipse predictor. Its 223 cells are the months of a Saros, after which eclipses repeat. "
      "In Freeth's 2014 reconstruction, fifty-one cells carry glyphs, eighteen of which survive: "
