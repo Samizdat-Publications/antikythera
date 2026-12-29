@@ -6,8 +6,8 @@ deploy command._
 
 ## Next: ask about going live
 
-The site shows the machine of 2026-12-26 (Pages deployment `57ae270a`, code at `b3abab4`). Since then every point Dr. Freeth raised was measured again on his own figures, and a second
-reader went through the finished machine with his papers. What came out of it is built, filmed again and tested here, and recorded in `docs/ACCURACY-2026-12-28.md`.
+The site shows the machine of 2026-12-26 (Pages deployment `57ae270a`, code at `b3abab4`). Since then every point Dr. Freeth raised was measured again on his own figures, and two
+more readers went through the finished machine with his papers, the last one cold. What came out of it is built, filmed again and tested here, and recorded in `docs/ACCURACY-2026-12-28.md`.
 **None of it is on the site or on GitHub: both need a yes from Stewart.**
 
 1. **After the yes:** `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.

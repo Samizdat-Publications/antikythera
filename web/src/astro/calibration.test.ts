@@ -26,6 +26,11 @@ describe("setting the dials at the epoch", () => {
     expect(Math.floor(c.sarosMonth0)).toBe(119);        // a surviving solar glyph (Freeth 2014 Table S3B)
   });
 
+  it("counts the solar glyphs of three cycles as the exhibit states them: all 84 from 205 BC, 82 from 178 BC", () => {
+    const hits = EPOCHS.map((e) => { const a = auditSaros(e.jdn, calibrate(e.jdn).sarosMonth0, canon, 669); return [e.jdn, a.solar.predicted, a.solar.hits]; });
+    expect(hits).toEqual([[1646679, 84, 84], [1656764, 84, 82]]);
+  });
+
   for (const epoch of EPOCHS) {
     it(`audits one Saros against NASA's canon from the ${epoch.id} epoch`, () => {
       const c = calibrate(epoch.jdn);
