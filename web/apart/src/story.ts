@@ -5,6 +5,7 @@
 import { FOUND_YEARS } from "../../src/scene/fragment";          // the wheels stay as they were found while the scan is up
 import type { Look, RGB, Region } from "./stage";
 import { TRAINS } from "../../src/ui/inspector";
+import { outsideFragmentA } from "../../src/mech/gearGraph";
 
 const hex = (s: string): RGB => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) as RGB;
 /** The page's own white, faintly green; the two scenes that leave it do so for a reason, a blueprint and a night sky. */
@@ -57,9 +58,9 @@ export const KEYS: Key[] = [
   { beat: "wreck", at: 0.06, years: FOUND_YEARS, yaw: 18, scan: 1, region: RIGHT, regionNarrow: UP },                                   // the lump comes in behind the closed box, which then clears
   { beat: "wreck", at: 0.38, years: FOUND_YEARS, yaw: 13, pitch: 9, machine: 0, target: [-8, -18, 0], fit: [205, 200], light: 1.15 },
   { beat: "wreck", at: 0.95, years: FOUND_YEARS, yaw: 20 },
-  { beat: "xray", at: 0.35, years: FOUND_YEARS, scan: 0.4, machine: 1, shell: 0, faces: 0, focus: "found", fade: 1, trace: 0, yaw: 10, pitch: 9, fit: [200, 200], target: [-6, -17, 0], light: 1.9 },
+  { beat: "xray", at: 0.35, years: FOUND_YEARS, scan: 0.4, machine: 1, shell: 0, faces: 0, focus: "scan", fade: 1, trace: 0, yaw: 10, pitch: 9, fit: [200, 200], target: [-6, -17, 0], light: 1.9 },
   { beat: "xray", at: 0.95, years: FOUND_YEARS, yaw: 24, scan: 0.3 },
-  { beat: "found", at: 0.3, years: 0.19, scan: 0, trace: 0.6, light: 1.9, apart: 0.3, yaw: 56, pitch: 14, fit: [262, 216], target: [0, -12, 4] },
+  { beat: "found", at: 0.3, years: 0.19, scan: 0, focus: "found", trace: 0.6, light: 1.9, apart: 0.3, yaw: 56, pitch: 14, fit: [262, 216], target: [0, -12, 4] },
   { beat: "found", at: 0.95, years: 0.22, yaw: 42 },
   { beat: "whole", at: 0.36, years: 0.235, fade: 0, shell: 1, faces: 1, apart: 0, yaw: 36, pitch: 13, fit: [270, 372], target: [6, -6.5, "case_left"] },
   { beat: "whole", at: 0.95, years: 0.25, yaw: 24 },
@@ -155,6 +156,7 @@ export function sets(found: string[]): Record<string, Set<string>> {
   const moon = [...train("Sidereal Moon"), ...train("Lunar anomaly")];
   return {
     found: new Set(found),
+    scan: new Set(found.filter((id) => !outsideFragmentA(id))),
     power: new Set(["b1"]),
     moon1: new Set(["b2", "c1"]),
     moon2: new Set(["b2", "c1", "c2", "d1"]),

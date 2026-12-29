@@ -111,7 +111,7 @@
                 <summary>Exhibit</summary>
                 <div class="exhibit-body">
                   <label class="chk"><input type="checkbox" id="case" checked /> wooden case</label>
-                  <label class="chk" title="every wheel out along its own axis, still turning, so all 69 can be seen at once; the arbors and plates are left out"><input type="checkbox" id="apart" /> taken apart</label>
+                  <label class="chk" title="every wheel out along its own axis, the train still turning, so all 69 can be seen at once; the arbors and plates are left out"><input type="checkbox" id="apart" /> taken apart</label>
                   <label class="chk" title="the thirty gears found in the fragments; the thirty-nine that are reconstructed fade to ghosts"><input type="checkbox" id="survives" /> only what survives</label>
                   <label class="chk frag"><span>the real Fragment A</span><input type="range" id="fragment" min="0" max="100" value="0" aria-label="crossfade to the CT scan of Fragment A" title="crossfade to the CT scan of the real Fragment A (Ashkan Pakzad, CC BY 4.0)" /></label>
                   <button class="mini" id="save-view" title="save this view as a picture, larger than the screen">save this view</button>
@@ -148,6 +148,7 @@
                 <option value="voulgaris">22 Dec 178 BC · Voulgaris et al.</option>
               </select>
             </div>
+            <p class="foot" id="epoch-note" hidden>This is a date on Freeth's eclipse cycle, which begins in May 205 BC. Voulgaris and colleagues begin the cycle itself here, so this does not test their proposal.</p>
             <details class="travel">
               <summary>Travel <span class="hint">jump to an eclipse or a year</span></summary>
               <div class="row small"><span>eclipses</span>
@@ -200,7 +201,7 @@
           </section>
           <section class="panel">
             <details>
-              <summary>How accurate was it? <span class="hint">error over the centuries, eclipses hit and missed</span></summary>
+              <summary>How accurate was it? <span class="hint">error over eighty years, eclipses hit and missed</span></summary>
               <div class="chart-wrap"><canvas id="chart-moon" role="img" aria-label="chart: how far each pointer strays from the real sky, year by year either side of the epoch"></canvas></div>
               <div class="chart-legend cosmos-legend"></div>
               <p class="foot">Pointer error against the ephemeris, sampled every day: each band is the swing within one year. The ±6.5° pin-and-slot removes most of the Moon's equation of centre; what is left in the band is evection and variation, which the machine does not model.</p>

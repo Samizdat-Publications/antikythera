@@ -51,6 +51,13 @@ export function ownTurn(n: Pick<GearNode, "rate" | "rateRel" | "frame"> & { obje
   return { rate: Math.abs(carried ? n.rateRel : n.rate), carried, fixed: n.frame === "world" && Math.abs(n.rate) < 1e-9 };
 }
 
+/**
+ * What was found, but not in Fragment A: the Games wheel and the Metonic pointer are in Fragment B, the Moon's cap with
+ * the wheel in it in C, the 63 with its disc and the D-plate in D (Freeth and Jones 2012, 1.2). A scan of A shows none of it.
+ */
+export const outsideFragmentA = (name: string): boolean =>
+  /^(o1|arbor_o|ptr_games|ptr_metonic|ptr_metonic_bar|pin_metonic|q1|phase_axle|moon_cap|front_plate|thumb_catch_\d|catch_bolt_\d|r1|arbor_ve3|disk_venus|d_plate)$/.test(name);
+
 export class GearGraph {
   readonly nodes = new Map<string, GearNode>();
   readonly pointers = new Map<string, Object3D[]>();     // display -> pointer/ring objects

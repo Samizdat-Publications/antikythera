@@ -48,9 +48,11 @@ sc = bpy.context.scene
 
 FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = SPEC["structure"]["back_plate_z"]
-PLATE_W, PLATE_H = 174.0, 314.0    # let into the case walls, which leave 162 x 312 showing: the height of Freeth et al. 2021, Fig. 1a
+PLATE_W, PLATE_H = 174.0, 314.0    # the back plate, let into the case walls, which leave 162 x 312 showing: the height of Freeth et al. 2021, Fig. 1a
+FRONT_W = 2 * DIALS["dial_plate_half"]    # the front plate is as wide as it is tall, and the parapegma plates are as wide as it is (2021, Fig. S25)
 BACK_SHOWN_W, BACK_SHOWN_H = 156.8, 300.7     # how much of the back plate its frame leaves showing, as measured on Freeth 2014, Fig. 9
 PLATE_CY = -6.5
+R_WINDOW = 2.95           # of the window in the Moon's cap; the ball in it is 3.0 in radius
 # In Freeth's figures the back plate and its two dials are one flat sheet with the spirals cut in it (2014, Figs 4 and 11). Here the
 # dials are parts of their own, so that they can carry their lettering, and are let into the plate until the faces are level
 SHEET, GROOVE_D = 0.75, 0.6
@@ -234,13 +236,54 @@ def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None):
     return bm
 
 
-def board_bm(plans, grain, strip, flip=1):
+def carve(bm, cuts):
+    """The board with each of the solids in `cuts` taken out of it."""
+    c = bpy.context.scene.collection
+    tools = [obj_from_bmesh(f"_cut_{i}", b, c) for i, b in enumerate(cuts)]
+    ob = obj_from_bmesh("_board", bm, c)
+    for t in tools:
+        m = ob.modifiers.new("cut", "BOOLEAN")
+        m.operation, m.solver, m.use_self, m.object = "DIFFERENCE", "EXACT", True, t
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    out = bmesh.new()
+    out.from_mesh(me)
+    for o in (ob, *tools):
+        old = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.meshes.remove(old)
+    bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(out, verts=out.verts, dist=1e-4)
+    return out
+
+
+def board_cuts(side, axle, at):
+    """What is let into a board of the case, whose middle is `at`: each plate in a groove, with 0.05 mm to spare all round, and
+    through the right side the crank's axle."""
+    groove = lambda w, h, y, deep, z: box_bm(w + 0.1, h + 0.1, deep + 0.1, -at[0], y - at[1], z - at[2])
+    cuts = [groove(PLATE_W, PLATE_H, PLATE_CY, 1.5, BACK_PLATE_Z), groove(FRONT_W, PLATE_H, PLATE_CY, 1.5, FRONT_PLATE_Z)]
+    if side:                                                   # the Main Plate reaches only the two sides
+        bpy.context.view_layer.update()
+        mp = [OBJ["main_plate"].matrix_world @ mathutils.Vector(c) for c in OBJ["main_plate"].bound_box]
+        (x0, x1), (y0, y1), (z0, z1) = ((min(p[i] for p in mp), max(p[i] for p in mp)) for i in range(3))
+        cuts.append(groove(x1 - x0, y1 - y0, (y0 + y1) / 2, z1 - z0, (z0 + z1) / 2))
+    if axle:
+        bore = cylinder_bm(2.85, -9.0, 9.0, 48)
+        bmesh.ops.rotate(bore, verts=bore.verts, cent=(0, 0, 0), matrix=mathutils.Matrix.Rotation(math.pi / 2, 3, "Y"))
+        bmesh.ops.translate(bore, verts=bore.verts, vec=(0.0, axle.y - at[1], axle.z - at[2]))
+        cuts.append(bore)
+    return cuts
+
+
+def board_bm(plans, grain, strip, flip=1, cuts=()):
     """A board of the case, from (outline seen from the front, back, front) for each thickness of it. `grain`: "x" or "y", the way
     the wood runs (up the v of wood_case.png). The picture is laid once along the board, so the grain is long, and across it about
     `strip`, the middle of a plank in the picture, so that no seam shows."""
     bm = bmesh.new()
     for plan, z0, z1 in plans:
         bm = merge(bm, flat_bm([plan], z1 - z0, z0))
+    if cuts:
+        bm = carve(bm, cuts)
     bm = gridded(bm, 9.0)
     uv = bm.loops.layers.uv.verify()
     for f in bm.faces:
@@ -529,7 +572,7 @@ def build():
     cal_mid = 77.1                                            # the radius of the circle of holes, as measured on Fragment C
     day = [circle(0.35, 10, cal_mid * math.cos(TAU * k / 365 + TAU / 4), cal_mid * math.sin(TAU * k / 365 + TAU / 4)) for k in range(365)]
     bed = flat_bm([circle(80.6, 256), circle(DIALS["zodiac_r"][0] + 0.2, 192)] + day, 1.05)
-    ob = obj_from_bmesh("front_plate", merge(gridded(plate_with_hole_bm(PLATE_W, 2 * DIALS["dial_plate_half"], 80.5, 1.5, n=128), 9.0), bed),
+    ob = obj_from_bmesh("front_plate", merge(gridded(plate_with_hole_bm(FRONT_W, FRONT_W, 80.5, 1.5, n=128), 9.0), bed),
                         c_frame, plate_mat)
     ob.location.z = FRONT_PLATE_Z - 0.75
     ob["am_role"] = "plate"
@@ -564,7 +607,7 @@ def build():
     for name, pl in DIALS["parapegma_plates"].items():
         pm = dial_meta[name]
         m = image_material(name.capitalize(), os.path.join(TEX, name + ".png"), os.path.join(TEX, name + "_bump.png"))
-        bm = gridded(box_bm(PLATE_W, pl["y1"] - pl["y0"], 1.5, 0.0, (pl["y0"] + pl["y1"]) / 2 - pl["cy"], 0.0), 5.0)
+        bm = gridded(box_bm(FRONT_W, pl["y1"] - pl["y0"], 1.5, 0.0, (pl["y0"] + pl["y1"]) / 2 - pl["cy"], 0.0), 5.0)
         uv = bm.loops.layers.uv.verify()                       # planar, centred on the part of the plate that shows
         for f in bm.faces:
             for lp in f.loops:
@@ -766,8 +809,10 @@ def build():
     # the cap moves under the pointer, so the pointer's setting carries the window round with the ball
     wall = lathe_bm([(r_cap, z0 - up), (r_cap, z1 - 0.7 - up), (r_cap - 0.7, z1 - up), (r_cap - 1.6, z1 - up),
                      (r_cap - 1.6, z0 - up)], 160, closed=True)
-    lid = flat_bm([circle(r_cap - 1.6, 160), circle(3.15, 48, r_ball), circle(10.0, 48)], face, z1 - face - up)
-    lip = annulus_bm(3.15, 3.75, 48, 0.3, z1 - up)
+    # The window is a little narrower than the ball, whose middle lies behind it: from the front nothing shows round the ball, and its
+    # arbor stays hidden behind the cap (correction received on 28 November 2026)
+    lid = flat_bm([circle(r_cap - 1.6, 160), circle(R_WINDOW, 48, r_ball), circle(10.0, 48)], face, z1 - face - up)
+    lip = annulus_bm(R_WINDOW, R_WINDOW + 0.6, 48, 0.3, z1 - up)
     bmesh.ops.translate(lip, verts=lip.verts, vec=(r_ball, 0.0, 0.0))
     # its back, a plate with a hole for the tubes, and on that a spacer round three quarters of a turn that keeps it steady against the
     # next hand, the Dragon's: the mark where one was soldered survives on the back of the device (2021 SI 5.5.2, Fig. S16d)
@@ -912,7 +957,8 @@ def build():
             (ax, ay), (bx, by) = a, b
             q = [(sx * ax, -ay), (sx * bx, -by), (sx * bx, by), (sx * ax, ay)] if sx else [(-ax, sy * ay), (-bx, sy * by), (bx, sy * by), (ax, sy * ay)]
             return [(x - cx, y - cy) for x, y in q]
-        o = obj_from_bmesh(name, board_bm([(plan((ow, oh), (iw, ih)), z0, z1), (plan((iw, ih), (sw, sh)), z0, zp)], grain, strip, flip), c_case, wood)
+        cuts = board_cuts(bool(sx), a1.location if name == "case_right" else None, (cx, PLATE_CY + cy, zc))
+        o = obj_from_bmesh(name, board_bm([(plan((ow, oh), (iw, ih)), z0, z1), (plan((iw, ih), (sw, sh)), z0, zp)], grain, strip, flip, cuts), c_case, wood)
         o.location = (cx, PLATE_CY + cy, zc)
         o["am_role"] = "case"
 

@@ -103,6 +103,8 @@ def test_the_dial_plate_is_square_and_the_parapegma_fills_the_rest():
     assert abs((y1 - T.DIAL_PLATE_HALF) / shown - 0.219) < 0.005 and abs(2 * T.DIAL_PLATE_HALF / shown - 0.523) < 0.005
     assert abs((-T.DIAL_PLATE_HALF - y0) / shown - 0.258) < 0.005
     # and the case leaves just that much showing: its boards are 9 mm thick
+    src = open(os.path.join(ROOT, "blender", "dials.py"), encoding="utf-8").read()
+    assert 'FRONT_W = 2 * DIALS["dial_plate_half"]' in src and "plate_with_hole_bm(FRONT_W, FRONT_W," in src and "box_bm(FRONT_W, pl[" in src    # the metal too, not only what shows (2021, Fig. S25)
     assert built("CASE_H") - 18 == shown and built("PLATE_CY") == (y0 + y1) / 2
     assert abs(built("PLATE_CY") + built("PLATE_H") / 2 - up["y1"]) < 1e-9 and abs(built("PLATE_CY") - built("PLATE_H") / 2 - lo["y0"]) < 1e-9
 

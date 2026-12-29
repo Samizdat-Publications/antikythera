@@ -1,6 +1,7 @@
 // @ts-expect-error the pages have no node types, and only the tests read files
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { outsideFragmentA } from "./gearGraph";
 
 // the finished model itself: the names of its parts and what is marked as found
 const buf: Uint8Array = readFileSync(new URL("../../public/models/antikythera.glb", import.meta.url));
@@ -20,5 +21,14 @@ describe("the model file", () => {
   it("marks the crank, the dome of the Earth and the Date hand as proposed, and the Moon's cap as found", () => {
     expect(["crank_arm", "crank_knob", "earth_dome", "date_hand", "moon_ball"].map(found)).toEqual([0, 0, 0, 0, 0]);
     expect(found("moon_cap")).toBe(1);
+  });
+  it("marks the catch at the lower left and its bolt as found, the other three as proposed (2021, SI 2.3)", () => {
+    expect([0, 1, 2, 3].map((k) => found("thumb_catch_" + k))).toEqual([0, 0, 1, 0]);
+    expect([0, 1, 2, 3].map((k) => found("catch_bolt_" + k))).toEqual([0, 0, 1, 0]);
+  });
+  it("has twenty-seven of the thirty surviving wheels in Fragment A (Freeth and Jones 2012, 1.2)", () => {
+    const wheels = nodes.filter((n) => n.extras?.am_status === "surviving").map((n) => n.name!);
+    expect(wheels).toHaveLength(30);
+    expect(wheels.filter(outsideFragmentA).sort()).toEqual(["o1", "q1", "r1"]);
   });
 });

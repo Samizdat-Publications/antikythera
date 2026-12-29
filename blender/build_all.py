@@ -300,9 +300,7 @@ def build():
             ob.location = (r_b0_tip + 0.6 + g["thick"] / 2, 0.0, g["z"] - gears["b3"]["z"])
         ob.rotation_mode = "XYZ"
         rate = R[gid]
-        rel = rate - (R[car] if car else 0)
-        if kind == "contrate" and car:                        # its axis lies across its carrier's, so the two turns do not add up:
-            rate = rel                                        # what it makes is turns about its own axle, 235/19 a year
+        rel = rate if kind == "contrate" else rate - (R[car] if car else 0)      # a crown's rate is already about its own axle
         ob["am_id"] = gid
         ob["am_rate"] = float(rate)
         ob["am_rate_rel"] = float(rel)

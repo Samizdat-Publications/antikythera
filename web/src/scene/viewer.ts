@@ -23,7 +23,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
-import { GearGraph } from "../mech/gearGraph";
+import { GearGraph, outsideFragmentA } from "../mech/gearGraph";
 import { restorePointerPivots } from "../mech/pivots";
 import { corrode } from "./fragment";
 import { Trails } from "./trails";
@@ -661,9 +661,18 @@ export class Viewer {
     const roles = this.graph?.roles, laid = this.fragmentOpacity > 0;
     for (const o of [...(roles?.get("pointer") ?? []), ...(roles?.get("tube") ?? [])]) o.visible = !laid;
     this.root?.traverse((o) => { if (o.name.startsWith("crank_") || o.name === "disk_crank") o.visible = !laid; });
+    this.asideOthers();
     if (this.trails) this.trails.group.visible = this.fragmentOpacity < 0.98;
     for (const o of this.set) o.visible = this.fragmentOpacity < 0.98;
   }
+  /** Only what was found, laid inside the scan: what came up in the other fragments steps aside, since this one is Fragment A. */
+  private asideOthers(): void {
+    for (const o of this.aside) o.visible = true;
+    this.aside.length = 0;
+    if (this.fragmentOpacity > 0 && this.foundOnly) this.root?.traverse((o) => { if (o.visible && outsideFragmentA(o.name)) { o.visible = false; this.aside.push(o); } });
+  }
+  private aside: THREE.Object3D[] = [];
+  private foundOnly = false;
   get fragmentShown(): boolean { return this.fragmentOpacity > 0; }
   get fragmentAlpha(): number { return this.fragmentOpacity; }
 
@@ -820,17 +829,21 @@ export class Viewer {
     if (!ids.length || same) {
       this.isolated = false;
       this.isolatedIds = [];
+      this.foundOnly = false;
+      this.asideOthers();
       this.onIsolate?.([]);
       return;
     }
     this.isolatedIds = ids;
+    this.foundOnly = foundOnly;
+    this.asideOthers();
     this.isolated = true;
     this.onIsolate?.(ids);
     this.setInside(true);
     const keep = new Set(ids);
     const ghost = (o: THREE.Object3D, rootNode: THREE.Object3D): void => {
       if (o !== rootNode && typeof o.userData.am_id === "string") return;    // another node: its own turn
-      if (foundOnly && o !== rootNode && o.userData.am_found === 1) return;  // an arbor that was found, under a wheel that was not
+      if (foundOnly && o.userData.am_found === 1) return;                  // a part that was found, by itself or under a wheel that was not
       const m = o as THREE.Mesh;
       // a ghost throws no shadow; a part mid-lift is wearing the lift's fading copy, so its own material is
       // the one kept for later (keeping the copy left it invisible once the lift had ended and disposed it)

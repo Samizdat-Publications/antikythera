@@ -148,7 +148,7 @@ export class Explorer {
         this.wire();
         return;
       }
-      if (this.show === "found") { this.card.innerHTML = `<h3>What was found</h3><p>These thirty wheels are in the fragments, most of them broken. Everything else here is worked out from them, from the inscriptions, and from the sky.</p>`; return; }
+      if (this.show === "found") { this.card.innerHTML = `<h3>What was found</h3><p>These thirty wheels are in the fragments, most of them broken. The other thirty-nine are worked out from them, from the inscriptions, and from the sky.</p>`; return; }
       this.card.innerHTML = `<h3>Sixty-nine wheels</h3><p>Thirty were found, thirty-nine are proposed. Between them they have ${TEETH.toLocaleString("en-US")} teeth, and in solid bronze they would weigh about ${GRAMS} grams. Pick one.</p>`;
       return;
     }
@@ -160,7 +160,8 @@ export class Explorer {
         back_upper_dial: ["19-year calendar", "A spiral of 235 months in five turns.", true, "Found in the wreck, in part"], back_lower_dial: ["Eclipse spiral", "223 months in four turns, with a mark where an eclipse is possible.", true, "Found in the wreck, in part"],
         parapegma_upper: ["Star calendar, upper plate", "When which stars rise and set.", true, "Found in the wreck, in part"], parapegma_lower: ["Star calendar, lower plate", "When which stars rise and set.", true, "Found in the wreck, in part"],
         calendar_clip: ["Clip", "One of four around the calendar ring, as the 2021 team draws them. They hold the ring down and let it be lifted out."],
-        thumb_catch: ["Thumb catch", "One of four at the corners of the front plate. Behind each, a bolt slides across the joint and holds the plate to the star calendar, as the 2021 team draws it."],
+        thumb_catch: ["Thumb catch", "One of four at the corners of the front plate. Behind each, a bolt slides across the joint and holds the plate to the star calendar, as the 2021 team draws it. One of the four survives, at the lower left. This one follows it.", false],
+        thumb_catch_2: ["Thumb catch", "It came up in Fragment C with its bolt, which slides across the joint and holds the front plate to the star calendar. The other three corners follow it, as the 2021 team draws them.", true],
         // what holds the wheels: Freeth et al. 2021, supplement 5.2, 5.3 and 6.2
         pillars: ["Pillars", "Four short and four long, standing on the main wheel to carry the plates in front of it. Two of each survive, one of the long ones only as a stump, and marks on the wheel show where the others stood.", true, "Found in the wreck, in part"],
         strap: ["Strap", "A straight plate on the four short pillars. It rides round on the main wheel and carries wheels for Mercury and Venus.", false],
@@ -183,8 +184,8 @@ export class Explorer {
     if (m) rows.push(["Across", `${m.across.toFixed(1)} mm`], ["Thick", `${m.thick.toFixed(1)} mm`], ["Weight", `${m.grams.toFixed(m.grams < 10 ? 1 : 0)} g in bronze`]);
     rows.push(["Turns", speed]);
     if (mates.length) rows.push(["Meshes with", mates.map((x) => `<button type="button" data-id="${x}">${partName(x)}</button>`).join(" ")]);
-    const found = g.status === "surviving";
-    this.card.innerHTML = `<h3>${wheelName(id)}</h3>${was(found)}<p>${fixed ? "Held still. The wheels that ride round it turn because it doesn't." : jobs(id).slice(0, 2).join(" ")}</p><dl>${rows.map(([a, b]) => `<div${a === "Thick" ? ' class="thick"' : ""}><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`;
+    const found = g.status === "surviving", other = p.id !== id && p.found !== found;            // a hand, ring or axle picked on a wheel need not share the wheel's fate
+    this.card.innerHTML = `<h3>${wheelName(id)}</h3>${was(found, other ? `This wheel ${found ? "was found in the wreck" : "is proposed"}. The part picked on it ${p.found ? "was found" : "is proposed"}.` : undefined)}<p>${fixed ? "Held still. The wheels that ride round it turn because it doesn't." : jobs(id).slice(0, 2).join(" ")}</p><dl>${rows.map(([a, b]) => `<div${a === "Thick" ? ' class="thick"' : ""}><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl>`;
     this.wire();
   }
   private wire(): void {

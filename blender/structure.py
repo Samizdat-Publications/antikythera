@@ -20,10 +20,12 @@ TAU = 2 * math.pi
 # read it as `am_found` when they show only what survives (2021 SI 5.2 to 5.5 for Fragments A and D; for the arbors at the
 # back the colours of Fig. S20, where red is hypothetical: only the far ends of n and o are black, p and the Callippic's are
 # red). Of the eight pillars two short ones are left, next to Spoke B,
-# and on either side of them one long one and the root of a second (SI 5.2, Fig. S11a).
+# and on either side of them one long one and the root of a second (SI 5.2, Fig. S11a). Of the four catches of the front plate one
+# is in Fragment C with its bolt, at the lower left of the dial (2021 SI 2.3; Bitsakis and Jones, Almagest 7.1, 2016, 3.2).
 FOUND = ("pillar_short_2", "pillar_short_3", "pillar_long_0", "pillar_long_3", "bush_b", "b1_disc", "mean_sun_block", "bracket_foot", "fixed_tube",
          "main_plate", "d_plate", "arbor_ve3", "disk_venus", "arbor_c", "arbor_d", "arbor_l", "arbor_m", "arbor_n", "arbor_o",
-         "arbor_f", "arbor_g", "arbor_h", "arbor_i", "arbor_e", "pipe_e", "collar_e", "stud_k", "bridge_k", "lug_k_found", "pipe_b", "spacer_", "rim_bracket_")
+         "arbor_f", "arbor_g", "arbor_h", "arbor_i", "arbor_e", "pipe_e", "collar_e", "stud_k", "bridge_k", "lug_k_found", "pipe_b", "spacer_", "rim_bracket_",
+         "thumb_catch_2", "catch_bolt_2")
 NOT_FOUND = ("arbor_cal", "arbor_me", "arbor_nodes")
 # Of what the found wheels carry at the front, at the back and on the crank's side: the Moon's cap is Fragment C, with the axle of
 # its ball; of the hands only part of the Metonic's and of the Exeligmos's are left (Freeth and Jones 2012, 2.8); the rest nobody has found

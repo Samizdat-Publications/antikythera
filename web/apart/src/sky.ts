@@ -2,7 +2,7 @@
  * The sky chart: Earth in the middle, every body where the gears put it, and a second mark where it really was.
  * The machine's position comes from the same gear graph that turns the 3D model; the real one from astronomy-engine.
  */
-import { skyLongitudes } from "../../src/astro/truth";
+import { skyLongitude, skyLongitudes } from "../../src/astro/truth";
 import { MACHINE_YEAR, formatJd, gregorianToJdn } from "../../src/astro/jd";
 import type { Look, Stage } from "./stage";
 
@@ -177,13 +177,16 @@ export class SkyChart {
     const from = Math.max(0, Math.floor(years / 5) * 5 - 5), to = from + 15;
     const k = this.curve;
     if (!k || k.body !== this.body || k.from !== from) {
-      const b = BODIES.find((q) => q.id === this.body)!, pts: [number, number][] = [], n = this.body === "moon" ? 480 : 260;
-      const off = (y: number): number => { g.setYears(y); return wrap(g.reading(b.display) - skyLongitudes(this.epoch + y * MACHINE_YEAR)[b.id]); };
+      const b = BODIES.find((q) => q.id === this.body)!, pts: [number, number][] = [], n = this.body === "moon" ? 1800 : 260;          // the Moon's error turns over twice a month: a point every three days
+      const off = (y: number): number => { g.setYears(y); return wrap(g.reading(b.display) - skyLongitude(this.epoch + y * MACHINE_YEAR, b.id)); };
       for (let i = 0; i <= n; i++) { const y = from + (15 * i) / n; pts.push([y, off(y)]); }
-      // the curve steps over the very tip of a peak, so the worst is looked for again, finely, round the highest point it has
-      const peak = pts.reduce((a, q) => (Math.abs(q[1]) > Math.abs(a[1]) ? q : a));
-      let worst = Math.abs(peak[1]);
-      for (let i = -12; i <= 12; i++) { const y = peak[0] + (i / 12) * (15 / n); if (y >= from && y <= to) worst = Math.max(worst, Math.abs(off(y))); }
+      // the curve steps over the very tip of a peak, so the worst is looked for again, finely, round every peak that comes near it
+      const size = pts.map((q) => Math.abs(q[1])), top = Math.max(...size);
+      let worst = top;
+      size.forEach((s, i) => {
+        if (s < 0.85 * top || s < (size[i - 1] ?? 0) || s < (size[i + 1] ?? 0)) return;
+        for (let j = -6; j <= 6; j++) { const y = pts[i][0] + (j / 6) * (15 / n); if (y >= from && y <= to) worst = Math.max(worst, Math.abs(off(y))); }
+      });
       g.setYears(years);
       this.curve = { body: this.body, from, to, pts, worst };
     }

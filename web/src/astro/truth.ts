@@ -103,6 +103,14 @@ export function moonLibration(jd: number): { lon: number; lat: number } {
   return { lon: lib.elon, lat: lib.elat };
 }
 
+/** Geocentric ecliptic longitude of one body the machine shows, degrees: for a search through many dates. */
+export function skyLongitude(jd: number, id: string): number {
+  const t = timeFromJd(jd);
+  if (id === "sun") return Astronomy.SunPosition(t).elon;
+  if (id === "moon") return Astronomy.EclipticGeoMoon(t).lon;
+  return Astronomy.Ecliptic(Astronomy.GeoVector((id[0].toUpperCase() + id.slice(1)) as Astronomy.Body, t, true)).elon;
+}
+
 /** Geocentric ecliptic longitudes of the seven bodies the machine shows, degrees. */
 export function skyLongitudes(jd: number): Record<string, number> {
   const t = timeFromJd(jd);

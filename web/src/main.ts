@@ -70,7 +70,7 @@ try {
   if (new URLSearchParams(location.search).get("webgl") === "0") throw new Error("webgl disabled by ?webgl=0");
   viewer = new Viewer({
     canvas,
-    url: "./models/antikythera.glb?v=d86aa6c1",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
+    url: "./models/antikythera.glb?v=775e5de1",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
     onProgress: (loaded, total) => {
       const mb = (n: number) => (n / 1048576).toFixed(1);
       progressLine = `loading the mechanism<span class="sub">${total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`} · 69 gears, 17 trains</span>`;
@@ -652,6 +652,7 @@ $<HTMLSelectElement>("#speed").addEventListener("change", (e) => { speed = parse
 $<HTMLSelectElement>("#epoch").addEventListener("change", (e) => {
   epoch = EPOCHS.find((x) => x.id === (e.target as HTMLSelectElement).value) ?? EPOCHS[0];
   calib = calibrate(epoch.jdn);
+  $("#epoch-note").hidden = epoch === EPOCHS[0];
   viewer.graph?.setCalibration(calib.pointers);
   fitPhases();
   setYears(0);

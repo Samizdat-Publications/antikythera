@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { corrode } from "../../src/scene/fragment";
-import { GearGraph } from "../../src/mech/gearGraph";
+import { GearGraph, outsideFragmentA } from "../../src/mech/gearGraph";
 import { restorePointerPivots } from "../../src/mech/pivots";
 import { dressMaterials, INK } from "../../src/scene/materials";
 import { AO } from "../../src/scene/shaders";
@@ -52,6 +52,8 @@ export interface Look {
 export interface Part {
   id: string;
   kind: "gear" | "pointer" | "face" | "case" | "other";
+  /** found, but in another fragment than A, whose scan the second scene lays over the wheels */
+  elsewhere: boolean;
   /** the wheel a pointer is fixed to, else its own id */
   owner: string;
   /** whether anything of it survives in the fragments */
@@ -177,6 +179,8 @@ export class Stage {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const gltf = await loader.loadAsync(url, (e) => progress(e.total ? e.loaded / e.total : 0));
     const root = gltf.scene;
+    // a part in two materials arrives as a group with a mesh for each, and only the group says whether it was found
+    root.traverse((o) => { const from = gltf.parser.associations.get(o); if (from && from.nodes === undefined && o.parent) o.userData.am_found ??= o.parent.userData.am_found; });
     restorePointerPivots(root);
     dressMaterials(root, "manuscript");
     this.graph = new GearGraph(root);
@@ -194,7 +198,7 @@ export class Stage {
     for (const n of this.graph.nodes.values()) if (n.teeth || /_ptr$/.test(n.id)) ids.set(n.object, n.id);
     const make = (o: THREE.Object3D, id: string, kind: Part["kind"], owner: string, found: boolean): Part => {
       const p: Part = {
-        id, kind, owner, found, node: o, meshes: [], mats: [], lines: [], solid: 1, line: 0,
+        id, kind, owner, found, elsewhere: outsideFragmentA(o.name), node: o, meshes: [], mats: [], lines: [], solid: 1, line: 0,
         u: { uSolid: { value: 1 }, uPaint: { value: 0 } },
         lineMat: new THREE.LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
       };
@@ -225,8 +229,8 @@ export class Stage {
         else if (id === "case_top") push[1] = 1; else if (id === "case_bottom") push[1] = -1;
         if (kind !== "other" || (role === "plate_b1" && part?.kind === "gear")) this.movers.push(mv = { node: o, part: here!, z0: world.z, world, local: o.position.clone(), parent: mover, side: /^case_rail/.test(id) ? -1 : side as -1 | 0 | 1, push, carry: 0, lift: 0, lx: 0, ly: 0 });
       }
-      if ((o as THREE.Mesh).isMesh && here) {                       // an axle goes with its wheel, unless only one of the two was found
-        const loose = mark === undefined ? EXTRA.test(o.name) : found !== here.found, extra = here.owner + "+";
+      if ((o as THREE.Mesh).isMesh && here) {                       // an axle goes with its wheel, unless only one of the two was found; the bolts always go with the front plate
+        const loose = on === "front_plate" ? false : mark === undefined ? EXTRA.test(o.name) : found !== here.found, extra = here.owner + "+";
         (loose ? this.parts.get(extra) ?? make(o, extra, "other", here.owner, mark === 1) : here).meshes.push(o as THREE.Mesh);
       }
       for (const c of [...o.children]) walk(c, here, mv);
@@ -435,7 +439,7 @@ export class Stage {
   weights(l: Look, out: Map<string, [number, number]>): void {
     const set = this.sets[l.focus];
     // a wheel brings what is fixed to it, all but the Earth's dome, which sits on the Moon's axle and has no part in the Moon's trains
-    const kept = (p: Part) => (l.focus === "found" ? p.found : set.has(p.id) || (p.id.endsWith("+") && p.id !== "b3+" && set.has(p.owner)));
+    const kept = (p: Part) => (l.focus === "found" ? p.found : l.focus === "scan" ? p.found && !p.elsewhere && !this.parts.get(p.owner)?.elsewhere : set.has(p.id) || (p.id.endsWith("+") && p.id !== "b3+" && set.has(p.owner)));
     for (const p of this.parts.values()) {
       let solid = 1, line = 0;
       if (p.kind === "case") solid = l.shell; else if (p.kind === "face") solid = l.faces * (/^(parapegma|sub_plate|main_plate|back_|thumb)/.test(p.id) ? Math.max(l.shell, clamp((l.apart + l.open) * 6)) : 1);

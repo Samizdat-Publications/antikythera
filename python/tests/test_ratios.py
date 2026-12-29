@@ -42,9 +42,9 @@ def test_pin_and_slot_platform():
 
 
 def test_phase_ball_differential():
-    # q1 rides on the moon pointer; relative to it, one turn per synodic month
+    # q1 rides on the moon pointer, its axle lying across it: about that axle, one turn per synodic month
     assert R["b0"] == 1
-    assert rel("q1", "b3") == F(235, 19)
+    assert R["q1"] == F(235, 19)
 
 
 def test_front_cosmos_trains():
