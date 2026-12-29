@@ -134,6 +134,20 @@ for i, a in enumerate(names):
         bad = [q for q in over if q[1] > 0.01]
         if bad:
             found[f"{a[1]} x {b[1]} as they turn"] = {"faces": len(bad), "at": [f"from {min(bad)[0] * 0.25:.1f} to {max(bad)[0] * 0.25:.1f} mm out, {max(q[1] for q in bad):.2f} mm deep"]}
+# The square plate comes out by the front: its four catches slid back, it is lifted past the case and its two neighbours
+# (Freeth and Jones 2012, on how the machine is taken apart). The shaft of each catch runs clear of its slot all the way
+O = bpy.data.objects
+solid = lambda n, by=(0.0, 0.0, 0.0): BVHTree.FromPolygons([O[n].matrix_world @ v.co + Vector(by) for v in O[n].data.vertices], [p.vertices[:] for p in O[n].data.polygons])
+bolts = {f"catch_bolt_{k}": -4.0 if O[f"thumb_catch_{k}"].matrix_world.translation.y > 0 else 4.0 for k in range(4)}
+for n, back in bolts.items():
+    for u in (0.0, 0.25, 0.5, 0.75, 1.0):
+        if solid(n, (0, back * u, 0)).overlap(solid("front_plate")):
+            found[f"{n} x its slot"] = {"faces": 1, "at": [f"{abs(back * u):.0f} mm back"]}
+for up in (0.0, 0.7, 1.5, 4.0, 8.0, 12.0, 20.0):
+    for n in ("front_plate", *bolts):
+        for other in ("parapegma_upper", "parapegma_lower", "case_left", "case_right", "case_top", "case_bottom"):
+            if solid(n, (0, bolts.get(n, 0.0), up)).overlap(solid(other)):
+                found[f"{n} x {other} as the plate is lifted out"] = {"faces": 1, "at": [f"{up} mm up"]}
 print(f"CHECK_FIT {len(parts)} parts, dates {YEARS}: {len(found)} pairs touch")
 for k, v in sorted(found.items(), key=lambda kv: -kv[1]["faces"]):
     print("  TOUCH", k, v["faces"], v["at"])

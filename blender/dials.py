@@ -48,10 +48,11 @@ sc = bpy.context.scene
 
 FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = SPEC["structure"]["back_plate_z"]
-PLATE_W, PLATE_H = 174.0, 314.0    # the back plate, let into the case walls, which leave 162 x 312 showing: the height of Freeth et al. 2021, Fig. 1a
+PLATE_W, PLATE_H = 174.0, 314.0    # the back plate, let into the case walls. At the front the case leaves 312 mm of height showing (Freeth et al. 2021, Fig. 1a)
 FRONT_W = 2 * DIALS["dial_plate_half"]    # the front plate is as wide as it is tall, and the parapegma plates are as wide as it is (2021, Fig. S25)
 BACK_SHOWN_W, BACK_SHOWN_H = 156.8, 300.7     # how much of the back plate its frame leaves showing, as measured on Freeth 2014, Fig. 9
 PLATE_CY = -6.5
+CATCH_SLIDE = 4.0         # how far a catch of the front plate slides back: its bolt reaches 3.8 mm behind the next plate
 R_WINDOW = 2.95           # of the window in the Moon's cap; the ball in it is 3.0 in radius
 # In Freeth's figures the back plate and its two dials are one flat sheet with the spirals cut in it (2014, Figs 4 and 11). Here the
 # dials are parts of their own, so that they can carry their lettering, and are let into the plate until the faces are level
@@ -259,10 +260,13 @@ def carve(bm, cuts):
 
 def board_cuts(side, axle, at):
     """What is let into a board of the case, whose middle is `at`: each plate in a groove, with 0.05 mm to spare all round, and
-    through the right side the crank's axle."""
+    through the right side the crank's axle. Beside the square plate the sides are open to the front, so that it lifts out when its
+    catches are slid back (Freeth and Jones 2012, on how the machine is taken apart): it rests on a narrow step in the wood."""
     groove = lambda w, h, y, deep, z: box_bm(w + 0.1, h + 0.1, deep + 0.1, -at[0], y - at[1], z - at[2])
     cuts = [groove(PLATE_W, PLATE_H, PLATE_CY, 1.5, BACK_PLATE_Z), groove(FRONT_W, PLATE_H, PLATE_CY, 1.5, FRONT_PLATE_Z)]
     if side:                                                   # the Main Plate reaches only the two sides
+        z0, z1 = FRONT_PLATE_Z - 0.8, (FRONT_PLATE_Z + BACK_PLATE_Z + CASE_D) / 2 + 1.0
+        cuts.append(box_bm(FRONT_W + 0.1, FRONT_W + 0.3, z1 - z0, -at[0], -at[1], (z0 + z1) / 2 - at[2]))
         bpy.context.view_layer.update()
         mp = [OBJ["main_plate"].matrix_world @ mathutils.Vector(c) for c in OBJ["main_plate"].bound_box]
         (x0, x1), (y0, y1), (z0, z1) = ((min(p[i] for p in mp), max(p[i] for p in mp)) for i in range(3))
@@ -572,7 +576,9 @@ def build():
     cal_mid = 77.1                                            # the radius of the circle of holes, as measured on Fragment C
     day = [circle(0.35, 10, cal_mid * math.cos(TAU * k / 365 + TAU / 4), cal_mid * math.sin(TAU * k / 365 + TAU / 4)) for k in range(365)]
     bed = flat_bm([circle(80.6, 256), circle(DIALS["zodiac_r"][0] + 0.2, 192)] + day, 1.05)
-    ob = obj_from_bmesh("front_plate", merge(gridded(plate_with_hole_bm(FRONT_W, FRONT_W, 80.5, 1.5, n=128), 9.0), bed),
+    # under each catch a slot for the shaft that joins it to its bolt, as long as the bolt slides, and covered by the catch
+    slots = [box_bm(2.1, 2.0 + CATCH_SLIDE + 0.1, 3.0, x, y * (72.0 - CATCH_SLIDE / 2), 0.75) for x in (-67.0, 67.0) for y in (-1, 1)]
+    ob = obj_from_bmesh("front_plate", merge(gridded(carve(plate_with_hole_bm(FRONT_W, FRONT_W, 80.5, 1.5, n=128), slots), 9.0), bed),
                         c_frame, plate_mat)
     ob.location.z = FRONT_PLATE_Z - 0.75
     ob["am_role"] = "plate"
@@ -631,6 +637,7 @@ def build():
         bolt = merge(box_bm(5.2, 18.0, 1.0, 0.0, s * 76.3, back - 0.5), box_bm(15.0, 2.8, 0.5, 0.0, s * 77.6, back - 1.27))
         for x in (-5.4, 5.4):
             bolt = merge(bolt, box_bm(4.2, 2.8, 1.02, x, s * 77.6, back - 0.51))
+        bolt = merge(bolt, box_bm(2.0, 2.0, 1.5 - back, 0.0, cy, (1.5 + back) / 2))      # the shaft, through the plate to the catch
         cb = obj_from_bmesh(f"catch_bolt_{k}", bolt, c_frame, plate_mat)
         cb.location = (cx, 0.0, FRONT_PLATE_Z - 0.75)
         cb["am_role"] = "plate"
