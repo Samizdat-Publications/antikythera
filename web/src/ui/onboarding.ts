@@ -104,7 +104,7 @@ export const STEPS: Step[] = [
   },
   {
     id: "explore", title: "Explore", clip: "explore",
-    body: "Drag to orbit, scroll to zoom, hover a gear for its tooth count and rate, and click it to see its train alone. Inside lifts the plates away; Taken apart spreads every wheel along its arbor. Drag the crank handle to wind it by hand, or press the space bar; jump to the next eclipse, type a year, or press today and see how far twenty-two centuries have carried the pointers. Share copies a link to whatever you have set up, and save this view keeps it as a picture. Tick crank & chime in the top bar to hear it. Every pointer is driven by the gear table, and the column beside the machine holds it against the real sky.",
+    body: "Drag to orbit, scroll to zoom, hover a gear for its tooth count and rate, and click it to see its train alone. Inside lifts the plates away; Taken apart spreads the wheels out, layer by layer. Drag the crank handle to wind it by hand, or press the space bar; jump to the next eclipse, type a year, or press today and see how far twenty-two centuries have carried the pointers. Share copies a link to whatever you have set up, and save this view keeps it as a picture. Tick crank & chime in the top bar to hear it. Every pointer is driven by the gear table, and the column beside the machine holds it against the real sky.",
     run: (h) => { h.mood("room"); h.sky(false); h.fragment(0); h.isolate([]); h.xray(false); h.view("iso"); h.play(true, 0.0821918); h.focus(null); },   // leave it turning, as a museum would
   },
 ];

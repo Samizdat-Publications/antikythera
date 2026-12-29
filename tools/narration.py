@@ -118,7 +118,7 @@ TOUR = [
      "the corroded remains now show, or it never ran this smoothly."),
     ("explore", "iso",
      "That is the machine. Drag to orbit, scroll to zoom, hover any gear for its tooth count and rate, and click it to see its train alone. "
-     "Inside lifts the plates away; Taken apart spreads every wheel along its arbor. "
+     "Inside lifts the plates away; Taken apart spreads the wheels out, layer by layer. "
      "Drag the crank handle to wind it by hand, jump to the next eclipse, type a year, "
      "or press today, and see how far twenty-two centuries have carried the pointers. "
      "Share copies a link to whatever you have set up, and save keeps the view as a picture. Enjoy the cosmos."),

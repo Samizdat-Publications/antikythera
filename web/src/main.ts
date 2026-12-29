@@ -468,7 +468,7 @@ const GLOSS: Record<string, string> = {
   "Egyptian date": "the Egyptian calendar on the front ring, 365 days as the 2021 model has it: 12 months of 30 and 5 extra (a count of the holes under the ring has been read as 354, a lunar year; that reading is disputed)",
   "Sun": "the true-Sun pointer with its golden ball, which reads the zodiac and the parapegma letters; its pin and follower add the yearly wobble",
   "mean (date)": "the Sun's average place, which the date pointer carries round the Egyptian calendar",
-  "anomaly": "the pin-and-slot correction: the Moon runs fast near perigee and slow near apogee, up to about 6.5 degrees",
+  "anomaly": "the pin-and-slot correction: how far the Moon's pointer stands ahead of the Moon's average place, or behind it, at most about 6.5 degrees",
   "Julian Day": "the astronomers' day count, one number for any date, so that BC dates need no calendar arithmetic",
   "Phase": "how much of the Moon's face is lit, shown by the half-dark ball on the front dial",
   "parapegma": "the star calendar on the plates above and below the dial: risings and settings of stars, each keyed by a letter to a degree of the zodiac (Bitsakis and Jones 2016)",

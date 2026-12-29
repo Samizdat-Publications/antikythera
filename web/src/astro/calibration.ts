@@ -59,7 +59,8 @@ function corinthianNewYear(year: number): number {
 /** A Metonic cycle begins in autumn 221 BC (astronomical -220). The 2008 SI (3.5) has the Olympiad pointer pointing
  *  straight down at the start of Metonic year 1, so year 1 of the Games dial is year 1 of the Metonic cycle;
  *  for the dial's Olympia to fall in real Olympic years, a cycle must begin in the autumn before an Olympic
- *  summer. Of those cycles (every 19 years from this one) this is the one that contains both epochs. */
+ *  summer. Of those cycles (every 19 years from this one) this is the one that contains the first epoch, 205 BC; the second,
+ *  178 BC, falls in the next but one and is counted on from here. */
 const METONIC_CYCLE_START = corinthianNewYear(-220);
 
 export function calibrate(epochJdn: number, sarosEpochJdn = 1646679): CalibrationSet {
