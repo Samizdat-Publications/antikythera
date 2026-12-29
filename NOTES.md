@@ -1180,3 +1180,14 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **A redraw over a saved file left 16 parts in the model twice** (`washer_e.001` and the like), in the same place, so nothing showed. `clear_collection` in `blender/dials.py` names every part now, the build stops if a doubled
   name is left, and `web/src/mech/model.test.ts` checks the packed model.
 * **Two hands survive in part**, the Metonic's and the hub of the Exeligmos's (Freeth and Jones 2012, 2.8): `CARRIED` in `blender/structure.py`.
+
+## 2026-12-28, fifteenth round: a third reader, cold
+
+* **The reader was Codex on its newest model**, given the papers, the finished files and pictures of the running pages, and told what had already been settled. `docs/ACCURACY-2026-12-28.md`, section 6, has what stood.
+* **The front plates are 163 mm wide, not 174** (`FRONT_W` in `blender/dials.py`): the plate itself is square, not only what the case leaves showing. The back plate and the Main Plate stay 174.
+* **The case boards are cut with real grooves** (`board_cuts`, `carve`), by exact booleans before the cells and the texture coordinates are made. `check_fit.py` therefore no longer skips the case against the plates and the crank, nor the star calendar.
+* **The window in the Moon's cap is 2.95 mm in radius** and the ball 3.0, with its middle 1.1 mm behind the inner face: it turns freely and nothing shows round it.
+* **What was found is told part by part** (`am_found`). A part in two materials arrives in three.js as a group with a mesh for each, and the flag sits on the group: `stage.ts` hands it down.
+* **`outsideFragmentA`** (`web/src/mech/gearGraph.ts`) names what was found in Fragments B, C and D. With the scan up and only the found parts shown, those step aside, on both pages.
+* **A crown wheel's rate is the turns it makes about its own axle** (`python/mech/ratios.py`): q1 is 235/19 a year, not that plus its carrier's.
+* **To see which clips a change touches**, take one frame of every shot in `shots.json` and compare it with the same frame of the last film. Only `hero`, `cosmos`, `phase` (the window), `xray` and the view of what survives had changed.

@@ -24,7 +24,7 @@ TOUR = [
      "Welcome. This is a working reconstruction of the Antikythera mechanism, the geared astronomical calculator "
      "recovered from a Roman-era shipwreck in 1901. Thirty of its gears survive in the fragments, most with their tooth counts "
      "estimated from broken rims in the X-ray scans. The other thirty-nine follow the model Tony Freeth's team published in 2021. "
-     "All sixty-nine turn here at the ratios their teeth give, so every pointer moves as that model says the bronze would have."),
+     "Sixty-six of them turn here, at the ratios their teeth give, and three are held still for others to roll round, so every pointer moves as that model says the bronze would have."),
     ("discovery", "front",
      "In 1901, sponge divers working a Roman-era wreck off the island of Antikythera brought up a corroded lump of bronze. "
      "It lay unregarded until May 1902, when Spyridon Stais, visiting the museum his cousin Valerios directed, noticed a gearwheel in it. "
@@ -47,7 +47,8 @@ TOUR = [
      "Carman and Evans, and Tony Freeth, both in 2014, arrived at the full moon of the twelfth of May, two hundred and five BC, for the start of the Saros dial, "
      "both from the eclipse glyphs, and Freeth with the caution that his model is not exact. "
      "Voulgaris and his colleagues argue for the eclipse of the twenty-second of December, one hundred and seventy-eight BC. "
-     "Switch between them, and every dial re-sets. The epoch is a setting, not the day it was made: the wreck went down around seventy to sixty BC. "
+     "Switch to it, and every dial moves to that date on Freeth's eclipse cycle. Their proposal begins the cycle itself there, so this is not a test of it. "
+     "The epoch is a setting, not the day it was made: the wreck went down around seventy to sixty BC. "
      "Because the machine only knows turns, dates here are written as years since the epoch, and its errors grow the further you crank from it."),
     ("zodiac", "front",
      "The front dial is the sky. The inner ring is the zodiac, twelve signs of thirty degrees. "
@@ -66,8 +67,8 @@ TOUR = [
      "Watch it now, at a month a second. The Moon in the column is lit the way the ball is."),
     ("pinslot", "back",
      "Hidden at the back is the machine's most astonishing device. Two fifty-tooth gears sit face to face on axes offset by "
-     "just over a millimetre, a pin on one riding in a slot on the other. As they turn, the slotted gear speeds up and slows down "
-     "by six and a half degrees: the Moon's own acceleration near perigee. And because the pair rides on a platform that creeps "
+     "just over a millimetre, a pin on one riding in a slot on the other. As they turn, the slotted gear runs up to "
+     "six and a half degrees ahead, then as far behind: the Moon hurrying near perigee, and lagging near apogee. And because the pair rides on a platform that creeps "
      "round in just under nine years, the swing follows the slowly turning orbit of the Moon. "
      "Nothing this intricate survives from the next thousand years."),
     ("backdials", "back",
@@ -105,11 +106,11 @@ TOUR = [
      "The Moon, thanks to the pin and slot, stays within about three degrees for ten years either side of the epoch. "
      "What remains is the evection and the variation, which the machine does not model, and a slow drift of about a degree "
      "every twenty-two years, because two hundred and fifty-four turns in nineteen years is not quite the Moon's true rate. "
-     "The planets keep the inscription's period relations exactly, but one epicycle each cannot follow their loops. "
+     "The planets keep the model's period relations exactly, but one epicycle each cannot follow their loops. "
      "Mars strays by up to forty-seven degrees, more than a sign and a half, within ten years of the epoch, and the machine brings its "
      "loops round every two point one four years like clockwork, where the real ones come anywhere from two point oh nine "
      "to two point two one years apart. "
-     "Over three Saros cycles most of the lunar glyphs land on real eclipses, and every solar glyph falls in a month with an "
+     "Over three Saros cycles, from May of two hundred and five BC, most of the lunar glyphs land on real eclipses, and every solar glyph falls in a month with an "
      "eclipse of the Sun somewhere on Earth, though many could not have been seen from Greece. "
      "One caution. These wheels are cut perfectly, and the originals were filed by hand. "
      "A 2025 simulation, using the tooth errors Mike Edmunds estimated in 2011, argues that errors that large would have jammed it, "

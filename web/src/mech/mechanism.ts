@@ -28,7 +28,7 @@ export interface Epoch {
 }
 export const EPOCHS: Epoch[] = [
   { id: "carman-evans", label: "12 May 205 BC (Carman & Evans 2014; Freeth 2014)", jdn: 1646679, note: "Full Moon of Saros month 1, Exeligmos at 0" },
-  { id: "voulgaris", label: "22 Dec 178 BC (Voulgaris et al. 2023)", jdn: 1656764, note: "Annular solar eclipse, two days before the winter solstice" },
+  { id: "voulgaris", label: "22 Dec 178 BC (Voulgaris et al. 2023)", jdn: 1656764, note: "Annular solar eclipse, two days before the winter solstice. Shown on Freeth's eclipse cycle; Voulgaris and colleagues begin the cycle itself on this date" },
 ];
 
 export const CORINTHIAN_MONTHS = [
