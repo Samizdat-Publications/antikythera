@@ -1,13 +1,13 @@
 # Where things stand, and how to keep it
 
-_Updated 2026-12-28. Version 1.0 is finished, deployed and written up. Read this first in a new
+_Updated 2026-12-29. Version 1.0 is finished, deployed and written up. Read this first in a new
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
 ## Next: ask about going live
 
 The site shows the machine of 2026-12-26 (Pages deployment `57ae270a`, code at `b3abab4`). Since then every point Dr. Freeth raised was measured again on his own figures, and two
-more readers went through the finished machine with his papers, the last one cold. What came out of it is built, filmed again and tested here, and recorded in `docs/ACCURACY-2026-12-28.md`.
+more readers went through the finished machine with his papers, the last one cold and then once more over its own round's corrections. What came out of it is built, filmed again and tested here, and recorded in `docs/ACCURACY-2026-12-28.md`.
 **None of it is on the site or on GitHub: both need a yes from Stewart.**
 
 1. **After the yes:** `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.
