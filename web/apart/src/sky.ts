@@ -200,12 +200,12 @@ export class SkyChart {
     x.globalAlpha = 0.9; x.strokeStyle = REAL; x.lineWidth = 1.5; seg(x, [X(years), 4], [X(years), h - 18]);
     const b = BODIES.find((q) => q.id === this.body)!;
     const more = document.createElement("span");
-    more.className = "more"; more.textContent = from < 150 ? WHY[this.body] : "Set right on day one, it has had centuries for small errors to add up.";
+    more.className = "more"; more.textContent = from < 150 ? WHY[this.body] : "By now the machine has had centuries for small errors to add up.";
     $("#residual-cap").replaceChildren(`${b.name}, machine minus sky, years ${from} to ${to}. Worst here: ${this.curve!.worst.toFixed(1)}°. `, more);
   }
 }
 const WHY: Record<string, string> = {
-  moon: "The fast wobble is evection, a tug from the Sun that this gearing leaves out. The slow drift is 254/19 being slightly too fast.",
+  moon: "The fast wobble is evection, a tug from the Sun that this gearing leaves out. The slow drift is the gearing: 254 circuits in 19 years of 365\u00bc days is a hair too slow.",
   sun: "One off-center pin does well, because Earth's orbit is nearly a circle.",
   mercury: "One circle on another cannot follow so stretched an orbit.",
   venus: "Venus has the roundest orbit of all, so a single circle on a circle nearly works.",

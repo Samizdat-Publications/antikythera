@@ -25,7 +25,7 @@ async (page) => {
     const st = await page.evaluate(async ({ P, i, base }) => {
       const v = window.__viewer, app = window.__app, f = P.n > 1 ? i / (P.n - 1) : 0;
       const y = (P.y0 || 0) + (P.dy || 0) * i;
-      if (P.sky) window.__cosmos.tick(y, 1646679 + y * 365.24219, true);
+      if (P.sky) window.__cosmos.tick(y, 1646679 + y * 365.25, true);
       else if (P.dy) app.setYears(y, true);
       if (P.orbit || P.rise || P.zoom) {
         const a = (P.orbit || 0) * Math.PI / 180 * f, [cx, cy, cz] = base.c, [tx, ty, tz] = base.t;

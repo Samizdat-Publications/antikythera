@@ -409,7 +409,7 @@ async function begin(): Promise<void> {
   stage.resize();
   await stage.load(machineUrl, (f) => { if (!dropped) $("#loading").textContent = f > 0.02 && f < 1 ? `Fetching sixty-nine gears, ${Math.round(f * 100)}%` : "Fetching sixty-nine gears"; });
   stage.graph.setCalibration(calib.pointers);
-  fitDevicePhases(stage.graph, EPOCH.jdn, calib.pointers);
+  fitDevicePhases(stage.graph, EPOCH.jdn, calib);
   stage.graph.setYears(0);
   stage.scene.updateMatrixWorld(true);
   measureKeys(stage);

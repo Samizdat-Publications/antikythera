@@ -70,7 +70,7 @@ try {
   if (new URLSearchParams(location.search).get("webgl") === "0") throw new Error("webgl disabled by ?webgl=0");
   viewer = new Viewer({
     canvas,
-    url: "./models/antikythera.glb?v=eff6596c",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
+    url: "./models/antikythera.glb?v=d86aa6c1",                             // the file's own fingerprint: tools/build-pages.mjs holds it to that
     onProgress: (loaded, total) => {
       const mb = (n: number) => (n / 1048576).toFixed(1);
       progressLine = `loading the mechanism<span class="sub">${total ? `${mb(loaded)} of ${mb(total)} MB` : `${mb(loaded)} MB`} · 69 gears, 17 trains</span>`;
@@ -488,7 +488,7 @@ function setDl(el: HTMLElement, rows: [string, string][]): void {
 function mechCalibration(): Partial<Calibration> {
   return {
     sunLon0: calib.sunLon0, moonLon0: calib.moonLon0,
-    apogee0: calib.apogee0,             // the e3 platform set to the Moon's apogee on the epoch day
+    apogee0: calib.apogee0,             // where the pin's phase puts the apogee (astro/phases.ts)
     node0: calib.node0, egyptianDay0: calib.egyptianDay0,
     metonicMonth0: calib.metonicMonth0, metonicYearOffset: calib.metonicYear0 - 1,
     callippicOffset: calib.callippicYears0, sarosMonth0: calib.sarosMonth0,
@@ -664,7 +664,7 @@ function fitPhases(): void {
   const g = viewer.graph;
   if (!g) return;
   const t0 = performance.now();
-  phaseReport = fitDevicePhases(g, epoch.jdn, calib.pointers);
+  phaseReport = fitDevicePhases(g, epoch.jdn, calib);
   console.info(`[antikythera] device phases fitted in ${(performance.now() - t0).toFixed(0)} ms: ` +
     phaseReport.map((r) => `${r.display} ${r.phaseDeg.toFixed(1)}° (rms ${r.rmsDeg.toFixed(1)}°, worst ${r.worstDeg.toFixed(1)}°)`).join("; "));
   (window as unknown as { __phases: PhaseFit[] }).__phases = phaseReport;

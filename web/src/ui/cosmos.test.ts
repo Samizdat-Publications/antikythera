@@ -11,7 +11,7 @@ describe("the true sky beside the machine", () => {
     Object.assign(c, { graph: { setYears() {} }, bodies: [sun, moon] });
     for (const days of [0, 6, 12, 200]) {                             // a year a second passes six days a frame
       const jd = 1646679 + days;
-      c.tick(days / 365.24219, jd, true);
+      c.tick(days / 365.25, jd, true);
       expect(sun.trueLon).toBe(skyLongitudes(jd).sun);
       expect(moon.trueLon).toBe(skyLongitudes(jd).moon);
     }

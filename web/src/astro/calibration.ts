@@ -3,9 +3,11 @@
  * real sky with astronomy-engine, plus the calendar-dial cells at the epoch.
  *
  * At years = 0 every gear sits at its zero, so each pointer needs a fixed
- * rotation on its arbor equal to what the real sky showed on the epoch date,
- * so the mechanism's error is zero at the epoch and grows away from it. The
- * Date pointer shows the mean Sun and is set to that, not to the true one.
+ * rotation on its arbor. The Moon and the Dragon Hand get what the real sky
+ * showed on the epoch date, and the Date pointer, which shows the mean Sun, is
+ * set to that. The planets and the true Sun start here at their places in the
+ * sky too, but phases.ts then sets each by its own device and writes back
+ * where that leaves it.
  */
 import * as Astronomy from "astronomy-engine";
 import { timeFromJd, meanSunLon, moonApogeeLon, moonNodeLon } from "./truth";
