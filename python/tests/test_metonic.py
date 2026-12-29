@@ -58,10 +58,9 @@ def test_the_ring_of_excluded_days():
     surviving = {1: 1, 33: 2, 35: 6, 37: 11, 39: 15, 41: 19, 43: 23, 45: 27}        # Fragment B (2008 SI 3.2)
     drawn = {3: 5, 5: 9, 7: 13, 9: 17, 11: 21, 15: 30, 18: 4, 20: 8, 22: 12, 24: 16, 26: 20, 28: 24, 30: 28}  # 2021, Fig. 1a
     for cell, day in {**surviving, **drawn}.items():
-        assert ring[cell][0] == GREEK_NUMERALS[day], f"cell {cell}"
+        assert ring[cell] == GREEK_NUMERALS[day], f"cell {cell}"
     # one day in 64 or so is dropped, evenly, and the ring closes on itself: 47 months of 30 days less 22
     cells = sorted(ring)
-    days = [30 * (c - 1) + next(d for d, g in GREEK_NUMERALS.items() if g == ring[c][0]) for c in cells]
+    days = [30 * (c - 1) + next(d for d, g in GREEK_NUMERALS.items() if g == ring[c]) for c in cells]
     gaps = [b - a for a, b in zip(days, days[1:] + [days[0] + 47 * 30])]
     assert set(gaps) <= {64, 65}
-    assert {c for c in ring if not ring[c][1]} == set(surviving) - {1}               # only what survives is in full ink

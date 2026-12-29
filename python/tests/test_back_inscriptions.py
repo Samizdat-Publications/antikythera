@@ -52,7 +52,7 @@ def test_most_of_the_text_survives():
     letters = [f for n in T.ECLIPSE_LINES for c, f in T.eclipse_letters(n) if c != " "]
     assert 0.7 < letters.count(False) / len(letters) < 0.85
     assert all(f for c, f in T.eclipse_letters(19))    # the one line of which nothing can be read
-    assert not any(f for n in range(30, 36) for c, f in T.eclipse_letters(n))
+    assert [c for n in range(30, 36) for c, f in T.eclipse_letters(n) if f] == ["Ν"]        # one letter of the last text is doubtful
 
 
 def test_the_index_letters_are_the_glyphs_they_key():

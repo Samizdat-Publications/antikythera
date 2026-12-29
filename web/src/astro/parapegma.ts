@@ -41,11 +41,11 @@ export const PARAPEGMA: ParapegmaEntry[] = [
   // PP1 col. i, Capricorn to Pisces. Little of it is left. One line keeps its numeral, 11, which Bitsakis and Jones give to
   // Η or Θ; Freeth et al. 2021 place Δ, Ε, Η and Θ in their Fig. 7, Θ at the 11th graduation of Pisces.
   { plate: "PP1", column: 1, letter: "Α", sign: CAPRICORN, graduation: 1, event: "Capricorn begins to rise", status: "restored" },
-  { plate: "PP1", column: 1, letter: "Β", sign: null, graduation: null, event: "its line is lost", status: "lost" },
-  { plate: "PP1", column: 1, letter: "Γ", sign: null, graduation: null, event: "its line is lost", status: "lost" },
+  { plate: "PP1", column: 1, letter: "Β", sign: null, graduation: null, event: "a rising in the evening (the star's name is lost)", status: "lost" },
+  { plate: "PP1", column: 1, letter: "Γ", sign: null, graduation: null, event: "something in the evening (the rest is lost)", status: "lost" },
   { plate: "PP1", column: 1, letter: "Δ", sign: AQUARIUS, graduation: 1, event: "Aquarius begins to rise", status: "figure" },
-  { plate: "PP1", column: 1, letter: "Ε", sign: AQUARIUS, graduation: 16, event: "its line is lost", status: "figure" },
-  { plate: "PP1", column: 1, letter: "Ζ", sign: null, graduation: null, event: "its line is lost", status: "lost" },
+  { plate: "PP1", column: 1, letter: "Ε", sign: AQUARIUS, graduation: 16, event: "something in the evening (the rest is lost)", status: "figure" },
+  { plate: "PP1", column: 1, letter: "Ζ", sign: null, graduation: null, event: "its line is lost but for the last letters", status: "lost" },
   { plate: "PP1", column: 1, letter: "Η", sign: PISCES, graduation: 1, event: "Pisces begin to rise", status: "figure" },
   { plate: "PP1", column: 1, letter: "Θ", sign: PISCES, graduation: 11, event: "its line is lost", status: "figure" },
   // PP1 col. ii, Aries to Gemini. The scale under these letters is gone, so the positions come

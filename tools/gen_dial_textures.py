@@ -42,13 +42,15 @@ BRONZE_DARK = (118, 82, 38)
 INK = (28, 20, 12)              # engraved, wax-filled
 SLOT = (14, 10, 6)             # the spiral slot, a cut right through to shadow
 RING_EDGE = (78, 54, 26)
-# reconstructed (not attested) lettering: the same ink blended 45% back toward the plate
+# What the editors restore in the inscriptions that are read letter by letter (the star calendar with its letters on the zodiac, and
+# the eclipse texts): the same ink blended 45% back toward the plate. The scales and their numerals are all in the full ink, as in
+# Freeth's own figures
 INK_FAINT = tuple(round(a + 0.45 * (b - a)) for a, b in zip(INK, BRONZE))
 
 ZODIAC = ["ΚΡΙΟΣ", "ΤΑΥΡΟΣ", "ΔΙΔΥΜΟΙ", "ΚΑΡΚΙΝΟΣ", "ΛΕΩΝ", "ΠΑΡΘΕΝΟΣ",
-          "ΧΗΛΑΙ", "ΣΚΟΡΠΙΟΣ", "ΤΟΞΟΤΗΣ", "ΑΙΓΟΚΕΡΩΣ", "ΥΔΡΟΧΟΟΣ", "ΙΧΘΥΕΣ"]
-EGYPT = ["ΘΩΥΘ", "ΦΑΩΦΙ", "ΑΘΥΡ", "ΧΟΙΑΚ", "ΤΥΒΙ", "ΜΕΧΕΙΡ", "ΦΑΜΕΝΩΘ", "ΦΑΡΜΟΥΘΙ",
-         "ΠΑΧΩΝ", "ΠΑΥΝΙ", "ΕΠΕΙΦΙ", "ΜΕΣΟΡΗ"]
+          "ΧΗΛΑΙ", "ΣΚΟΡΠΙΟΣ", "ΤΟΞΟΤΗΣ", "ΑΙΓΟΚΕΡΩΣ", "ΥΔΡΟΧΟΟΣ", "ΙΧΘΕΙΣ"]             # both rings spelled as in Freeth et al. 2021, Fig. 7
+EGYPT = ["ΘΩΘ", "ΦΑΩΦΙ", "ΑΘΥΡ", "ΧΟΙΑΚ", "ΤΥΒΙ", "ΜΕΧΕΙΡ", "ΦΑΜΕΝΩΘ", "ΦΑΡΜΟΥΘΙ",
+         "ΠΑΧΩΝ", "ΠΑΥΝΙ", "ΕΠΙΦΙ", "ΜΕΣΟΡΗ"]
 CORINTH = ["ΦΟΙΝΙΚΑΙΟΣ", "ΚΡΑΝΕΙΟΣ", "ΛΑΝΟΤΡΟΠΙΟΣ", "ΜΑΧΑΝΕΥΣ", "ΔΩΔΕΚΑΤΕΥΣ", "ΕΥΚΛΕΙΟΣ",
            "ΑΡΤΕΜΙΣΙΟΣ", "ΨΥΔΡΕΥΣ", "ΓΑΜΕΙΛΙΟΣ", "ΑΓΡΙΑΝΙΟΣ", "ΠΑΝΑΜΟΣ", "ΑΠΕΛΛΑΙΟΣ"]
 GREEK_LETTERS = list("ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ")
@@ -117,12 +119,11 @@ def metonic_cells():
 
 
 # Numerals for the excluded days, cut inside (below) 22 cells of the innermost turn, each standing for the five months
-# on its radius: cell -> numeral, and whether it is restored, which is cut in the faint ink. Of the 22 hollow months in
+# on its radius: cell -> numeral. Of the 22 hollow months in
 # each turn of 47, eight still have or probably have their numeral (2008 SI 3.2): days 1 (probable), 2, 6, 11, 15, 19,
 # 23 and 27, in cells 1 and 33 to 45. Spreading 22 numerals evenly over 47 months gives all of those, and every other
 # numeral that can be read in Freeth et al. 2021, Fig. 1a, which has the whole ring; one there is too small to read
 # with certainty (day 26 in cell 13, by the same rule).
-METONIC_EXCLUDED_SURVIVE = {33, 35, 37, 39, 41, 43, 45}
 
 
 def excluded_days():
@@ -130,7 +131,7 @@ def excluded_days():
     for i in range(22):
         cell = 1 + i * 47 // 22
         day = (round(i * 90 / 22) % 30) + 1             # 22 steps of 64 days and a little: 3 months over in the day count
-        out[cell] = (GREEK_NUMERALS[day], cell not in METONIC_EXCLUDED_SURVIVE)
+        out[cell] = GREEK_NUMERALS[day]
     return out
 
 
@@ -148,6 +149,10 @@ EXTRA_INDEX = {
              [(.02, -.05), (0, -.42)]],
 }
 EXTRA_WIDE = {"sym3": 1.2}                                     # of a letter's height; the others 0.9
+# The sign for "hour" in the glyphs: omega and rho in one, the rho's stem standing in the cup of the omega (Freeth 2014, Fig. 4,
+# whose larger drawings of glyphs 78 and 137 it follows). Strokes as above, half as high again as a letter.
+HOUR = [[(0, .75), (0, -.62)], [(0, .72), (.2, .8), (.42, .66), (.36, .4), (.02, .32)],
+        [(-.56, .18), (-.54, -.12), (-.34, -.36), (0, -.4), (.34, -.36), (.54, -.12), (.56, .18)]]
 
 
 def saros_index():
@@ -207,15 +212,15 @@ def num(n, restored=False):
 # The events are those of the publication, the wording and the numerals of the lines that open a sign those of
 # Freeth et al. 2021, Fig. 1a, which sets the numerals in a column of their own at the right. Square
 # brackets keep the editors' convention: what they mark is restored, and is cut in the faint
-# ink. A line whose text is wholly lost is written with no text at all and is drawn as the
-# letter followed by a short rule, with its numeral where the dial or the inscription gives one. A run of dots stands
+# ink. A line whose text is wholly lost is written with no text at all and left blank, as he leaves it: its letter stands
+# alone, with its numeral where the dial or the inscription gives one. A run of dots stands
 # for the lost part of a line of which something is read.
 PP1_COL_I = [
     ("[Α]", "[ΑΙΓΟΚΕΡΩΣ ΑΡΧΕΤΑΙ ΑΝΑΤΕΛΛΕΙΝ]", num(1, True)),
     ("", "[ΤΡΟΠΑΙ ΧΕΙΜΕΡΙΝΑΙ]", num(1, True)),
-    ("[Β]", "[. . . . . ΕΠΙΤΕΛΛ]ΕΙ ΕΣΠΕΡΙ[. .]", ""), ("[Γ]", "[. . . . . ΕΣΠΕΡΙ . .]", ""),
-    ("[Δ]", "[ΥΔΡΟΧΟΟΣ ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)), ("[Ε]", "", num(16, True)),
-    ("[Ζ]", "", ""), ("[Η]", "[ΙΧΘΥΕΣ ΑΡΧΟΝΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)), ("[Θ]", "", num(11)),
+    ("[Β]", "[. . . . . ΕΠΙΤΕΛΛ]ΕΙ ΕΣΠΕΡΙ[. .]", ""), ("[Γ]", "[. . . . . . . .] Ι ΕΣΠΕΡΙ[. .]", ""),
+    ("[Δ]", "[ΥΔΡΟΧΟΟΣ ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)), ("[Ε]", "[. . . . . . . . .] ΕΣΠΕΡΙΟΣ", num(16)),
+    ("[Ζ]", "[. . . . . . . . . . . . .] ΡΙΑΙ", ""), ("[Η]", "[ΙΧΘΥΕΣ ΑΡΧΟΝΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)), ("[Θ]", "", num(11)),
 ]
 PP1_COL_II = [
     ("[Ι]", "[ΚΡΙΟΣ ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)),
@@ -235,17 +240,17 @@ PP2_COL_III = [
     ("", "ΙΣΗΜΕΡΙΑ ΦΘΙΝΟΠΩΡΙΝΗ", num(1)),
     ("[Β]", "[ΕΡΙΦΟΙ] ΑΝΑΤΕΛΛΟΥΣΙΝ ΕΣΠΕΡΙΟΙ", num(11)),
     ("[Γ]", "[ΠΛΕΙΑΣ] ΑΝΑΤΕΛΛΕΙ ΕΣΠΕΡΙΑ", num(14)),
-    ("[Δ]", "[ΣΤΕΦΑΝΟΣ] ΑΝΑΤΕΛΛΕΙ [ΕΩΙΟΣ]", num(16)),
-    ("[Ε]", "[ΣΚΟΡΠΙΟΣ ΑΡΧΕΤΑΙ] ΕΠΙΤΕΛΛΕΙΝ", num(1)),
-    ("Ζ", "", num(4, True)), ("Η", "", num(17, True)), ("Θ", "", num(22, True)),
-    ("Ι", "[ΤΟΞΟΤΗΣ ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)),
-    ("Κ", "", num(3, True)), ("Λ", "", num(7, True)),
+    ("[Δ]", "[ΣΤΕΦΑΝΟΣ ΕΩΙΟΣ ΑΝΑ]ΤΕΛΛΕΙ", num(16)),
+    ("[Ε]", "[ΣΚΟΡΠΙΟΣ ΑΡΧΕΤΑΙ] ΑΝΑΤΕΛΛΕΙΝ", num(1)),
+    ("[Ζ]", "", num(4, True)), ("[Η]", "", num(17, True)), ("[Θ]", "", num(22, True)),
+    ("[Ι]", "[ΤΟΞΟΤΗΣ ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)),
+    ("[Κ]", "", num(3, True)), ("[Λ]", "", num(7, True)),
 ]
 PP2_COL_IV = [
     ("Μ", "ΚΑΡΚΙΝΟΣ [ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)),
     ("", "[ΤΡΟΠΑΙ ΘΕΡΙΝΑΙ]", num(1, True)),
-    ("Ν", "ΩΡΙΩΝ [ΑΝΑΤΕΛΛΕΙ ΕΩΙΟΣ]", ""),
-    ("Ξ", "ΚΥΩΝ [ΑΝΑΤΕΛΛΕΙ ΕΩΙΟΣ]", ""),
+    ("Ν", "ΩΡΙΩΝ [ΑΝΤΕΛΛΕΙ ΕΩΙΟΣ]", ""),
+    ("Ξ", "ΚΥΩΝ [ΑΝΤΕΛΛΕΙ ΕΩΙΟΣ]", ""),
     ("Ο", "ΑΕΤΟΣ [ΔΥΝΕΙ ΕΩΙΟΣ]", ""),
     ("Π", "ΛΕΩΝ [ΑΡΧΕΤΑΙ ΕΠΙΤΕΛΛΕΙΝ]", num(1, True)),
     ("[Ρ]", "", ""), ("[Σ]", "", ""), ("[Τ]", "", ""),
@@ -297,6 +302,12 @@ class Dial:
         self.d.line([self.P(x0, y0), self.P(x1, y1)], fill=ink, width=w)
         self.db.line([self.P(x0, y0), self.P(x1, y1)], fill=depth, width=w)
 
+    def patch(self, outline, ink=INK, depth=40):
+        """A closed outline filled in."""
+        pts = [self.P(*p) for p in outline]
+        self.d.polygon(pts, fill=ink)
+        self.db.polygon(pts, fill=depth)
+
     def arc(self, r, a0, a1, w_mm=0.12, ink=INK):
         """Arc of radius r (mm) from angle a0 to a1 (degrees, ccw, 0 = +x)."""
         box = [self.P(-r, r), self.P(r, -r)]
@@ -337,6 +348,9 @@ class Dial:
         self.img.paste(col, pos, tile)
         dark = Image.new("L", tile.size, 112 if faint else 40)
         self.bump.paste(dark, pos, tile)
+
+    def said_sign(self, s, x, y):
+        """A sign that is drawn in strokes is about to be cut here (for the tests, which note what is written where)."""
 
     def text_run(self, x, y, parts, mm, angle=0.0, bold=False):
         """One line built from [(text, faint), ...] segments, centred at (x, y)."""
@@ -387,50 +401,49 @@ class Dial:
 
 # ------------------------------------------------------------------ front dial
 # The Cosmos display of Freeth et al. 2021, Fig. 7, measured off the figure with the calendar's
-# outer edge taken as 80 mm: from the centre, rings for Mercury, Venus, the true Sun, Mars, Jupiter,
+# outer edge taken as 80 mm, each to 0.15: from the centre, rings for Mercury, Venus, the true Sun, Mars, Jupiter,
 # Saturn and the date, then the Zodiac and the Egyptian calendar. Inner and outer radii in mm.
 # dials.py builds the rings from this table (it is written into dials.json).
 FRONT_RINGS = {
-    "mercury": (34.3, 38.4), "venus": (38.7, 43.3), "true_sun": (43.6, 49.8), "mars": (50.1, 54.6),
-    "jupiter": (54.9, 59.4), "saturn": (59.7, 63.9), "date": (64.2, 66.5),
+    "mercury": (34.25, 38.4), "venus": (38.7, 43.1), "true_sun": (43.4, 49.3), "mars": (49.6, 54.0),
+    "jupiter": (54.3, 58.8), "saturn": (59.1, 63.5), "date": (63.8, 65.8),
 }
-ZODIAC_R = (66.7, 73.9)
+ZODIAC_R = (66.1, 73.1)
 # 0 degrees of Aries stands at the top of the dial (12 o'clock): the parapegma plate above the dial carries
 # Capricorn to Gemini and the one below Libra to Sagittarius and Cancer to Virgo, and "each column corresponds
 # to the adjacent quarter of the Zodiac Dial" (Freeth et al. 2021 SI); Fig. 7 has KRIOS just right of the top.
 # Keep in step with ZODIAC_ZERO_DEG in web/src/mech/gearGraph.ts.
 ZODIAC_ZERO_DEG = 90.0
-CALENDAR_R = (74.1, 80.0)
-DEGREE_MARK, DAY_MARK = 2.8, 3.1  # how far the marks run out from the inner edge, 40 and 53% of each ring as in Fig. 7
+CALENDAR_R = (73.4, 80.0)
+DEGREE_MARK, DAY_MARK = 2.75, 3.45  # how far the marks run out from the inner edge, 39 and 52% of each ring as in Fig. 7
 
 # The Index Letter Scheme (Freeth et al. 2021, Fig. 8): one alphabet run through the synodic events of the planets in the
 # order of the Front Cover Inscription. A mark stands where the Sun is on the planet's ring at the event, worked out from
-# the planet's own device (python/mech/synodic.py), as the paper has them laid out by the mechanism itself. The angles are
-# those of its Fig. 7. Letter, event, which side of the stone (+1 clockwise), and whether the letter is inferred: the
-# first three lines on Mercury are lost, so their letters are cut in the faint ink.
+# the planet's own device (python/mech/synodic.py), as the paper has them laid out by the mechanism itself. Letter, event,
+# and which side of the stone (+1 clockwise).
 INDEX_LETTERS = {
-    "mercury": [("Α", "conjunction", 1, True), ("Β", "elongation", -1, True), ("Γ", "station", -1, True),
-                ("Δ", "conjunction", -1, False), ("Ε", "elongation", 1, False), ("Ζ", "station", 1, False)],
-    "venus": [("Η", "conjunction", 1, False), ("Θ", "elongation", -1, False), ("Ι", "station", -1, False),
-              ("Κ", "conjunction", -1, False), ("Λ", "elongation", 1, False), ("Μ", "station", 1, False)],
-    "mars": [("Ν", "station", -1, False), ("Ξ", "conjunction", 1, False), ("Ο", "station", 1, False), ("Π", "opposition", 1, False)],
-    "jupiter": [("Ρ", "station", -1, False), ("Σ", "conjunction", 1, False), ("Τ", "station", 1, False), ("Υ", "opposition", 1, False)],
-    "saturn": [("Φ", "station", -1, False), ("Χ", "conjunction", 1, False), ("Ψ", "station", 1, False), ("Ω", "opposition", 1, False)],
+    "mercury": [("Α", "conjunction", 1), ("Β", "elongation", -1), ("Γ", "station", -1),
+                ("Δ", "conjunction", -1), ("Ε", "elongation", 1), ("Ζ", "station", 1)],
+    "venus": [("Η", "conjunction", 1), ("Θ", "elongation", -1), ("Ι", "station", -1),
+              ("Κ", "conjunction", -1), ("Λ", "elongation", 1), ("Μ", "station", 1)],
+    "mars": [("Ν", "station", -1), ("Ξ", "conjunction", 1), ("Ο", "station", 1), ("Π", "opposition", 1)],
+    "jupiter": [("Ρ", "station", -1), ("Σ", "conjunction", 1), ("Τ", "station", 1), ("Υ", "opposition", 1)],
+    "saturn": [("Φ", "station", -1), ("Χ", "conjunction", 1), ("Ψ", "station", 1), ("Ω", "opposition", 1)],
 }
 
 
 @lru_cache(maxsize=None)
 def ring_events():
-    """For each planet's ring its letters, each with its mark's place in degrees clockwise from the stone, and whether it is inferred."""
+    """For each planet's ring its letters, each with its mark's place in degrees clockwise from the stone."""
     spec = load()
     at = events(spec, solve(spec))
-    return {planet: [(letter, side * {"conjunction": 0.0, "opposition": 180.0, **at[planet]}[event], inferred) for letter, event, side, inferred in letters]
+    return {planet: [(letter, side * {"conjunction": 0.0, "opposition": 180.0, **at[planet]}[event]) for letter, event, side in letters]
             for planet, letters in INDEX_LETTERS.items()}
 
 
 STONE_R = 1.8                   # the planet's stone on its ring (dials.py)
 OPP_R = 0.9                     # the smaller marker for opposition, opposite a superior planet's stone
-SYNODIC_DEG_PER_DAY = 360.0 / 29.530589
+SYNODIC_DEG_PER_DAY = 360.0 * 940 / 27759      # the machine's own month: 940 of them in 76 years of 365 1/4 days
 # Eclipse limits as the Sun's distance from the node, from the eclipse-year model (python/mech/eym.py):
 # 20 and 7 of the 446 eclipse-year units in an eclipse year (180 degrees is 223 of them), either side of
 # the Sun pointer: with a double-ended Dragon Hand the narrow solar limit falls on one side for the Head and on
@@ -454,37 +467,37 @@ def front_dial(zodiac_r=ZODIAC_R, cal_r=CALENDAR_R, calendar_holes=365, zero_deg
         a = zero_deg - k                                       # clockwise
         rr = ri + 0.1
         D.line(rr * math.cos(math.radians(a)), rr * math.sin(math.radians(a)),
-               (rr + DEGREE_MARK) * math.cos(math.radians(a)), (rr + DEGREE_MARK) * math.sin(math.radians(a)), 0.22)
+               (rr + DEGREE_MARK) * math.cos(math.radians(a)), (rr + DEGREE_MARK) * math.sin(math.radians(a)), 0.27)
     for i, name in enumerate(ZODIAC):
         a0 = zero_deg - 30 * i
-        # sign boundary
+        # sign boundary: it stops short of the outer edge
         D.line(ri * math.cos(math.radians(a0)), ri * math.sin(math.radians(a0)),
-               ro * math.cos(math.radians(a0)), ro * math.sin(math.radians(a0)), 0.22)
-        D.curved_text(ri + 5.6, a0 - 15, name, 2.4, bold=True)
+               (ro - 0.4) * math.cos(math.radians(a0)), (ro - 0.4) * math.sin(math.radians(a0)), 0.27)
+        D.curved_text(ri + 5.35, a0 - 15, name, 2.7, bold=True)
     # parapegma index letters, each one immediately clockwise of its graduation mark: read on
     # the bronze in the full ink, resting on a numeral or on the editors' restoration in the
     # faint ink, and a letter whose place is lost not drawn at all.
     for _plate, _column, letter, sign, grad, status in PARAPEGMA_LETTERS:
         if grad is None:
             continue
-        a = zero_deg - 30 * sign - (grad - 1) - 0.55
-        D.text((ri + 3.75) * math.cos(math.radians(a)), (ri + 3.75) * math.sin(math.radians(a)),
-               letter, 1.5, angle=a - 90, faint=status != "scale")
+        a = zero_deg - 30 * sign - (grad - 1) - 0.75
+        D.text((ri + 3.55) * math.cos(math.radians(a)), (ri + 3.55) * math.sin(math.radians(a)),
+               letter, 1.8, angle=a - 90, faint=status != "scale")
     # Egyptian calendar ring: 365 days, 12 x 30 + 5 epagomenal, clockwise
     deg_per_day = 360.0 / calendar_holes
     for k in range(calendar_holes):
         a = zero_deg - k * deg_per_day
         D.line((ci + 0.1) * math.cos(math.radians(a)), (ci + 0.1) * math.sin(math.radians(a)),
-               (ci + 0.1 + DAY_MARK) * math.cos(math.radians(a)), (ci + 0.1 + DAY_MARK) * math.sin(math.radians(a)), 0.22)
+               (ci + 0.1 + DAY_MARK) * math.cos(math.radians(a)), (ci + 0.1 + DAY_MARK) * math.sin(math.radians(a)), 0.27)
     for i, name in enumerate(EGYPT):
         a0 = zero_deg - 30 * i * deg_per_day
         D.line(ci * math.cos(math.radians(a0)), ci * math.sin(math.radians(a0)),
                co * math.cos(math.radians(a0)), co * math.sin(math.radians(a0)), 0.2)
-        D.curved_text(ci + 4.25, a0 - 15 * deg_per_day, name, 2.0, bold=True)
+        D.curved_text(ci + 4.75, a0 - 15 * deg_per_day, name, 2.6, bold=True)
     a_ep = zero_deg - 360 * deg_per_day
     D.line(ci * math.cos(math.radians(a_ep)), ci * math.sin(math.radians(a_ep)),
            co * math.cos(math.radians(a_ep)), co * math.sin(math.radians(a_ep)), 0.2)
-    D.curved_text(ci + 4.25, a_ep - 2.5 * deg_per_day, "ΕΠ", 2.0, bold=True)
+    D.curved_text(ci + 4.75, a_ep - 2.5 * deg_per_day, "ΕΠ", 2.6, bold=True)
     return D.finish()
 
 
@@ -513,29 +526,28 @@ def front_rings():
     # Fig. 7. At a conjunction the stone is the mark and the letters stand either side of it; at opposition the smaller stone is.
     for name, marks in ring_events().items():
         ri, ro = FRONT_RINGS[name]
-        sides = {letter: side for letter, _, side, _ in INDEX_LETTERS[name]}
-        for letter, deg, inferred in marks:
+        sides = {letter: side for letter, _, side in INDEX_LETTERS[name]}
+        for letter, deg in marks:
             r = ri + 0.67 * (ro - ri)
             if deg == 0:
                 deg = sides[letter] * math.degrees((STONE_R + 1.2) / r)
             elif abs(deg) != 180:
                 tick(ri + 0.1, deg, 1.6, 0.2)
             x, y = at(r, deg)
-            D.text(x, y, letter, 1.6 if letter == "Ο" else 2.0, angle=-deg - 90, bold=True, faint=inferred)     # Omicron small, as in Figs 7 and 8
+            D.text(x, y, letter, 1.6 if letter == "Ο" else 2.0, angle=-deg - 90, bold=True)     # Omicron small, as in Figs 7 and 8
     # the true Sun ring: the Age of the Moon in days, counted clockwise from the Sun pointer and read
     # by the Moon pointer, and the eclipse-limit triangles either side of the pointer
     ri, ro = FRONT_RINGS["true_sun"]
-    for d in range(1, 31):                                     # the thirtieth is the last half day, up to the pointer
-        if d < 30:
-            tick(ri + 0.6, d * SYNODIC_DEG_PER_DAY, 3.6, 0.14)
-        mid = (d - 0.5) * SYNODIC_DEG_PER_DAY if d < 30 else (29 * SYNODIC_DEG_PER_DAY + 360.0) / 2
-        x, y = at(ri + 2.6, mid)
-        D.text(x, y, GREEK_NUMERALS[d] if d <= 25 else "Λ" if d == 30 else "Κ" + GREEK_NUMERALS[d - 20], 2.6, angle=-mid - 90, bold=True)
+    for d in range(1, 30):                                     # 29 whole days; the half day that is left, up to the pointer, has no numeral
+        tick(ri + 0.1, d * SYNODIC_DEG_PER_DAY, 3.2, 0.3)
+        mid = (d - 0.5) * SYNODIC_DEG_PER_DAY if d > 1 else 9.1                       # the first set aside, clear of the Sun's rays
+        x, y = at(ri + 1.9, mid)
+        D.text(x, y, GREEK_NUMERALS[d], 2.7, angle=-mid - 90, bold=True)
     for lim in ECLIPSE_LIMITS_DEG:
         for side in (-1, 1):
             deg = side * lim
-            half = math.degrees(0.7 / (ro - 1.0))
-            pts = [at(ro - 0.35, deg - half), at(ro - 0.35, deg + half), at(ro - 1.65, deg)]     # apex in, toward the Sun's sphere
+            half = math.degrees(0.8 / (ro - 1.0))
+            pts = [at(ro - 0.45, deg - half), at(ro - 0.45, deg + half), at(ro - 2.2, deg)]      # apex in, toward the Sun's sphere
             for p, q in zip(pts, pts[1:] + pts[:1]):           # in outline, as in Fig. 7
                 D.line(*p, *q, 0.2)
     return D.finish()
@@ -550,19 +562,44 @@ def cell_mid(r0, pitch, t):
     return (spiral.groove(r0, pitch, t) + spiral.groove(r0, pitch, t + 1)) / 2
 
 
+def sign_line(D, x, y, signs, size, rot, most):
+    """A line of an eclipse glyph, centred: letters, the hour sign ("ωρ") and pairs set one over the other in a letter's room."""
+    f = D.font(size, True)
+    cap = (lambda b: b[3] - b[1])(f.getbbox("Η")) / D.scale
+    wide = [1.2 * cap if s == "ωρ" else 0.75 * cap if isinstance(s, tuple) else f.getlength(cut_forms(s)) / D.scale for s in signs]
+    gap = 0.22 * cap
+    total = sum(wide) + gap * (len(signs) - 1)
+    k = min(1.0, most / total)
+    c, s_ = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    at = lambda u, v: (x + u * c - v * s_, y + u * s_ + v * c)
+    u = -k * total / 2
+    for s, w in zip(signs, wide):
+        mid = u + k * w / 2
+        if s == "ωρ":
+            D.said_sign(s, *at(mid, 0))
+            for stroke in HOUR:
+                on = [at(mid + k * cap * p, k * cap * q) for p, q in rounded(stroke, 2)]
+                for a, b in zip(on, on[1:]):
+                    D.line(*a, *b, 0.17)
+        elif isinstance(s, tuple):
+            for one, v in zip(s, (0.4, -0.4)):
+                D.text(*at(mid, v * k * cap), one, 0.66 * k * size, angle=rot, bold=True)
+        else:
+            D.text(*at(mid, 0), s, k * size, angle=rot, bold=True)
+        u += k * (w + gap)
+
+
 def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph_fn=None, labels_outward=False, glyphs_outward=True):
     """The spiral of half circles (mech/spiral.py), CLOCKWISE in back-view coordinates (angle decreasing), cells
     numbered from 1 at the inner start, which stands at `start` degrees: the Metonic's at the bottom, the Saros's
     at the top. The cells are equal angles about the pointer's arbor, since the pointer turns evenly."""
     a0, tau, half = math.radians(start), 2 * math.pi, spiral.GROOVE / 2
-    # The spiral is a slot the pointer's follower pin rides in, so it is cut as one: a dark groove, deep in the bump,
-    # that reads as a spiral from across the room. A plain rule closes the outside of the last turn of cells.
-    for t0, t1, width, back, kw in ((0, turns, spiral.GROOVE, 0.0, {"ink": SLOT, "depth": 8}), (turns, turns + 1, 0.3, half, {})):
-        n = (t1 - t0) * 720
-        pts = [(r * math.cos(a0 - tau * t), r * math.sin(a0 - tau * t)) for t in (t0 + (t1 - t0) * i / n for i in range(n + 1))
-               for r in [spiral.groove(r0, pitch, t) - back]]
-        for p, q in zip(pts, pts[1:]):
-            D.line(*p, *q, width, **kw)
+    # The spiral is a slot the pointer's follower pin rides in, cut into the metal (dials.py). Here it is only made dark, which
+    # shows on its walls and its floor. A plain rule closes the outside of the last turn of cells.
+    D.patch(spiral.strip(r0, pitch, start, -0.8 / (tau * r0), turns + spiral.overrun_turns(r0, pitch, turns) + 0.0006, half + 0.04, n=720), SLOT, 200)
+    rule = [spiral.point(r0, pitch, turns + i / 720, start, -half) for i in range(721)]
+    for p, q in zip(rule, rule[1:]):
+        D.line(*p, *q, 0.3)
     cells_per_turn = cells / turns
     for k in range(cells + 1):
         t = k / cells_per_turn
@@ -574,7 +611,7 @@ def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph
             am = a0 - tau * (k + 0.5) / cells_per_turn
             x, y = rm * math.cos(am), rm * math.sin(am)
             width = 0.9 * rm * 2 * math.pi / cells_per_turn
-            for fn, size, bold, outward in ((label_fn, mm, False, labels_outward), (glyph_fn, mm * 1.05, True, glyphs_outward)):
+            for fn, size, bold, outward in ((label_fn, mm, False, labels_outward), (glyph_fn, mm, True, glyphs_outward)):
                 lines = fn(k) if fn else None
                 if not lines:
                     continue
@@ -582,25 +619,28 @@ def spiral_dial(D, r0, pitch, turns, cells, start, label_fn=None, mm=1.15, glyph
                     lines = [lines]
                 # tops of the letters toward the centre (line 0 nearest it), or outward (line 0 outermost)
                 rot = math.degrees(am) + (-90 if outward else 90)
-                lh = size * 1.25
+                lh = size * 1.25 if fn is label_fn else (r_out - r_in - 0.9) / 3
                 for j, line in enumerate(lines):
                     rr = rm + ((len(lines) - 1) / 2 - j if outward else j - (len(lines) - 1) / 2) * lh
                     lx, ly = rr * math.cos(am), rr * math.sin(am)
+                    if isinstance(line, list):
+                        sign_line(D, lx, ly, line, size, rot, width)
+                        continue
                     text, bar = (line, False) if isinstance(line, str) else line
                     if text in EXTRA_INDEX:                    # one of the three marks that are not letters
                         ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
                         for stroke in EXTRA_INDEX[text]:
                             on = [(lx + size * 0.8 * (u * ca - v * sa), ly + size * 0.8 * (u * sa + v * ca)) for u, v in rounded(stroke)]
                             for p, q in zip(on, on[1:]):
-                                D.line(*p, *q, 0.16)
+                                D.line(*p, *q, 0.17)
                         continue
                     D.text(lx, ly, text, size, angle=rot, bold=bold, fit=width)
                     if bar:                                    # a bar over the letter (second alphabet)
                         up = 1 if outward else -1              # above the letter, whichever way its top points
                         ux, uy = up * math.cos(am), up * math.sin(am)
                         tx, ty = -math.sin(am), math.cos(am)
-                        cx, cy = lx + ux * 0.62 * size, ly + uy * 0.62 * size
-                        D.line(cx - tx * 0.35 * size, cy - ty * 0.35 * size, cx + tx * 0.35 * size, cy + ty * 0.35 * size, 0.1)
+                        cx, cy = lx + ux * 0.48 * size, ly + uy * 0.48 * size
+                        D.line(cx - tx * 0.28 * size, cy - ty * 0.28 * size, cx + tx * 0.28 * size, cy + ty * 0.28 * size, 0.17)
 
 
 def sub_dial(D, cx, cy, r, sectors, labels, mm=1.5, start_deg=90.0, clockwise=True):
@@ -656,14 +696,13 @@ def back_upper(n_xy, o_xy, cal_xy):
     # the month names are cut with the tops of the letters outward, as in the 2008 reconstruction
     spiral_dial(D, R0, PITCH, METONIC_TURNS, 235, METONIC_START, label_fn=label, mm=1.12, labels_outward=True)
     # inside the innermost turn, the excluded days between short divisions, tops outward like the names (2021, Fig. 1a)
-    for cell, (numeral, restored) in METONIC_EXCLUDED.items():
+    for cell, numeral in METONIC_EXCLUDED.items():
         for edge in (cell - 1, cell):
             a, re = math.radians(METONIC_START) - 2 * math.pi * edge / 47, spiral.groove(R0, PITCH, edge / 47) - spiral.GROOVE / 2
-            D.line((re - 2.4) * math.cos(a), (re - 2.4) * math.sin(a), re * math.cos(a), re * math.sin(a), 0.16,
-                   ink=INK_FAINT if restored else INK)
+            D.line((re - 2.4) * math.cos(a), (re - 2.4) * math.sin(a), re * math.cos(a), re * math.sin(a), 0.16)
         rr = spiral.groove(R0, PITCH, (cell - 0.5) / 47) - spiral.GROOVE / 2 - 1.5
         am = math.radians(METONIC_START) - 2 * math.pi * (cell - 0.5) / 47
-        D.text(rr * math.cos(am), rr * math.sin(am), numeral, 1.15, angle=math.degrees(am) - 90, faint=restored)
+        D.text(rr * math.cos(am), rr * math.sin(am), numeral, 1.15, angle=math.degrees(am) - 90)
     # Games dial (o) and Callippic (cal), positions relative to n, mirrored for back view
     ox, oy = -(o_xy[0] - nx), o_xy[1] - ny
     cxp, cyp = -(cal_xy[0] - nx), cal_xy[1] - ny
@@ -698,29 +737,30 @@ def back_lower(g_xy, i_xy):
         (Freeth et al. 2008 SI 4.1, 4.4; Freeth 2014). The index letters run in alphabetical order through
         the glyphs, one alphabet and then a second whose letters carry a bar (Freeth 2014, Fig. 6), then three
         symbols that are not letters. The tops of the letters point outward, so the event stands outermost and the
-        index mark nearest the centre (Freeth 2014, Fig. 4; Freeth et al. 2021, Fig. 1a). Times are on a 12-hour scale: H over M ("of the
-        day") marks a lunar eclipse in daylight, N over Y ("of the night") a solar one at night. Only the 15
+        index mark nearest the centre (Freeth 2014, Fig. 4; Freeth et al. 2021, Fig. 1a). Where the cell has one eclipse its hour has a
+        line of its own; where it has two, each has its hour beside it. Times are on a 12-hour scale: M over H (ἡμέρας, "of the
+        day") marks a lunar eclipse in daylight, Y over N (νυκτός, "of the night") a solar one at night. Only the 15
         cells in OBSERVED_HOURS keep their times. The rest carry no number, and keep the hour sign where the cell has
-        one eclipse, as Freeth 2014, Fig. 4 draws them."""
+        one eclipse. All of it is as Freeth 2014, Fig. 4 draws them."""
         g = glyphs.get(k + 1)
         if not g:
             return None
         obs = OBSERVED_HOURS.get(k + 1, {})
-        lines = []
-        untimed = "" if g.lunar and g.solar else " ωρ"
-        for kind, sym, mark in (("lunar", "Σ", "ΗΜ"), ("solar", "Η", "ΝΥ")):
+        lines, both = [], g.lunar and g.solar
+        for kind, sym, mark in (("lunar", "Σ", ("Μ", "Η")), ("solar", "Η", ("Υ", "Ν"))):
             if not getattr(g, kind):
                 continue
             v = obs.get(kind)
-            if v is None:
-                lines.append(sym + untimed)
-                continue
-            day = v <= 12                                      # stored 1..24 from dawn: 1..12 day, 13..24 night
-            flag = (kind == "lunar" and day) or (kind == "solar" and not day)
-            lines.append(sym + (" " + mark if flag else "") + " ωρ" + GREEK_NUMERALS[v if day else v - 12])
+            event, hour = [sym], ["ωρ"]
+            if v is not None:
+                day = v <= 12                                  # stored 1..24 from dawn: 1..12 day, 13..24 night
+                if (kind == "lunar") == day:
+                    event.append(mark)
+                hour.append(GREEK_NUMERALS[v if day else v - 12])
+            lines += [event, hour] if not both else [event + hour] if v is not None else [event]
         return lines + [index[k + 1]]
 
-    spiral_dial(D, R0, PITCH, SAROS_TURNS, 223, SAROS_START, glyph_fn=glyph, mm=1.3)
+    spiral_dial(D, R0, PITCH, SAROS_TURNS, 223, SAROS_START, glyph_fn=glyph, mm=1.8)
     # the quarter turns of the Saros dial, each a Full Moon Cycle, marked inside the first turn at 3, 6 and 9
     # o'clock (2008 SI 4.7 and Fig. 25; the start is at 12)
     for turn, a in ((0.25, 0.0), (0.5, -90.0), (0.75, 180.0)):
@@ -755,23 +795,23 @@ def back_lower(g_xy, i_xy):
 # both are cut in the faint ink. A blank is a letter lost. The three numbers are the line's left end, right end and
 # middle on the 1708 px wide copy of the figure, whose upper and lower halves are placed on the plate by ECLIPSE_FIG.
 ECLIPSE_LINES = {
-    1: ("ΙΤΟ", 565, 632, 118), 2: ("(Μ)ΙΚΡΑΙΤ", 400, 672, 157), 3: ("ΙΝΟΝ", 400, 565, 208), 4: ("Ο", 366, 393, 252),
+    1: ("ΙΤΟ", 565, 632, 118), 2: ("(ΜΙ)ΚΡΑΙΤ", 400, 672, 157), 3: ("ΙΝΟΝ", 400, 565, 208), 4: ("Ο", 366, 393, 252),
     5: ("ΑΠΟΒΟ[ΡΕΟΥ](Π)Ε(Ρ)ΙΙ(Σ)ΤΑΝΤ[ΑΙ]", 30, 750, 310), 6: ("ΔΕΚΑΙ[ΚΑΤΑ]ΛΗΓΟΥΣΙΠΡ[ΟΣ]", 78, 760, 350),
     7: ("ΛΙΒΑ  (ΩΕ)ΑΙΤ[ΟΔΕ]ΧΡΩ", 78, 745, 387), 8: ("ΜΑΜΕΛΑΝ", 160, 473, 435),
-    10: ("ΑΠΟΘΡΑΙΚΙ[ΟΥ](ΠΕΡΙ)", 208, 725, 530), 11: ("ΙΣΤΑΝΤΑΙΔΕΚ[ΑΙ]", 308, 762, 582), 12: ("ΚΑΤΑΛΗ(Γ)Ο[ΥΣΙ]", 355, 738, 630),
+    10: ("ΑΠΟΘΡΑΙΚΙ[ΟΥ](ΠΕΡΙ)", 208, 725, 530), 11: ("ΙΣΤΑΝΤΑΙ(Δ)Ε(Κ)[ΑΙ]", 308, 762, 582), 12: ("ΚΑΤΑΛΗ(Γ)Ο[ΥΣΙ]", 355, 738, 630),
     13: ("ΠΡΟΣΑ(ΠΗ)[ΛΙ]", 365, 700, 675), 14: ("ΩΤΗΝ[ΜΕΓΑ]", 410, 738, 711), 15: ("ΛΗΝΤΟ(Δ)[Ε]", 435, 700, 757),
     16: ("ΧΡΩΜΑ", 455, 663, 803), 17: ("ΠΥΡΡ[ΟΝ]", 487, 690, 851),
     19: ("[ΑΠΟΖΕ]", 567, 707, 1003), 20: ("Φ(Υ)[ΡΟΥΠΕ]", 547, 718, 1050), 21: ("ΡΙΙΣ(Τ)[ΑΝ]", 522, 700, 1091), 22: ("ΤΑΙΔΕ", 512, 662, 1133),
     23: ("ΝΟΤΟΝ(Κ)[ΑΙ]", 478, 717, 1180), 24: ("ΚΑΤΑΛΗΓΟΥ", 437, 716, 1228), 25: ("ΣΙΝΠΡΟΣΑ[ΠΗ]", 417, 735, 1270),
     26: ("ΛΙΩΤΗΝΜ[Ε]", 383, 717, 1320), 27: ("ΣΑΙΤΟΔΕΧΡΩ", 355, 720, 1360), 28: ("ΜΑΜΕΛΑΝ", 310, 632, 1407),
     30: ("ΑΠΟΝΟΤΟΥΠΕΡΙ", 215, 655, 1504), 31: ("ΙΣΤΑΝΤΑΙΔΕΚΑΙ", 265, 723, 1550), 32: ("ΚΑΤΑΛΗΓΟΥΣΙΝ", 255, 700, 1596),
-    33: ("ΠΡΟΣΑΠΗΛΙΩΤΗΝ", 242, 723, 1639), 34: ("ΜΙΚΡΑΝΤΟΔΕΧΡΩΜΑ", 222, 750, 1685), 35: ("ΜΕΛΑΝ", 230, 430, 1735),
+    33: ("ΠΡΟΣΑΠΗΛΙΩΤΗΝ", 242, 723, 1639), 34: ("ΜΙΚΡΑ[Ν]ΤΟΔΕΧΡΩΜΑ", 222, 750, 1685), 35: ("ΜΕΛΑΝ", 230, 430, 1735),
 }
 # The index letters under each text: the mark, its bar for the second alphabet (None, "cut" or "faint"), whether the mark
 # itself is doubtful or restored. The Theta of line 18 has no bar in the tracing, where half of it is lost; the
 # transcription gives it to the second alphabet, and so does the rule by which the letters are ordered (Fig. 7).
 ECLIPSE_INDEX = {
-    9: [("Ν", None, False), ("Λ", "faint", True), ("Β", None, True), ("Φ", "faint", True)],
+    9: [("Ν", None, False), ("Λ", "faint", False), ("Β", None, True), ("Φ", "faint", True)],
     18: [("Ζ", None, False), ("Θ", "faint", True), ("Σ", "faint", True), ("Ρ", None, True)],
     29: [("sym3", None, False), ("sym1", None, False), ("Π", "cut", False), ("Κ", None, False), ("Ζ", "faint", False), ("Φ", None, False)],
     36: [("Τ", None, False), ("Η", "cut", False), ("Θ", None, False), ("Ρ", "cut", False), ("Ψ", "faint", True)],
@@ -947,9 +987,6 @@ def parapegma(name, left, right):
                 parts = segments(txt)
                 run = sum(D.font(mm).getlength(s) for s, _ in parts) / D.scale
                 D.text_run(x1 + run / 2, y, parts, mm)
-            else:
-                run = 6.0 * mm
-                D.line(x1, y, x1 + run, y, 0.18, ink=INK_FAINT)               # the line is lost
             if numeral:                                        # the day or degree
                 s = numeral.strip("[]")
                 put(x0 + col_w - D.font(mm).getlength(s) / D.scale, y, s, mm, faint=numeral.startswith("["))
