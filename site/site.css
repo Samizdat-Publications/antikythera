@@ -113,7 +113,7 @@ h1 { font-size: clamp(3.1rem, 8.4vw, 7.2rem); color: var(--vellum); margin-botto
 }
 .year-play:hover { border-color: var(--bronze); }
 .year-label { color: var(--ash); font-size: 1rem; }
-.year-slider { flex: 1; accent-color: var(--bronze); height: 28px; cursor: grab; }
+.year-slider { flex: 1; min-width: 0; accent-color: var(--bronze); height: 28px; cursor: grab; }
 
 /* ---- rooms: a clip and a wall label ---- */
 .room {
@@ -228,7 +228,11 @@ figcaption { margin-top: 0.8em; font-size: 0.95rem; font-style: italic; color: v
   body { font-size: 1.06rem; }
   .ledger td:last-child { display: none; }
   .ledger thead th:last-child { display: none; }
-  .credits td:nth-child(3), .credits th:nth-child(3) { white-space: nowrap; }
+  .credits { font-size: 0.92rem; }
+  .credits td { overflow-wrap: anywhere; }
+  .credits th, .credits td { padding-right: 0.6em; }
+  .credits td:first-child { width: 42%; }
+  .credits td:nth-child(3) { min-width: 4.6em; overflow-wrap: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .year-note { transition: none; }
