@@ -470,7 +470,7 @@ export class Viewer {
   get apart(): boolean { return this.apartTarget === 1; }
 
   /**
-   * "Taken apart": every wheel out along its arbor, still turning, so all 69 can be seen at once
+   * "Taken apart": every wheel out along its arbor, the train still turning, so all 69 can be seen at once
    * (implies Inside); off, they slide home again. Staggered by depth: outermost first going out,
    * innermost first coming home, as a hand would do it.
    */

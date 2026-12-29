@@ -1,5 +1,5 @@
-// Showcase film for samizdatpublications.com: the machine taken apart, every wheel out along its arbor and
-// still turning, on one full turntable orbit. Frames n..n+fade-1 repeat the camera angles of 0..fade-1 with the
+// Showcase film for samizdatpublications.com: the machine taken apart, every wheel out along its arbor, the
+// train still turning, on one full turntable orbit. Frames n..n+fade-1 repeat the camera angles of 0..fade-1 with the
 // gears further on, so encode can crossfade the gears alone and the loop closes without a camera jump.
 // Run with the Playwright MCP browser_run_code_unsafe(filename=...) against the dev server on 5177.
 async (page) => {
