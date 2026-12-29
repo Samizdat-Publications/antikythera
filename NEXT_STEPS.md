@@ -4,13 +4,13 @@ _Updated 2026-12-29. Version 1.0 is finished, deployed and written up. Read this
 session; NOTES.md has the decisions, newest entry last; CLAUDE.md has the rebuild order and the
 deploy command._
 
-## Next: ask about going live
+## Next: one small fix waits for a yes
 
-The site shows the machine of 2026-12-26 (Pages deployment `57ae270a`, code at `b3abab4`). Since then every point Dr. Freeth raised was measured again on his own figures, and two
-more readers went through the finished machine with his papers, the last one cold and then once more over its own round's corrections. What came out of it is built, filmed again and tested here, and recorded in `docs/ACCURACY-2026-12-28.md`.
-**None of it is on the site or on GitHub: both need a yes from Stewart.**
+The site shows the machine of 2026-12-29 (Pages deployment `23247142`, code at `7e51cbd`, pushed; 604 page checks passed on the live address). What the last three rounds
+of checking corrected is in `docs/ACCURACY-2026-12-28.md`.
 
-1. **After the yes:** `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.
+1. **Not on the site or on GitHub yet:** `e43e8bd`, where the lettered front plates of the main page keep bronze edges when the machine comes apart. They were black. It is built and
+   tested here. After Stewart's yes: `git push`, deploy (CLAUDE.md has the command), then `node tools/check-pages.mjs https://antikytheraexhibit.com`.
 2. **The showcase on samizdatpublications.com** takes its film, poster and model from `showcase/`: that site's own session has to put the new ones in, with Stewart's yes.
 3. After a deploy, ask for nothing on the live address until `tools/check-pages.mjs` has: it waits for the new version to reach every server. Asked too early, a server keeps the old
    clip under the new `?v=` for a week, which happened to `crank.mp4?v=18` in Chicago; the cure is the next number.

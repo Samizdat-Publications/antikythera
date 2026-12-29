@@ -1199,3 +1199,4 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **A plate that lifts away while the scan is being moved stays away** (`asideOthers` in `viewer.ts`). It used to come back over the wheels when the scan was cleared.
 * **A ray meets the mesh of a hidden wheel** in three.js, since only the wheel above it is marked hidden: `isShown` asks all the way up.
 * **Say "layer by layer" of the parts taken apart**, not "along its own axle": the two crown wheels lie across the rest.
+* **The baked shade of the lettered faces eases off too** (`uShade` in `web/apart/src/stage.ts`): their material multiplies it into the colour, past `AO.strength`, so a plate out in the open had black edges.
