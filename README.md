@@ -64,7 +64,7 @@ running page; each opens the exhibit in that view.
 
 * Turn the crank at a day, a month, a year or ten years a second, drag the handle to wind it by hand,
   or press the space bar; jump to the next eclipse, type a year, or press **today** and see how far
-  twenty-two centuries have carried the pointers (the Sun a few degrees, the Moon over a hundred).
+  twenty-two centuries have carried the pointers (the Sun about seventeen degrees, the Moon over a hundred).
 * Hover a gear for its tooth count and rate; click it to see its train alone. **Inside** lifts the
   plates away; **Taken apart** spreads all 69 wheels along their axes, still turning; **only what
   survives** shows the thirty gears found in the fragments with the reconstructed ones as ghosts; the
@@ -92,7 +92,7 @@ Every state is in the address: `?view=front|back|iso|crank|pinslot|front-close|b
   the surviving Saros dial (Freeth 2014 Tables S1, S2).
 * The eclipse ledger holds each month the machine predicts against 23,962 rows of NASA's Five
   Millennium Canon, and says plainly when the machine is wrong.
-* 239 tests in all: `cd python && python -m pytest` (151), `cd web && npx vitest run` (61), `npm run apart:test` (27).
+* 267 tests in all: `cd python && python -m pytest` (152), `cd web && npx vitest run` (88), `npm run apart:test` (27).
 
 ## How it is built
 

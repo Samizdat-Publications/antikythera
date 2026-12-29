@@ -11,6 +11,7 @@ OPEN = "const x=document.querySelector('#%s'); x.checked=true; x.dispatchEvent(n
 VIEWS = {
     "front": {"q": "?view=front&quality=high", "dy": 0.0333333},
     "back": {"q": "?view=back&quality=high", "dy": 0.12},
+    "inside": {"q": "?view=iso&quality=high&inside=1", "after": 6000, "dolly": 0.8, "orbit": 25, "dy": 0.01},
     "apart": {"q": "?view=iso&quality=high", "setup": OPEN % "apart", "after": 6000, "dolly": 0.8, "orbit": 25, "dy": 0.01},
     "survives": {"q": "?view=iso&quality=high", "setup": OPEN % "survives", "after": 6000, "dolly": 0.8, "orbit": 25, "dy": 0.01},
     "sky": {"q": "?sky=1&expose=1&quality=high", "setup": "window.__cosmos.setExposure(true);", "sky": True, "dy": 0.2666667},
