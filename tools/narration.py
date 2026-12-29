@@ -106,7 +106,7 @@ TOUR = [
      "What remains is the evection and the variation, which the machine does not model, and a slow drift of about a degree "
      "every twenty-two years, because two hundred and fifty-four turns in nineteen years is not quite the Moon's true rate. "
      "The planets keep the inscription's period relations exactly, but one epicycle each cannot follow their loops. "
-     "Mars strays by up to fifty-two degrees, more than a sign and a half, within ten years of the epoch, and the machine brings its "
+     "Mars strays by up to forty-seven degrees, more than a sign and a half, within ten years of the epoch, and the machine brings its "
      "loops round every two point one four years like clockwork, where the real ones come anywhere from two point oh nine "
      "to two point two one years apart. "
      "Over three Saros cycles most of the lunar glyphs land on real eclipses, and every solar glyph falls in a month with an "

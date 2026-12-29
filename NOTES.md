@@ -1032,7 +1032,7 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
   with the camera nearer while the wheels are out. Write the shot scripts into `.playwright-mcp/shots/` with the frames split in two
   (`only`), a last one with `pristine`, and one with `png` for frame 0. Two browsers at once and no more: each takes 2.5 GB.
 * **The CAD copy** is made by `.playwright-mcp/cadgen/gen.py` from the same data and passes the solid check at 25 positions of the crank:
-  257 parts. Its figures go to `web/apart/assets/cad-parts.json`, its two files to `web/apart/public/`.
+  261 parts. Its figures go to `web/apart/assets/cad-parts.json`, its two files to `web/apart/public/`.
 * **The Sky view's true positions ran behind the machine.** `Cosmos.tick` refreshed them every 120 ms to save time it did not need to save
   (a tenth of a millisecond each). With the crank at a year a second that is up to six weeks: the ring drew a false error, and kept it if the crank stopped
   in between. It reads the sky at every tick now, with a test (`cosmos.test.ts`). The main page's own sky always did.
@@ -1161,3 +1161,22 @@ anything moved. Sources and numbers are in section 2 of `docs/ACCURACY-2026-12-2
 * **The CAD copy's back hands ride a cam** (`frame rim = track(...)` in the dial, `rides(...)` in the assembly), since the groove is no longer an even spiral. The track covers one turn from
   just before the starting date.
 * **The bolts behind the front plate** (`catch_bolt_0..3`) travel with it on the main page (`stage.ts`). The Moon cap has a back plate and a spacer.
+
+## 2026-12-28, fourteenth round: a second reader's findings
+
+* **Every finding was measured on the paper before it was built.** The second reader (Antigravity) gave a guide 1 mm too long and a groove overrun twice too big, and one 30th numeral that it was right to call wrong.
+  `docs/ACCURACY-2026-12-28.md`, section 6, has what stood.
+* **The rule for faint ink**: all scales, numerals and index letters of the rings in full ink, as he draws them. Faint only for letters restored in the inscriptions that are read letter by letter:
+  the star calendar with its letters on the zodiac, and the eclipse inscriptions.
+* **`fitDevicePhases` (`web/src/astro/phases.ts`) chooses one number for each planet**, the pin's phase. The stone's place on its ring follows from the rule that it meets the mean Sun at conjunction.
+  It writes `calib.pointers`, `calib.moonLon0` and `calib.apogee0` back, so it needs the whole `CalibrationSet`, and the readouts then equal the hands. The planets no longer start on the true sky exactly
+  (Mercury about 3 degrees off, Mars about 1, on 12 May 205 BC). Worst within ten years: Moon 3.0, Mercury 12.2, Venus 7.0, Mars 46.7, Jupiter 11.5, Saturn 13.1.
+* **The back plate is two layers** (`sheet_bm` in `blender/dials.py`): the dials lie in pockets of the back one, level with it. Their edges come from `python/mech/spiral.py` (`point`, `strip`, `OVERRUN`).
+* **Flat parts are cut into cells (`gridded`) before the ambient occlusion is baked**, since it is baked at the vertices. A plain box takes the shade of its corners.
+* **Sweep a whole year for clashes, not fifteen dates**: the brush of ma71 against a1 lasted two weeks a year and fell between them. Three dates inside it are now among the defaults of `check_fit.py`.
+* **`check_fit.py` needs `dials.py` run before it in the same Blender**, or it looks at the placeholder pointers of `build_all.py`.
+* **The CAD generator reads the drawing** (`.playwright-mcp/cadgen/drawing.py`): a new shape helper in `dials.py` needs its recorder there. The dials, the pockets, the sliding hands and the case boards are written
+  by hand in `gen.py`, with true arcs.
+* **A redraw over a saved file left 16 parts in the model twice** (`washer_e.001` and the like), in the same place, so nothing showed. `clear_collection` in `blender/dials.py` names every part now, the build stops if a doubled
+  name is left, and `web/src/mech/model.test.ts` checks the packed model.
+* **Two hands survive in part**, the Metonic's and the hub of the Exeligmos's (Freeth and Jones 2012, 2.8): `CARRIED` in `blender/structure.py`.

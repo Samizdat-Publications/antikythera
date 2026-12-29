@@ -47,7 +47,7 @@ idea. Here they are as stills.
 | ![7](docs/landing/clips/leaf07.jpg) **7. The Moon and its phase.** Exactly 254/19, and a half-dark ball that turns once a month. | ![8](docs/landing/clips/leaf08.jpg) **8. The pin and slot.** Two gears 1.1 mm off axis make the Moon speed up and slow down. |
 | ![9](docs/landing/clips/leaf09.jpg) **9. The calendars on the back.** The Metonic spiral, the games, the Callippic cycle. | ![10](docs/landing/clips/leaf10.jpg) **10. Predicting eclipses.** The Saros spiral, its glyphs checked against NASA. |
 | ![11](docs/landing/clips/leaf11.jpg) **11. The planets.** Rings for the planets and the true Sun, each planet with its own epicyclic gearing, a coloured stone and the proposed index letters. | ![12](docs/landing/clips/leaf12.jpg) **12. The sky it tracks.** The planets on their epicycles, looping backwards as they go. |
-| ![13](docs/landing/clips/leaf13.jpg) **13. How good was it?** The Moon within about three and a half degrees near the epoch, its slow drift, planets that keep their long cycles but not their loops, and the caveat about hand-filed teeth. | ![14](docs/landing/clips/leaf14.jpg) **14. Explore.** Drag, zoom, click a gear, wind the crank, send the view as a link. |
+| ![13](docs/landing/clips/leaf13.jpg) **13. How good was it?** The Moon within about three degrees near the epoch, its slow drift, planets that keep their long cycles but not their loops, and the caveat about hand-filed teeth. | ![14](docs/landing/clips/leaf14.jpg) **14. Explore.** Drag, zoom, click a gear, wind the crank, send the view as a link. |
 
 ## Six ways to look at it
 
@@ -185,7 +185,7 @@ order and the conventions that must not drift.
   Layout reference: Thomas Weibel's CC BY reconstruction (thomasweibel.ch).
 * Narration: ElevenLabs, the library voice "David - Documentary".
 
-The parapegma's lines are worded as in Fig. 1a of the 2021 paper, what is restored in a fainter ink; the index letters
+The parapegma's lines are worded as in Fig. 1a of the 2021 paper, what is restored in a fainter ink, as in the eclipse inscriptions on the back (the scales and their numerals are all in full ink, as Freeth draws them); the index letters
 stand where Bitsakis and Jones 2016 place them, with five more from the 2021 paper's Fig. 7, and the Saros glyphs carry an hour only in the 15 cells where it can still be read (see NOTES.md).
 Built by Stewart Gregerson with Claude Code.
 

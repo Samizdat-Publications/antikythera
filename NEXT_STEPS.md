@@ -229,8 +229,9 @@ the sources or something deliberately out of scope:
 - Share falls back to a `window.prompt` when the clipboard is unavailable (insecure contexts).
 - The share image is the hero render cropped to 1200x630 with the dial slightly left of centre; a
   wider render would let `OG_FOCUS` in `tools/gen_icons.py` centre it.
-- The eleven parapegma letters not read on the bronze are cut in the same faint ink as the schematic
-  Saros hours; the colophon says so.
+- Faint ink is for letters restored in the inscriptions that are read letter by letter: the star calendar, its
+  letters on the zodiac that are not read on the bronze, and the eclipse inscriptions. Scales, numerals and the index
+  letters of the rings are in full ink, as Freeth draws them; the colophon says so.
 - The manuscript's Moon is a sepia duotone of the LROC photograph (`SEPIA` in `web/src/ui/moon.ts`),
   and its night side is washed to a fifth so the page shows through. Darker night, or a warmer or
   cooler ramp, is a five-line change; the old cross-hatched engraving is in git if it is ever wanted.
