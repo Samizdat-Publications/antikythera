@@ -71,7 +71,7 @@ interface Mover { node: THREE.Object3D; part: Part; z0: number; world: THREE.Vec
 
 const DEG = Math.PI / 180;
 const NARROW = matchMedia("(max-width: 1100px) and (max-aspect-ratio: 1/1)");            // the same test as the stylesheet's
-const shared = { uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() } };
+const shared = { uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() }, uShade: { value: 1 } };
 const LINE_ANGLE = 24;
 const EDGED = /^(pin|moon\d?)$/;
 /** Fixed to a wheel, not the wheel, and found by nobody: the model marks all the rest of these with `am_found`. */
@@ -99,7 +99,9 @@ function dress(src: THREE.Material, u: Part["u"], dial: boolean): THREE.Material
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <color_pars_fragment>", inside(THREE.ShaderChunk.color_pars_fragment))
       .replace("#include <common>", `#include <common>
-        uniform float uSolid; uniform float uPaint; uniform vec3 uPaper; uniform vec3 uInk;`)
+        uniform float uSolid; uniform float uPaint; uniform vec3 uPaper; uniform vec3 uInk; uniform float uShade;`)
+      // the lettered faces carry the baked shade in their colour: it eases off with the other parts', or a plate out in the open keeps black edges
+      .replace("#include <color_fragment>", dial ? "#ifdef USE_COLOR\n diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, uShade );\n#endif" : "#include <color_fragment>")
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
         if ( uSolid < 0.999 ) {
           float screen = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) );
@@ -375,7 +377,8 @@ export class Stage {
     this.look = l;
     this.pose(l);
     shared.uPaper.value.setRGB(...l.ground); shared.uInk.value.setRGB(...l.ink);       // display values, used after tone mapping
-    AO.strength.value = 0.75 * (1 - 0.8 * Math.max(l.apart, l.open));                   // the baked shade is the closed box's: parts out in the open lose it
+    shared.uShade.value = 1 - 0.8 * Math.max(l.apart, l.open);
+    AO.strength.value = 0.75 * shared.uShade.value;                                     // the baked shade is the closed box's: parts out in the open lose it
     this.placeCamera(l);
     this.shade(l);
   }
