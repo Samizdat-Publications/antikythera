@@ -69,7 +69,7 @@ def test_expected_rates_block_matches_solver():
 
 
 def test_synodic_periods_against_modern():
-    year = 365.24219
+    year = 365.25                                              # the machine's own (2021 SI 6.4.2)
     for pin, frac, modern in (("ma71", F(133, 284), 779.94), ("ju43", F(315, 344), 398.88),
                               ("sa68", F(427, 442), 378.09), ("me20", F(1513, 480), 115.88),
                               ("r1", F(289, 462), 583.92)):

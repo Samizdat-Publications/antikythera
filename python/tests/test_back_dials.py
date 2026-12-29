@@ -112,11 +112,14 @@ class Recorder(T.Dial):
 
     def __init__(self, *a, **k):
         super().__init__(*a, **{**k, "px": 256})
-        self.said = []
+        self.said, self.signs = [], []
         Recorder.last = self
 
     def text(self, x, y, s, mm, angle=0.0, **k):
         self.said.append((s, x, y, angle % 360, mm))
+
+    def said_sign(self, s, x, y):
+        self.signs.append((s, x, y))
 
     def finish(self, patina=True):
         return {}
@@ -145,10 +148,10 @@ def test_the_glyphs_stand_with_their_tops_outward_and_the_index_letter_inmost(mo
     glyphs = [(s, x, y, a) for s, x, y, a, _ in D.said if math.hypot(x, y) > r0]
     assert len(glyphs) > 100
     assert all(tops(x, y, a) == 1 for _, x, y, a in glyphs)
-    # cell 2, the first glyph: Sigma outside, its index letter Alpha inside
-    near = sorted((g for g in glyphs if math.hypot(g[1], g[2]) < r0 + T.SAROS_PITCH * 1.1 and g[1] > 0 and g[2] > 0
+    # cell 2, the first glyph: Sigma outside, the hour sign under it and its index letter Alpha inside
+    near = sorted((g for g in [*glyphs, *D.signs] if math.hypot(g[1], g[2]) < r0 + T.SAROS_PITCH * 1.1 and g[1] > 0 and g[2] > 0
                    and abs(math.degrees(math.atan2(g[1], g[2])) - 1.5 * 360 / 55.75) < 2), key=lambda g: -math.hypot(g[1], g[2]))
-    assert [g[0] for g in near] == ["Σ ωρ", "Α"]
+    assert [g[0] for g in near] == ["Σ", "ωρ", "Α"]
 
 
 def test_all_51_glyphs_carry_an_index_mark():
@@ -169,9 +172,19 @@ def test_a_restored_glyph_with_one_eclipse_keeps_the_hour_sign(monkeypatch):
     glyphs = {g.month: g for g in T.glyph_table()}
     single = [m for m, g in glyphs.items() if g.lunar != g.solar and m not in T.OBSERVED_HOURS]
     double = [m for m, g in glyphs.items() if g.lunar and g.solar and m not in T.OBSERVED_HOURS]
-    said = [s for s, x, y, *_ in D.said if math.hypot(x, y) > T.SAROS_R0]
-    assert sum(s in ("Σ ωρ", "Η ωρ") for s in said) == len(single)
+    assert len(D.signs) == len(single) + sum(len(T.OBSERVED_HOURS[m]) for m in glyphs if m in T.OBSERVED_HOURS)
     assert 67 in single and len(double) > 0
+
+
+def test_the_signs_for_day_and_night_stand_one_over_the_other(monkeypatch):
+    """Freeth 2014, Fig. 4: Mu over Eta for "of the day", Upsilon over Nu for "of the night", beside the eclipse and before its hour."""
+    lines = []
+    monkeypatch.setattr(T, "sign_line", lambda D, x, y, signs, *a: lines.append(signs))
+    drawn(monkeypatch, T.back_lower, XY["g"], XY["i"])
+    stacks = [s for line in lines for s in line if isinstance(s, tuple)]
+    assert set(stacks) == {("Μ", "Η"), ("Υ", "Ν")}
+    assert all(line[0] == ("Σ" if ("Μ", "Η") in line else "Η") for line in lines if any(isinstance(s, tuple) for s in line))
+    assert ["Σ", ("Μ", "Η"), "ωρ", "Ε"] in lines and ["Σ", ("Μ", "Η")] in lines          # a cell with two eclipses, and one with one
 
 
 def test_the_exeligmos_numerals_follow_the_rim(monkeypatch):
@@ -188,6 +201,6 @@ def test_the_excluded_days_stand_with_their_tops_outward(monkeypatch):
     """Freeth et al. 2021, Fig. 1a, as the month names above them do."""
     D = drawn(monkeypatch, T.back_upper, XY["n"], XY["o"], XY["cal"])
     ring = [(s, x, y, a) for s, x, y, a, _ in D.said if T.METONIC_R0 - 3 < math.hypot(x, y) < T.METONIC_R0 + T.METONIC_PITCH - 1.2
-            and s in {g for g, _ in T.METONIC_EXCLUDED.values()}]
+            and s in T.METONIC_EXCLUDED.values()]
     assert len(ring) == 22
     assert all(tops(x, y, a) == 1 for _, x, y, a in ring)

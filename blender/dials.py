@@ -49,9 +49,12 @@ sc = bpy.context.scene
 FRONT_PLATE_Z = SPEC["structure"]["front_plate_z"]      # mid-plane of the 1.5 mm front plate
 BACK_PLATE_Z = SPEC["structure"]["back_plate_z"]
 PLATE_W, PLATE_H = 174.0, 314.0    # let into the case walls, which leave 162 x 312 showing: the height of Freeth et al. 2021, Fig. 1a
-BACK_SHOWN_W, BACK_SHOWN_H = 156.8, 300.7     # the back plate inside the rails that hold it, as measured on Freeth 2014, Fig. 9
+BACK_SHOWN_W, BACK_SHOWN_H = 156.8, 300.7     # how much of the back plate its frame leaves showing, as measured on Freeth 2014, Fig. 9
 PLATE_CY = -6.5
-DIAL_T = 0.3                  # how far the faces of the back dials stand off the plate: in his figures plate and dials are one sheet
+# In Freeth's figures the back plate and its two dials are one flat sheet with the spirals cut in it (2014, Figs 4 and 11). Here the
+# dials are parts of their own, so that they can carry their lettering, and are let into the plate until the faces are level
+SHEET, GROOVE_D = 0.75, 0.6
+WOOD_SPAN = 270.0             # mm of a board to the width of wood_case.png: its depth then fits between two of the picture's seams
 CASE_W, CASE_H, CASE_D = 180.0, 330.0, FRONT_PLATE_Z - BACK_PLATE_Z + 21.0
 # The Cosmos display is a set of flat rings on one level, flush with the Zodiac (2021 paper, Figs 5 to 7: a ring display does away
 # with the parallax that hands at different depths have). Each ring stands on four arms from the front end of its own tube; the arms
@@ -206,9 +209,7 @@ def annulus_bm(r_in, r_out, n=256, thick=0.8, z0=0.0, uv_span=None, uv_centre=(0
     return bm
 
 
-def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None, grain=None, uv_shift=0.0):
-    """grain: "x" or "y", the way the wood runs on a board (the grain runs up the v of wood_case.png). The
-    picture is laid once along the board, so the grain is long and no seam shows, and uv_span across it."""
+def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(w, h, d), verts=bm.verts)
@@ -223,11 +224,6 @@ def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None, grain=None, uv_shift=0
             n = f.normal
             for lp in f.loops:
                 x, y, z = lp.vert.co
-                if grain:                                  # v along the board on every face, u across it
-                    along, across = (y, x) if grain == "y" else (x, y)
-                    u = z if abs(n.z) < 0.5 else across
-                    lp[uv].uv = (u / uv_span + 0.5 + uv_shift, along / 345.0 + 0.5)
-                    continue
                 if abs(n.z) >= 0.5:
                     u, v = x, y
                 elif abs(n.x) >= abs(n.y):
@@ -235,6 +231,23 @@ def box_bm(w, h, d, cx=0.0, cy=0.0, cz=0.0, uv_span=None, grain=None, uv_shift=0
                 else:
                     u, v = x, z
                 lp[uv].uv = (u / uv_span + 0.5, v / uv_span + 0.5)
+    return bm
+
+
+def board_bm(plans, grain, strip, flip=1):
+    """A board of the case, from (outline seen from the front, back, front) for each thickness of it. `grain`: "x" or "y", the way
+    the wood runs (up the v of wood_case.png). The picture is laid once along the board, so the grain is long, and across it about
+    `strip`, the middle of a plank in the picture, so that no seam shows."""
+    bm = bmesh.new()
+    for plan, z0, z1 in plans:
+        bm = merge(bm, flat_bm([plan], z1 - z0, z0))
+    bm = gridded(bm, 9.0)
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for lp in f.loops:                                     # v along the board on every face, u across it
+            x, y, z = lp.vert.co
+            along, across = (y, x) if grain == "y" else (x, y)
+            lp[uv].uv = ((z if abs(f.normal.z) < 0.5 else across) / WOOD_SPAN + strip, flip * along / 345.0 + 0.5)
     return bm
 
 
@@ -267,44 +280,44 @@ def circle(r, n=96, cx=0.0, cy=0.0):
     return [(cx + r * math.cos(TAU * i / n), cy + r * math.sin(TAU * i / n)) for i in range(n)]
 
 
-def taper_bm(reach, hub_r, thick):
-    """A subsidiary pointer: a round hub drawn out straight to a point at `reach` along +x, widest at the hub
-    (as the CT shows them; correction received on 28 November 2026), with a small boss on its arbor."""
-    phi = math.acos(hub_r / reach)                             # where the straight sides leave the hub
-    n = 40
-    pts = [(reach, 0.0)] + [(hub_r * math.cos(a), hub_r * math.sin(a)) for a in
-                            (phi + (TAU - 2 * phi) * i / n for i in range(n + 1))]
-    return merge(flat_bm([pts], thick), cylinder_bm(0.42 * hub_r, -0.35, thick, 24))
-
-
-def spiral_dial_bm(sp, thick, uv_span, n=240):
-    """A back dial cut to its spiral's own outer edge, so the two dials can interlock where they meet. In
-    front-view coordinates (the back view mirrored), planar UVs over `uv_span`. The face is laid in rings, so
-    the ambient occlusion baked at its vertices has somewhere to live between the centre and the rim."""
+def sheet_bm(add, cut, thick, z0=0.0, uv_span=None):
+    """A flat sheet from z0 to z0 + thick: all that lies inside the outlines `add`, less what lies inside those of `cut`.
+    The outlines may run across one another. Planar UVs over `uv_span`."""
+    verts, faces = [], []
+    for lp in [*add, *cut]:
+        if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(lp, [*lp[1:], lp[0]])) < 0:
+            lp = lp[::-1]
+        faces.append(list(range(len(verts), len(verts) + len(lp))))
+        verts += [mathutils.Vector(p) for p in lp]
+    vs, _, tris, _, _, of = mathutils.geometry.delaunay_2d_cdt(verts, [], faces, 1, 1e-4)
     bm = bmesh.new()
-    a0 = math.radians(180.0 - sp["start_deg"])                 # where the scale starts, seen from the front
-    r_at = lambda k: spiral.groove(sp["r0"], sp["pitch"], sp["turns"] + k / n) - spiral.GROOVE / 2 + 0.12
-    at = lambda r, k, z: bm.verts.new((r * math.cos(a0 + TAU * k / n), r * math.sin(a0 + TAU * k / n), z))
-    lo, hi = [[at(r_at(k), k, z) for k in range(n + 1)] for z in (0.0, thick)]
-    inner = r_at(0) - 1.5                                      # the largest circle clear of the spiral's step
-    rings = [[at(inner * f, k, thick) for k in range(n)] for f in (0.06, 0.14, 0.25, 0.38, 0.52, 0.66, 0.8, 0.91, 1.0)]
-    bm.faces.new(rings[0])
-    for a, b in zip(rings, rings[1:]):
-        for k in range(n):
-            bm.faces.new((a[k], b[k], b[(k + 1) % n], a[(k + 1) % n]))
-    last = rings[-1]
-    for k in range(n - 1):
-        bm.faces.new((last[k], hi[k], hi[k + 1], last[k + 1]))
-    bm.faces.new((last[n - 1], hi[n - 1], hi[n], hi[0], last[0]))   # to the step, where the last turn ends
-    bm.faces.new(lo[::-1])
-    for k in range(n):
-        bm.faces.new((lo[k], lo[k + 1], hi[k + 1], hi[k]))
-    bm.faces.new((lo[n], lo[0], hi[0], hi[n]))
+    vs = [bm.verts.new((v.x, v.y, z0)) for v in vs]
+    keep = [bm.faces.new([vs[i] for i in f]) for f, src in zip(tris, of) if min(src) < len(add) and max(src) < len(add)]
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    gear_gen._extrude_z(bm, keep, thick)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    uv = bm.loops.layers.uv.new("UVMap")
-    for f in bm.faces:
-        for lp in f.loops:
-            lp[uv].uv = (lp.vert.co.x / uv_span + 0.5, lp.vert.co.y / uv_span + 0.5)
+    if uv_span:
+        uv = bm.loops.layers.uv.new("UVMap")
+        for f in bm.faces:
+            for lp in f.loops:
+                lp[uv].uv = (lp.vert.co.x / uv_span + 0.5, lp.vert.co.y / uv_span + 0.5)
+    return bm
+
+
+def small_hand_bm(reach, w, thick):
+    """A hand of the small back dials: widest, `w`, a little behind its arbor and drawn out straight to a point at `reach`
+    along +x (as the CT shows them; correction received on 28 November 2026). It sits on the end of its arbor, which has a
+    slot across it. The shape is Freeth 2014, Fig. 11: rounded 3.7 mm behind the arbor, whose end is 2.8 mm across."""
+    r, back = w / 2, 3.7 - w / 2                               # the round part, and how far its middle lies behind the arbor
+    phi = math.acos(r / (reach + back))                        # where the straight sides leave it
+    n = 40
+    pts = [(reach, 0.0)] + [(r * math.cos(a) - back, r * math.sin(a)) for a in
+                            (phi + (TAU - 2 * phi) * i / n for i in range(n + 1))]
+    bm = flat_bm([pts], thick)
+    lean = math.asin(0.3 / 1.4)                                # the slot is 0.6 mm wide
+    for turn in (0.0, math.pi):
+        half = [(1.4 * math.cos(a), 1.4 * math.sin(a)) for a in (turn + lean + (math.pi - 2 * lean) * i / 16 for i in range(17))]
+        bm = merge(bm, flat_bm([half], 0.36, -0.35))
     return bm
 
 
@@ -449,41 +462,6 @@ def pointer_bm(length, w0=2.2, w1=0.9, thick=0.8, hub_r=None, hub_z=0.0, z=0.0, 
     return bm
 
 
-def drill(ob, holes):
-    """Bore round holes, (x, y, r) in the part's own coordinates, right through a flat part that is already made."""
-    bm = bmesh.new()
-    for x, y, r in holes:
-        one = cylinder_bm(r, -20.0, 20.0, 28)
-        bmesh.ops.translate(one, verts=one.verts, vec=(x, y, 0.0))
-        bm = merge(bm, one)
-    me = bpy.data.meshes.new("_drill")
-    bm.to_mesh(me); bm.free()
-    tool = bpy.data.objects.new("_drill", me)
-    sc.collection.objects.link(tool)
-    tool.matrix_world = ob.matrix_world.copy() if ob.parent is None else mathutils.Matrix.Translation(ob.location)
-    parent, ob.parent = ob.parent, None
-    mod = ob.modifiers.new("drill", "BOOLEAN")
-    mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", tool
-    bpy.context.view_layer.update()
-    cut = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    ob.modifiers.remove(mod)
-    assert len(cut.polygons) > len(ob.data.polygons), ob.name + ": nothing was bored"
-    old, ob.data = ob.data, cut
-    cut.name = old.name
-    ob.parent = parent
-    bpy.data.objects.remove(tool); bpy.data.meshes.remove(me); bpy.data.meshes.remove(old)
-
-
-def regrid(ob, step):
-    """`gridded` for a part that is already an object. The light is baked at the corners, and a dial's face was one polygon
-    seven centimetres across: the shadow at a drilled hole ran out over the whole of it in wedges."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method="BEAUTY")
-    bm = gridded(bm, step)
-    bm.to_mesh(ob.data); bm.free()
-
-
 def merge(bm, other):
     me = bpy.data.meshes.new("_tmp")
     other.to_mesh(me); other.free()
@@ -502,11 +480,11 @@ def clear_collection(name):
     if c:
         for ob in list(c.objects):
             # kinematic nodes are build_all's, except the few dials.py makes itself (a saved blend keeps them)
-            if ob.name in KEEP or ob.name == "arbor_su1_head" or ("am_id" in ob and not ob.name.startswith(("calendar_ring", "pin_"))):
+            if ob.name in KEEP or ob.name == "arbor_su1_head" or ("am_id" in ob and not ob.name.startswith(("calendar_", "pin_"))):
                 continue
             if ob.name.startswith(("ptr_", "ring_", "spoke_", "stone_", "tube_", "pillar_", "case_", "crank_",
-                                   "pin_", "arbor_", "pipe_", "stud_", "collar_", "bracket_", "mean_sun_", "fixed_tube", "b1_disc", "d_plate", "main_plate", "strap", "circular_plate", "sub_plate", "spacer_", "rim_bracket_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "strap", "circular_plate", "sub_plate",
-                                   "front_plate", "back_plate", "back_inscriptions", "zodiac_ring", "calendar_ring", "parapegma", "back_upper",
+                                   "pin_", "arbor_", "pipe_", "stud_", "collar_", "bracket_", "mean_sun_", "fixed_tube", "b1_disc", "d_plate", "main_plate", "strap", "circular_plate", "sub_plate", "spacer_", "rim_bracket_", "dragon_", "sun_ball", "sun_rays", "lunar_disc", "phase_axle", "opp_", "centre_disc", "moon_cap", "earth_dome", "thumb_catch", "date_hand", "bridge_k", "bush_b", "lug_k", "washer_", "calendar_", "catch_bolt",
+                                   "front_plate", "back_plate", "back_inscriptions", "zodiac_ring", "parapegma", "back_upper",
                                    "back_lower")):
                 bpy.data.objects.remove(ob, do_unlink=True)
 
@@ -548,7 +526,7 @@ def build():
     # front above and below it (Freeth et al. 2021, Fig. 1a; correction received on 28 November 2026) --------
     # behind the calendar ring the plate goes on, thinner, and carries 365 small holes, one for each day: a pin on the back of the
     # ring stands in one of them, and the ring is moved back a hole every fourth year (2021 SI 6.4.2)
-    cal_mid = sum(DIALS["calendar_r"]) / 2
+    cal_mid = 77.1                                            # the radius of the circle of holes, as measured on Fragment C
     day = [circle(0.35, 10, cal_mid * math.cos(TAU * k / 365 + TAU / 4), cal_mid * math.sin(TAU * k / 365 + TAU / 4)) for k in range(365)]
     bed = flat_bm([circle(80.6, 256), circle(DIALS["zodiac_r"][0] + 0.2, 192)] + day, 1.05)
     ob = obj_from_bmesh("front_plate", merge(gridded(plate_with_hole_bm(PLATE_W, 2 * DIALS["dial_plate_half"], 80.5, 1.5, n=128), 9.0), bed),
@@ -615,26 +593,37 @@ def build():
         cb["am_role"] = "plate"
 
     # ---- back plate + spiral dials ----------------------------------------------------
-    bp = obj_from_bmesh("back_plate", gridded(box_bm(PLATE_W, PLATE_H, 1.5, 0.0, PLATE_CY, 0.0), 6.0), c_frame, plate_mat)
+    back = (("back_upper", "n", DIALS["spirals"]["metonic"]), ("back_lower", "g", DIALS["spirals"]["saros"]))
+    dial_out, groove_end, slot = {}, {}, {}                    # each dial's edge, the plate round the end of its groove, and the groove
+    for name, arb, sp in back:
+        r0, pitch, turns, start = sp["r0"], sp["pitch"], sp["turns"], sp["start_deg"]
+        on_plate = lambda pts, a=L[arb]: [(a.x - x, a.y + y) for x, y in pts]      # from the back view about the arbor to the plate seen from the front
+        end = turns + spiral.overrun_turns(r0, pitch, turns)
+        dial_out[name] = on_plate([spiral.point(r0, pitch, turns + k / 360, start, 0.12 - spiral.GROOVE / 2) for k in range(361)])
+        slot[name] = on_plate(spiral.strip(r0, pitch, start, -0.6 / (TAU * r0), end, spiral.GROOVE / 2, soft=0.25))
+        groove_end[name] = on_plate(spiral.strip(r0, pitch, start, turns - 0.004, end + 0.35 / (TAU * r0), spiral.GROOVE / 2 + 0.35, n=720))
+    carry = [circle(1.05, 28, L[k].x, L[k].y) for k in ("n", "o", "cal", "g", "i")]      # the arbors that carry a hand on the back
+    x0, x1, y0, y1 = -PLATE_W / 2, PLATE_W / 2, PLATE_CY - PLATE_H / 2, PLATE_CY + PLATE_H / 2
+    whole = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    bm = merge(sheet_bm([whole], carry, 1.5 - SHEET, SHEET - 0.75),
+               sheet_bm([whole], [*dial_out.values(), *groove_end.values()], SHEET, -0.75))
+    bp = obj_from_bmesh("back_plate", gridded(bm, 6.0), c_frame, plate_mat)
     bp.location.z = BACK_PLATE_Z
-    bpy.context.view_layer.update()
-    carry = [(L[k].x, L[k].y, 1.05) for k in ("n", "o", "cal", "g", "i")]      # the arbors that carry a hand on the back
-    drill(bp, carry)
     bp["am_role"] = "plate"
     # the eclipse inscriptions, in the two corners at the right of the lower dial: ink laid a hair above the plate, which it goes with
-    ink = obj_from_bmesh("back_inscriptions", lettering_bm(DIALS["back_inscriptions"]["blocks"], L["g"].y, -0.75 - DIAL_T / 2), c_frame,
+    ink = obj_from_bmesh("back_inscriptions", lettering_bm(DIALS["back_inscriptions"]["blocks"], L["g"].y, -0.9), c_frame,
                          ink_material("Inscriptions", os.path.join(TEX, "back_inscriptions.png")), parent=bp)
     ink["am_found"] = 1
-    for name, arb, sp in (("back_upper", "n", DIALS["spirals"]["metonic"]), ("back_lower", "g", DIALS["spirals"]["saros"])):
-        md = dial_meta[name]
+    for name, arb, sp in back:
+        md, other = dial_meta[name], next(k for k in slot if k != name)
         m = image_material(name.capitalize(), os.path.join(TEX, name + ".png"), os.path.join(TEX, name + "_bump.png"))
-        bm = spiral_dial_bm(sp, DIAL_T, md["span_mm"])
+        here = lambda lp, a=L[arb]: [(x - a.x, y - a.y) for x, y in lp]
+        # the groove is cut through the dial, and its floor carries the dark of the picture there. The two dials interlock where the
+        # end of each groove reaches in against the other's edge (Freeth 2014, Fig. 9), so each gives way to the other's there
+        bm = sheet_bm([here(dial_out[name]), here(groove_end[name])], [here(groove_end[other]), here(slot[name]), *map(here, carry)], SHEET, 0.0, md["span_mm"])
+        bm = merge(gridded(bm, 8.0), sheet_bm([here(slot[name])], [], SHEET - GROOVE_D, GROOVE_D, md["span_mm"]))
         o = obj_from_bmesh(name + "_dial", bm, c_dial, m)
-        o.location = (L[arb].x, L[arb].y, BACK_PLATE_Z - 0.75 - DIAL_T)   # on the back face
-        bpy.context.view_layer.update()
-        reach = sp["r0"] + sp["pitch"] * sp["turns"]
-        drill(o, [h for h in ((x - L[arb].x, y - L[arb].y, r) for x, y, r in carry) if math.hypot(h[0], h[1]) < reach])
-        regrid(o, 8.0)
+        o.location = (L[arb].x, L[arb].y, BACK_PLATE_Z - 0.75)            # its face level with the plate's
         o["am_role"] = "dial"
 
     # ---- what holds the wheels: arbors, pillars, Strap, Circular Plate, Main Plate ---------------
@@ -651,7 +640,7 @@ def build():
              ("ju65b", 8.0, 7.3, base("ju65b"), top("jupiter")), ("ma80b", 6.9, 6.2, base("ma80b"), top("mars")),
              ("true_sun_ptr", 5.8, 5.1, foot["true_sun_ptr"], top("true_sun")), ("venus_ptr", 4.8, 4.2, foot["venus_ptr"], top("venus")),
              ("mercury_ptr", 3.9, 3.3, foot["mercury_ptr"], top("mercury")), ("nod48", 3.1, 2.6, base("nod48"), 39.3 + UP),
-             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.5 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 57.7 + UP)]      # the lunar arbor goes up to the dome in the cap
+             ("b0", 2.4, 1.9, SPEC["structure"]["mean_sun"]["bar_z0"] + 0.02, 41.5 + UP), ("b3", 1.7, 0.0, base("b3") - 0.15, 59.5 + UP)]      # the lunar arbor goes up to the dome on the cap
     for host, ro, ri, z0, z1 in tubes:
         h = OBJ[host]
         bm = cylinder_bm(ro, 0.0, z1 - z0, 32, r_in=ri)
@@ -749,7 +738,7 @@ def build():
     o.location.z = 39.2 + UP - GEARS["nod48"]["z"]
     o["am_role"] = "pointer"; o["am_pointer"] = "nodes"
     for name, turn, half, peak in (("dragon_head", 0.0, [(0.0, 0.0), (-5.8, 2.6), (-4.4, 0.0)], -3.5),          # half outlines, from the tip back
-                                   ("dragon_tail", math.pi, [(0.0, 0.0), (-2.4, 0.85), (-3.8, 0.7), (-2.9, 2.3), (-5.6, 1.2), (-8.2, 0.0)], -6.2)):
+                                   ("dragon_tail", math.pi, [(0.0, 0.0), (-2.4, 0.9), (-4.1, 0.9), (-2.7, 2.5), (-5.6, 1.5), (-7.2, 0.9), (-8.5, 0.0)], -6.2)):
         end = obj_from_bmesh(name, ridged_bm(half, 0.95, peak), c_ptr, silver, parent=o)
         end.location = (tip * math.cos(turn), 0.0, ROD_Z)
         end.rotation_euler.z = turn
@@ -787,7 +776,7 @@ def build():
     spacer = flat_bm([[(5.6 * math.cos(a), 5.6 * math.sin(a)) for a in bow] + [(4.2 * math.cos(a), 4.2 * math.sin(a)) for a in bow[::-1]]], 0.27, z0 - 0.27 - up)
     cap = obj_from_bmesh("moon_cap", merge(merge(merge(wall, lid), lip), merge(floor, spacer)), c_ptr, plate_mat, parent=o)
     cap["am_role"] = "pointer"
-    r_dome, z_dome = 12.0, 46.5 + UP                            # the dome's radius in Fig. 7, its centre just under the face
+    r_dome, z_dome = 12.0, z1                                   # half a ball on the cap's face, of the radius it has in Fig. 7
     a_lo = math.asin((z1 - 0.3 - z_dome) / r_dome)
     arc = [a_lo + (math.pi / 2 - a_lo) * i / 24 for i in range(25)]
     shell = [(r_dome * math.cos(a) if i < 24 else 0.0, z_dome + r_dome * math.sin(a) - z_b3) for i, a in enumerate(arc)]
@@ -861,19 +850,25 @@ def build():
         # arbor (Freeth 2014, Fig. 4). It ends at its follower pin, which rides in the spiral groove: the pin marks
         # the turn being read and the month is the cell just outside it, which nothing covers (correction received on
         # 28 November 2026). The other end runs past the hub. The guide turns with the arbor; the bar rides on the pin.
-        # Bar 4.2 by 2.2 mm (Freeth and Jones 2012, 2.8).
-        guide = merge(box_bm(9.0, 7.4, 0.5, 0.0, 0.0, 3.05), cylinder_bm(3.4, 3.2, 4.0, 40))
-        for x in (-3.6, 3.6):                              # two bridges over the bar, each on a pair of posts
-            guide = merge(guide, box_bm(1.6, 7.4, 0.5, x, 0.0, 0.25))
-            for y in (-2.95, 2.95):
-                guide = merge(guide, box_bm(1.6, 1.5, 2.4, x, y, 1.65))
-        o = obj_from_bmesh("ptr_" + pid, guide, c_ptr, bronze, parent=h)
+        # Bar 4.2 by 2.2 mm (Freeth and Jones 2012, 2.8). The guide as in Freeth 2014, Figs 4 and 11: a plate 14.0 by 10.0 mm with
+        # a round boss of 3.5 mm radius on it and at each end an upright plate, 1.65 mm thick, with a square hole for the bar.
+        guide = merge(box_bm(14.0, 10.0, 0.5, 0.0, 0.0, 4.25), cylinder_bm(3.5, 2.8, 4.01, 40))
+        frame = flat_bm([[(0.1, -5.0), (4.0, -5.0), (4.0, 5.0), (0.1, 5.0)], [(0.45, -2.16), (2.8, -2.16), (2.8, 2.16), (0.45, 2.16)]], 1.65, -0.825)
+        bmesh.ops.transform(frame, matrix=mathutils.Matrix(((0, 0, 1), (0, 1, 0), (1, 0, 0))).to_4x4(), verts=frame.verts)      # (up, across, along) -> (z, y, x)
+        for x in (-6.175, 6.175):
+            one = frame.copy()
+            bmesh.ops.translate(one, verts=one.verts, vec=(x, 0.0, 0.0))
+            guide = merge(guide, one)
+        frame.free()
+        bmesh.ops.recalc_face_normals(guide, faces=guide.faces)
+        o = obj_from_bmesh("ptr_" + pid, gridded(guide, 1.6), c_ptr, bronze, parent=h)
         o.location.z = BACK_PLATE_Z - 5.8 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
-        # the pin: a head on the bar and a shank thin enough for the groove, down into it
-        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.9, 0.1, 0.5, 24), cylinder_bm(0.45, 0.4, 4.9, 16)), c_ptr, dark, parent=o)
-        length = sp["r0"] + sp["pitch"] * sp["turns"] + 8.0    # still well through the guide at the last turn
-        bar = obj_from_bmesh("ptr_" + pid + "_bar", box_bm(length, 4.2, 2.2, 1.3 - length / 2, 0.0, 1.63), c_ptr, bronze, parent=pin)
+        # At its end the bar turns down in a foot as wide as itself, 0.84 mm short of the middle of the groove, which bears the pin on
+        # a tongue no wider than the pin: seen from the back nothing else reaches the groove (Figs 4 and 11)
+        pin = obj_from_bmesh("pin_" + pid, merge(cylinder_bm(0.45, 3.4, 5.4, 16), box_bm(0.9, 0.9, 1.2, -0.45, 0.0, 4.0)), c_ptr, dark, parent=o)
+        length = sp["r0"] + sp["pitch"] * sp["turns"] + 7.8    # 74.4 mm for the lower one, as in Fig. 4: still through the guide at the last turn
+        bar = obj_from_bmesh("ptr_" + pid + "_bar", gridded(merge(box_bm(length, 4.2, 2.2, -0.84 - length / 2, 0.0, 1.63), box_bm(0.8, 4.2, 2.0, -1.24, 0.0, 3.7)), 2.1), c_ptr, bronze, parent=pin)
         bar["am_role"] = "pointer"
         # the follower slides along the pointer as the groove takes it (mech/spiral.py): outward through the half of the dial
         # struck from the second centre, and not at all through the half struck from the pointer's own arbor. Turns made =
@@ -891,34 +886,34 @@ def build():
         pin["am_id"] = "pin_" + pid
         pin["am_order"] = 40
         pin["am_frame"] = host
-    # each subsidiary pointer ends just inside its dial's rim. The Exeligmos's survives:
-    # 5.4 mm across and 1.0 thick (Freeth and Jones 2012, 2.8); the other two are made like it
+    # each subsidiary pointer ends well inside its dial's rim, short of the numerals (Freeth 2014, Fig. 11; Freeth et al. 2021,
+    # Fig. 1a). The Exeligmos's survives: 5.4 mm across and 1.0 thick (Freeth and Jones 2012, 2.8); the other two are made like it
     for pid, host in (("games", "o1"), ("callippic", "cal1"), ("exeligmos", "i1")):
-        h, reach = OBJ[host], DIALS["subdial_r"][pid] - 0.4
-        o = obj_from_bmesh("ptr_" + pid, taper_bm(reach, 2.7, 1.0), c_ptr, bronze, parent=h)
+        h, reach = OBJ[host], 0.795 * DIALS["subdial_r"][pid]
+        o = obj_from_bmesh("ptr_" + pid, small_hand_bm(reach, 5.4, 1.0), c_ptr, bronze, parent=h)
         o.location.z = BACK_PLATE_Z - 2.45 - GEARS[host]["z"]
         o["am_role"] = "pointer"; o["am_pointer"] = pid
 
     # ---- wooden case ----------------------------------------------------------------------
     t = 9.0
     zc = (FRONT_PLATE_Z + BACK_PLATE_Z) / 2
-    # the grain runs up the sides and across the top and bottom (correction received on 28 November 2026)
-    parts = [("case_left", t, CASE_H, CASE_D, -CASE_W / 2 + t / 2, PLATE_CY, zc, "y", 0.0),
-             ("case_right", t, CASE_H, CASE_D, CASE_W / 2 - t / 2, PLATE_CY, zc, "y", 0.37),
-             ("case_top", CASE_W, t, CASE_D, 0.0, PLATE_CY + CASE_H / 2 - t / 2, zc, "x", 0.0),
-             ("case_bottom", CASE_W, t, CASE_D, 0.0, PLATE_CY - CASE_H / 2 + t / 2, zc, "x", 0.55)]
-    # rails holding the back plate in: they leave as much of it showing round its two dials as Freeth 2014, Fig. 9
-    # draws, so that the dials go right up to the edge on all four sides (correction received on 28 November 2026)
-    in_w, in_h, rd = CASE_W - 2 * t, CASE_H - 2 * t, 7.5
-    rw, rh = (in_w - BACK_SHOWN_W) / 2, (in_h - BACK_SHOWN_H) / 2
-    rz = BACK_PLATE_Z - 0.75 - rd / 2
-    parts += [("case_rail_left", rw, in_h, rd, -in_w / 2 + rw / 2, PLATE_CY, rz, "y", 0.2),
-              ("case_rail_right", rw, in_h, rd, in_w / 2 - rw / 2, PLATE_CY, rz, "y", 0.6),
-              ("case_rail_top", BACK_SHOWN_W, rh, rd, 0.0, PLATE_CY + in_h / 2 - rh / 2, rz, "x", 0.2),
-              ("case_rail_bottom", BACK_SHOWN_W, rh, rd, 0.0, PLATE_CY - in_h / 2 + rh / 2, rz, "x", 0.6)]
-    for name, w, hgt, d, cx, cy, cz, grain, shift in parts:
-        o = obj_from_bmesh(name, gridded(box_bm(w, hgt, d, uv_span=120.0, grain=grain, uv_shift=shift), 9.0), c_case, wood)
-        o.location = (cx, cy, cz)
+    # Four boards joined at a mitre (Freeth et al. 2021, Figs 1a and S25), the grain up the sides and across the top and bottom
+    # (correction received on 28 November 2026). Behind the back plate they are thicker and hold it: they leave as much of it showing
+    # round its two dials as Freeth 2014, Fig. 9 draws, so that the dials go right up to the edge on all four sides (correction
+    # received on the same day)
+    ow, oh = CASE_W / 2, CASE_H / 2
+    iw, ih = ow - t, oh - t
+    sw, sh = BACK_SHOWN_W / 2, BACK_SHOWN_H / 2
+    z0, z1, zp = -CASE_D / 2, CASE_D / 2, BACK_PLATE_Z - 0.75 - zc         # the back edge, the front edge, the back face of the plate
+    for name, sx, sy, grain, strip, flip in (("case_left", -1, 0, "y", 0.75, 1), ("case_right", 1, 0, "y", 0.75, -1),
+                                             ("case_top", 0, 1, "x", 0.25, 1), ("case_bottom", 0, -1, "x", 0.25, -1)):
+        cx, cy = sx * (ow - t / 2), sy * (oh - t / 2)
+        def plan(a, b):                                        # a board between two corners of the case, in its own coordinates
+            (ax, ay), (bx, by) = a, b
+            q = [(sx * ax, -ay), (sx * bx, -by), (sx * bx, by), (sx * ax, ay)] if sx else [(-ax, sy * ay), (-bx, sy * by), (bx, sy * by), (ax, sy * ay)]
+            return [(x - cx, y - cy) for x, y in q]
+        o = obj_from_bmesh(name, board_bm([(plan((ow, oh), (iw, ih)), z0, z1), (plan((iw, ih), (sw, sh)), z0, zp)], grain, strip, flip), c_case, wood)
+        o.location = (cx, PLATE_CY + cy, zc)
         o["am_role"] = "case"
 
     # placeholder pointer bars from build_all are superseded
@@ -928,6 +923,8 @@ def build():
     for name in ("moon_ball",):
         if name in OBJ:
             OBJ[name]["am_role"] = "pointer"
+    twice = [ob.name for ob in bpy.data.objects if ob.name[-4:-3] == "." and ob.name[-3:].isdigit()]
+    assert not twice, f"left over from an earlier run, add them to clear_collection: {twice}"
     return {"dials": [d["name"] for d in DIALS["dials"]], "objects": len(bpy.data.objects)}
 
 

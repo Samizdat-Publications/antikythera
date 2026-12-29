@@ -830,6 +830,7 @@ export class Viewer {
     const keep = new Set(ids);
     const ghost = (o: THREE.Object3D, rootNode: THREE.Object3D): void => {
       if (o !== rootNode && typeof o.userData.am_id === "string") return;    // another node: its own turn
+      if (foundOnly && o !== rootNode && o.userData.am_found === 1) return;  // an arbor that was found, under a wheel that was not
       const m = o as THREE.Mesh;
       // a ghost throws no shadow; a part mid-lift is wearing the lift's fading copy, so its own material is
       // the one kept for later (keeping the copy left it invisible once the lift had ended and disposed it)

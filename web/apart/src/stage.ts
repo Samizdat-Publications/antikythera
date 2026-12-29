@@ -71,9 +71,9 @@ const DEG = Math.PI / 180;
 const NARROW = matchMedia("(max-width: 1100px) and (max-aspect-ratio: 1/1)");            // the same test as the stylesheet's
 const shared = { uPaper: { value: new THREE.Color() }, uInk: { value: new THREE.Color() } };
 const LINE_ANGLE = 24;
-/** Things fixed to a wheel that are not the wheel and that nobody has found, for the few the model does not mark with `am_found`. */
 const EDGED = /^(pin|moon\d?)$/;
-const EXTRA = /^(earth_dome|moon_ball|phase_axle|crank_|tube_b1|venus_ptr_pin)/;
+/** Fixed to a wheel, not the wheel, and found by nobody: the model marks all the rest of these with `am_found`. */
+const EXTRA = /^venus_ptr_pin/;
 /** Of what does not turn with a wheel: the plates that ride on the main wheel lift away as layers of their own, and the pillars stay on it. */
 const support = (o: THREE.Object3D): string | null => {
   const role = o.userData.am_role;

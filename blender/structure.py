@@ -25,6 +25,11 @@ FOUND = ("pillar_short_2", "pillar_short_3", "pillar_long_0", "pillar_long_3", "
          "main_plate", "d_plate", "arbor_ve3", "disk_venus", "arbor_c", "arbor_d", "arbor_l", "arbor_m", "arbor_n", "arbor_o",
          "arbor_f", "arbor_g", "arbor_h", "arbor_i", "arbor_e", "pipe_e", "collar_e", "stud_k", "bridge_k", "lug_k_found", "pipe_b", "spacer_", "rim_bracket_")
 NOT_FOUND = ("arbor_cal", "arbor_me", "arbor_nodes")
+# Of what the found wheels carry at the front, at the back and on the crank's side: the Moon's cap is Fragment C, with the axle of
+# its ball; of the hands only part of the Metonic's and of the Exeligmos's are left (Freeth and Jones 2012, 2.8); the rest nobody has found
+CARRIED = {"moon_cap": 1, "phase_axle": 1, "crank_axle": 0, "crank_arm": 0, "crank_knob": 0, "tube_b1": 0, "ptr_date": 0, "spoke_date": 0, "date_hand": 0,
+           "earth_dome": 0, "ptr_moon": 0, "moon_ball": 0, "ptr_metonic": 1, "pin_metonic": 1, "ptr_metonic_bar": 1, "ptr_exeligmos": 1,
+           "ptr_saros": 0, "pin_saros": 0, "ptr_saros_bar": 0, "ptr_games": 0, "ptr_callippic": 0}
 
 
 def found(name):
@@ -34,7 +39,9 @@ def found(name):
 def mark(objects):
     """Say of every support, and of the followers and disks built with the wheels, whether any of it was found."""
     for ob in objects:
-        if ob.get("am_role") in ("arbor", "frame_b1", "plate_b1", "plate") or ob.name.startswith(("disk_", "arbor_")) or ob.name.endswith(("_ptr_rod", "_ptr_pin")):
+        if ob.name in CARRIED:
+            ob["am_found"] = CARRIED[ob.name]
+        elif ob.get("am_role") in ("arbor", "frame_b1", "plate_b1", "plate") or ob.name.startswith(("disk_", "arbor_")) or ob.name.endswith(("_ptr_rod", "_ptr_pin")):
             ob["am_found"] = 1 if found(ob.name) or ob.name in ("front_plate", "back_plate") else 0
 
 

@@ -301,6 +301,8 @@ def build():
         ob.rotation_mode = "XYZ"
         rate = R[gid]
         rel = rate - (R[car] if car else 0)
+        if kind == "contrate" and car:                        # its axis lies across its carrier's, so the two turns do not add up:
+            rate = rel                                        # what it makes is turns about its own axle, 235/19 a year
         ob["am_id"] = gid
         ob["am_rate"] = float(rate)
         ob["am_rate_rel"] = float(rel)
@@ -508,7 +510,7 @@ def build():
     report = verify_rig(spec, gears, objs, R, master, pin_slots, chain_ids)
     report["gear_count"] = len(objs)
     report["tris"] = sum(sum(len(p.vertices) - 2 for p in ob.data.polygons) for ob in objs.values())
-    dump = {gid: {"teeth": gears[gid]["teeth"], "rate": float(R[gid]), "rate_frac": objs[gid]["am_rate_frac"],
+    dump = {gid: {"teeth": gears[gid]["teeth"], "rate": objs[gid]["am_rate"], "rate_frac": objs[gid]["am_rate_frac"],
                   "rate_rel": float(objs[gid]["am_rate_rel"]), "frame": objs[gid]["am_frame"],
                   "phase": P[gid], "angle0": O[gid],
                   "pos": [round(v, 5) for v in objs[gid].location]} for gid in objs}
@@ -578,7 +580,7 @@ def verify_rig(spec, gears, objs, R, master, pin_slots, chain_ids=()):
     # the moon pointer must carry the anomaly: deviation from mean motion bounded by asin(d/r)
     moon_dev = []
     for k in range(200):
-        y = 27.55 / 365.24219 * k / 200.0
+        y = 27.55 / 365.25 * k / 200.0
         dg = set_years(y)
         got = objs["b3"].evaluated_get(dg).rotation_euler.z
         want = -TAU * float(R["b3"]) * y

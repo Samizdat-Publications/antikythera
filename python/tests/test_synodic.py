@@ -32,7 +32,7 @@ def test_the_machines_own_events_are_the_marks_of_figure_7(planet):
 
 def test_the_marks_come_in_pairs_about_the_stone():
     for planet, marks in gen.ring_events().items():
-        away = sorted(deg for _, deg, _ in marks if abs(deg) not in (0.0, 180.0))
+        away = sorted(deg for _, deg in marks if abs(deg) not in (0.0, 180.0))
         assert away == pytest.approx([-d for d in reversed(away)])
         assert sorted({round(abs(d), 6) for d in away}) == pytest.approx(sorted(EVENTS[planet].values()), abs=1e-5)
 
@@ -61,12 +61,12 @@ def test_the_sun_pointer_meets_each_mark_when_its_event_comes(planet):
     seen.append((n // 2, -ahead[n // 2]))                                                # half way round: nearest the Earth
     if inner:
         seen += [(k, -ahead[k]) for k in (max(range(n), key=ahead.__getitem__), min(range(n), key=ahead.__getitem__))]
-    marks = {letter: deg for letter, deg, _ in gen.ring_events()[planet]}
+    marks = {letter: deg for letter, deg in gen.ring_events()[planet]}
     assert len(seen) == len(IN_TIME[planet])
     for letter, (_, sun) in zip(IN_TIME[planet], sorted(seen)):
         assert abs((marks[letter] - sun + 180) % 360 - 180) < 0.05, letter
 
 
 def test_one_alphabet_runs_through_the_rings():
-    letters = "".join(letter for marks in gen.ring_events().values() for letter, _, _ in marks)
+    letters = "".join(letter for marks in gen.ring_events().values() for letter, _ in marks)
     assert letters == "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
