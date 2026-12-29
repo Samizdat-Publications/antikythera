@@ -23,7 +23,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
-import { GearGraph, outsideFragmentA } from "../mech/gearGraph";
+import { GearGraph, isShown, outsideFragmentA } from "../mech/gearGraph";
 import { restorePointerPivots } from "../mech/pivots";
 import { corrode } from "./fragment";
 import { Trails } from "./trails";
@@ -82,6 +82,7 @@ const PRESETS: Record<string, Preset> = {
   "top": [[0, 560, 1], [0, 0, 0]],
 };
 const CRANK_TURNS_PER_YEAR = 223 / 48;                 // the crown wheel against the main wheel
+const LIFTED = ["plate", "plate_b1", "dial", "frame_b1", "case"];                // the roles of the parts that Inside takes off the wheels
 const CLICK_SLOP = 6;                                  // CSS pixels a press may travel and still be a click, not a drag
 // what each quality tier costs the picture, for the console line that announces it
 const TIERS = ["everything on", "bloom and depth of field off", "ambient occlusion off as well, half-size shadows, one pixel per pixel"];
@@ -128,7 +129,7 @@ export class Viewer {
   private bloomBase = 0.55;
   private wood: { mat: THREE.MeshStandardMaterial; base: THREE.Color } | null = null;
   private plate: { mat: THREE.MeshPhysicalMaterial; base: THREE.Color } | null = null;
-  /** Every wheel pushed out along its arbor: built once from the graph; `f` is how far out each one is (0 home, 1 apart). */
+  /** The wheels pushed apart, layer by layer: built once from the graph; `f` is how far out each one is (0 home, 1 apart). */
   private apartItems: { o: THREE.Object3D; z0: number; off: number; wz: number; f: number }[] | null = null;
   private apartTween: { start: number; ms: number; to: number; from: number[]; delays: number[] } | null = null;
   private apartTarget = 0;
@@ -454,9 +455,8 @@ export class Viewer {
   }
 
   /**
-   * The overture on load: the machine arrives in pieces, every wheel pushed out along its
-   * own arbor, and slides home layer by layer from the
-   * main wheel outwards; `onAssembled` then lets the plates, dials and case close over it.
+   * The overture on load: the machine arrives in pieces, the wheels pushed apart, and slides home
+   * layer by layer from the main wheel outwards; `onAssembled` then lets the plates, dials and case close over it.
    */
   assemble(): void {
     if (!this.graph || !this.root) return;
@@ -470,7 +470,7 @@ export class Viewer {
   get apart(): boolean { return this.apartTarget === 1; }
 
   /**
-   * "Taken apart": every wheel out along its arbor, the train still turning, so all 69 can be seen at once
+   * "Taken apart": the wheels spread apart layer by layer, the train still turning, so all 69 can be seen at once
    * (implies Inside); off, they slide home again. Staggered by depth: outermost first going out,
    * innermost first coming home, as a hand would do it.
    */
@@ -667,10 +667,12 @@ export class Viewer {
   }
   /** Only what was found, laid inside the scan: what came up in the other fragments steps aside, since this one is Fragment A. */
   private asideOthers(): void {
-    for (const o of this.aside) o.visible = true;
+    for (const o of this.aside) o.visible = !(this.insideOn && !this.reveal && this.lifts(o));    // a plate that has lifted away since stays away
     this.aside.length = 0;
     if (this.fragmentOpacity > 0 && this.foundOnly) this.root?.traverse((o) => { if (o.visible && outsideFragmentA(o.name)) { o.visible = false; this.aside.push(o); } });
   }
+  /** One of the parts that Inside takes off the wheels. */
+  private lifts(o: THREE.Object3D): boolean { return LIFTED.some((role) => this.graph?.roles.get(role)?.includes(o)); }
   private aside: THREE.Object3D[] = [];
   private foundOnly = false;
   get fragmentShown(): boolean { return this.fragmentOpacity > 0; }
@@ -788,7 +790,7 @@ export class Viewer {
       this.raycaster.setFromCamera(this.pointer, this.camera);
       const hits = this.raycaster.intersectObject(this.root, true);
       for (const h of hits) {
-        if (h.object.userData.am_fragment || !h.object.visible) continue;
+        if (h.object.userData.am_fragment || !isShown(h.object)) continue;
         let o: THREE.Object3D | null = h.object;
         while (o && typeof o.userData.am_id !== "string") o = o.parent;
         if (o) { id = o.userData.am_id as string; obj = o; break; }
@@ -877,7 +879,7 @@ export class Viewer {
     if (this.reveal) this.finishReveal(this.reveal, true);
     const items: RevealItem[] = [];
     const seen = new Set<THREE.Object3D>();
-    for (const role of ["plate", "plate_b1", "dial", "frame_b1", "case"]) {
+    for (const role of LIFTED) {
       for (const o of this.graph.roles.get(role) ?? []) {
         if (seen.has(o)) continue;
         seen.add(o);

@@ -1,7 +1,8 @@
 // @ts-expect-error the pages have no node types, and only the tests read files
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { outsideFragmentA } from "./gearGraph";
+import type { Object3D } from "three";
+import { isShown, outsideFragmentA } from "./gearGraph";
 
 // the finished model itself: the names of its parts and what is marked as found
 const buf: Uint8Array = readFileSync(new URL("../../public/models/antikythera.glb", import.meta.url));
@@ -30,5 +31,11 @@ describe("the model file", () => {
     const wheels = nodes.filter((n) => n.extras?.am_status === "surviving").map((n) => n.name!);
     expect(wheels).toHaveLength(30);
     expect(wheels.filter(outsideFragmentA).sort()).toEqual(["o1", "q1", "r1"]);
+  });
+  it("takes the mesh of a hidden wheel for hidden, though the mesh itself is not marked so", () => {
+    const wheel = { visible: true, parent: { visible: true, parent: null } }, mesh = { visible: true, parent: wheel } as unknown as Object3D;
+    expect(isShown(mesh)).toBe(true);
+    wheel.visible = false;
+    expect(isShown(mesh)).toBe(false);
   });
 });

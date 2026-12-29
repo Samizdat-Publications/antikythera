@@ -58,6 +58,12 @@ export function ownTurn(n: Pick<GearNode, "rate" | "rateRel" | "frame"> & { obje
 export const outsideFragmentA = (name: string): boolean =>
   /^(o1|arbor_o|ptr_games|ptr_metonic|ptr_metonic_bar|pin_metonic|q1|phase_axle|moon_cap|front_plate|thumb_catch_\d|catch_bolt_\d|r1|arbor_ve3|disk_venus|d_plate)$/.test(name);
 
+/** On show itself, and so is everything it hangs from: a ray meets the mesh of a hidden wheel all the same. */
+export function isShown(o: Object3D | null): boolean {
+  for (; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+
 export class GearGraph {
   readonly nodes = new Map<string, GearNode>();
   readonly pointers = new Map<string, Object3D[]>();     // display -> pointer/ring objects
